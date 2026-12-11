@@ -83,7 +83,10 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(
-                    StateFlags::all() & !StateFlags::VISIBLE, // Museeks manages its visible state by itself
+                    // Museeks manages its visible state by itself, and it draws its
+                    // own title bar: restoring DECORATIONS brings back a thin
+                    // native frame above it.
+                    StateFlags::all() & !StateFlags::VISIBLE & !StateFlags::DECORATIONS,
                 )
                 .build(),
         );
