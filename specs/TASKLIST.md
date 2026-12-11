@@ -28,6 +28,10 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-105 Search route ranked by relevance
 - [ ] T-106 Scan progress with a cancel button
 - [ ] T-107 Watch folders and rescan on change
+- [ ] T-108 Songs table: number, cover, quality badge, title, artist, album,
+      duration (`ui/library-views.md`)
+- [ ] T-109 Albums, Artists and Folders browse grids
+- [ ] T-110 Sidebar counts per library section
 
 ### F02 Metadata
 
@@ -88,6 +92,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-408 Smart playlist live preview and save
 - [ ] T-409 M3U8 and relative path support
 - [ ] T-410 Export a playlist to M3U8
+- [ ] T-411 Liked page: header, play, shuffle, empty state
 
 ## M5 — Insight (F07, F08)
 

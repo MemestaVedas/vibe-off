@@ -4,12 +4,13 @@ The look and feel of the app, written before the code.
 
 ## Files
 
-| File                                           | Covers                                |
-| ---------------------------------------------- | ------------------------------------- |
-| [design-direction.md](design-direction.md)     | The visual language and its rules     |
-| [shell-layout.md](shell-layout.md)             | The 3-column window and the title bar |
-| [component-rules.md](component-rules.md)       | How a component is built and behaves  |
-| [motion-and-theming.md](motion-and-theming.md) | Tokens, colour, album tint, motion    |
+| File                                           | Covers                                 |
+| ---------------------------------------------- | -------------------------------------- |
+| [design-direction.md](design-direction.md)     | The visual language and its rules      |
+| [shell-layout.md](shell-layout.md)             | The 3-column window and the title bar  |
+| [component-rules.md](component-rules.md)       | How a component is built and behaves   |
+| [motion-and-theming.md](motion-and-theming.md) | Tokens, colour, album tint, motion     |
+| [library-views.md](library-views.md)           | Songs, Albums, Artists, Folders, Liked |
 
 ## When a UI change needs a spec
 

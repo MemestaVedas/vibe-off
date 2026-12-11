@@ -1,7 +1,8 @@
 # F06 — Collections
 
 Status: `partial` · Milestone M4 · Owner: frontend + Rust
-Related: F01 search, F07 analytics.
+Related: F01 search, F07 analytics. Liked page: `../ui/library-views.md`,
+capture `../references/sosu/liked-page.webp`.
 
 ## Problem
 
@@ -38,6 +39,10 @@ Out: sharing, collaborative playlists, folder-as-playlist views.
   entries are still imported.
 - R-13 Export writes M3U8 with relative paths when the playlist came from a
   folder.
+- R-14 `Liked` is a fixed playlist. It cannot be renamed or deleted, it sorts by
+  date liked by default, and its header has Play, shuffle and a sort menu.
+- R-15 An empty `Liked` page says what fills it: "You have no liked songs yet.
+  Click the heart on a song to add it."
 
 ## Acceptance criteria
 
@@ -67,6 +72,7 @@ Out: sharing, collaborative playlists, folder-as-playlist views.
 - T-408 live preview — open
 - T-409 M3U8 and relative paths — open
 - T-410 export — open
+- T-411 Liked page: header, play, shuffle, empty state — open
 
 ## Open questions
 

@@ -1,7 +1,8 @@
 # F01 — Library scan and search
 
 Status: `in-progress` · Milestone M1 · Owner: backend
-Related: F02 metadata, ADR-0003.
+Related: F02 metadata, ADR-0003. Views: `../ui/library-views.md`,
+captures in `../references/sosu/`.
 
 ## Problem
 
@@ -32,6 +33,12 @@ normal path, cover download.
 - R-09 A scan of 5 000 files finishes in under 30 s on an SSD.
 - R-10 Scan may be triggered on start, on demand, or by a watched change,
   according to settings.
+- R-11 The library is five views: Songs, Albums, Artists, Folders and Liked.
+  Songs is a table; the other three browse views are grids; Liked is a fixed
+  playlist. Shape and rules: `../ui/library-views.md`.
+- R-12 Every view shows its name and its filtered count in the page header,
+  and a filter menu at the left. Songs and albums also show a quality menu at
+  the right.
 
 ## Acceptance criteria
 
@@ -71,6 +78,9 @@ normal path, cover download.
 - T-105 Search route — done
 - T-106 Progress and cancel — open
 - T-107 Folder watch — open
+- T-108 Songs table: number, cover, badge, title, artist, album, duration — open
+- T-109 Albums, Artists and Folders browse grids — open
+- T-110 Sidebar counts per library section — open
 
 ## Open questions
 

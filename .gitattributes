@@ -3,3 +3,23 @@
 
 # Force LF for files where consistent checksums matter
 *.sql text eol=lf
+
+# Binary files stay byte-for-byte; line ending conversion would corrupt them
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.m4a binary
+*.flac binary
+*.ogg binary
+*.opus binary
+*.wav binary
+*.zip binary

@@ -2,6 +2,8 @@
 
 Status: `in-progress` · Milestone M1 · Owner: backend
 Related: F01, F04 (ReplayGain fields), F05 (cover path), F08 (lyrics).
+Badge in the row: `../ui/library-views.md` (Songs), capture
+`../references/sosu/songs-table.webp`.
 
 ## Problem
 
@@ -54,6 +56,9 @@ Out: writing tags back to files, MusicBrainz lookup, acoustic fingerprinting.
 - R-07 A missing field shows "—". The row is still playable.
 - R-08 Metadata from a file that fails to parse does not block the whole scan.
   The file is counted as a failure and listed in the scan result.
+- R-09 The song row shows at most one quality badge, from `is_hires` or
+  `is_lossless`, and the badge is text, not colour alone. The row keeps the
+  full `format_label` in its tooltip.
 
 ## Acceptance criteria
 

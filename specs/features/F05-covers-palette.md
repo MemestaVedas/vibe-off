@@ -2,6 +2,8 @@
 
 Status: `partial` · Milestone M3 · Owner: frontend + Rust
 Related: F02 metadata, UI `../ui/motion-and-theming.md`.
+Grid and tile shapes: `../ui/library-views.md` (Albums, Artists), captures in
+`../references/sosu/`.
 
 ## Problem
 
@@ -32,6 +34,9 @@ Out: cover download from the internet, user cover upload, animated art.
   on for the now-playing panel, off for the whole app.
 - R-10 Changing the theme restores default colours. The palette never overrides
   semantic colours such as error or warning.
+- R-11 The artist tile takes its tint from the palette of the artist's most
+  common album cover. If extraction fails, the tile uses `surface-container`,
+  not a random colour.
 
 ## Acceptance criteria
 

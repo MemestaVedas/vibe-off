@@ -24,6 +24,7 @@ specs/
 │   └── parity-matrix.md   Sosu capability -> our status -> our spec.
 ├── features/              One file per feature (F01-F10).
 ├── ui/                    Look, layout, components, motion, theming.
+├── references/            Captures of the reference app. Facts, not designs.
 ├── technical/             Architecture, data model, audio, IPC, toolchain gotchas.
 ├── decisions/             ADRs. One decision per file, never edited after accept.
 └── templates/             Copy these when you add a spec.
