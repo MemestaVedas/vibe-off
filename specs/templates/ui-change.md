@@ -19,16 +19,16 @@ Related: <feature file>
 
 ## States
 
-| State | How it looks |
-| ----- | ------------ |
-| Default | |
-| Hover | |
-| Focus-visible | |
-| Selected | |
-| Disabled | |
-| Empty | |
-| Loading | |
-| Error | |
+| State         | How it looks |
+| ------------- | ------------ |
+| Default       |              |
+| Hover         |              |
+| Focus-visible |              |
+| Selected      |              |
+| Disabled      |              |
+| Empty         |              |
+| Loading       |              |
+| Error         |              |
 
 ## Tokens
 

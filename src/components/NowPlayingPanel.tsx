@@ -27,7 +27,9 @@ export default function NowPlayingPanel() {
               {track.title}
             </span>
             <span {...stylex.props(styles.artist)}>
-              {track.artists.length > 0 ? track.artists.join(', ') : t`Unknown artist`}
+              {track.artists.length > 0
+                ? track.artists.join(', ')
+                : t`Unknown artist`}
             </span>
             <span {...stylex.props(styles.album)} title={track.album}>
               {track.album}

@@ -25,7 +25,10 @@ function WindowButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      {...stylex.props(styles.windowButton, danger && styles.windowButtonDanger)}
+      {...stylex.props(
+        styles.windowButton,
+        danger && styles.windowButtonDanger,
+      )}
     >
       {children}
     </button>

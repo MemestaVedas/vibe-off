@@ -42,8 +42,12 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <aside {...stylex.props(styles.sidebar, collapsed && styles.sidebarCollapsed)}>
-      <div {...stylex.props(styles.sidebarHeader, collapsed && styles.centered)}>
+    <aside
+      {...stylex.props(styles.sidebar, collapsed && styles.sidebarCollapsed)}
+    >
+      <div
+        {...stylex.props(styles.sidebarHeader, collapsed && styles.centered)}
+      >
         <button
           type="button"
           onClick={() => setCollapsed((value) => !value)}
@@ -85,7 +89,9 @@ export default function Sidebar() {
         </ul>
       </nav>
 
-      <div {...stylex.props(styles.sidebarFooter, collapsed && styles.centered)}>
+      <div
+        {...stylex.props(styles.sidebarFooter, collapsed && styles.centered)}
+      >
         <SidebarStatus />
       </div>
     </aside>
@@ -107,7 +113,9 @@ function SidebarStatus() {
     return (
       <div {...stylex.props(styles.status)}>
         {isScanning ? (
-          <span {...stylex.props(styles.statusText)}>{t`scanning tracks...`}</span>
+          <span
+            {...stylex.props(styles.statusText)}
+          >{t`scanning tracks...`}</span>
         ) : (
           <ProgressBar
             progress={progress}

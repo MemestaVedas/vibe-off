@@ -17,16 +17,16 @@ Out: cloud sync, sharing a backup link, encrypted export with a password (v1).
 
 ## Settings map
 
-| Page | Holds |
-| ---- | ----- |
-| Library | folders, rescan, watch folders, scan on start |
-| Playback | crossfade, AutoMix, gapless, restore queue, speed |
-| Audio | device, exclusive mode, EQ, ReplayGain, loudness scan |
-| Appearance | theme, accent, album tint, density, font scale |
-| Lyrics | network lookup, save path |
-| Privacy | network use, history, clear data |
-| Advanced | backup, restore, logs, cache size |
-| About | version, update check, licences |
+| Page       | Holds                                                 |
+| ---------- | ----------------------------------------------------- |
+| Library    | folders, rescan, watch folders, scan on start         |
+| Playback   | crossfade, AutoMix, gapless, restore queue, speed     |
+| Audio      | device, exclusive mode, EQ, ReplayGain, loudness scan |
+| Appearance | theme, accent, album tint, density, font scale        |
+| Lyrics     | network lookup, save path                             |
+| Privacy    | network use, history, clear data                      |
+| Advanced   | backup, restore, logs, cache size                     |
+| About      | version, update check, licences                       |
 
 ## Requirements
 

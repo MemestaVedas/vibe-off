@@ -36,13 +36,13 @@ missing, add a token in the same change.
 
 ## Motion
 
-| Action | Duration | Curve |
-| ------ | -------- | ----- |
-| Hover, focus | 90 ms | ease-out |
-| Panel open/close | 180 ms | ease-in-out |
-| Route change | 160 ms | ease-out, fade only |
-| Tint change | 200 ms | linear |
-| Toast in/out | 150 ms | ease-out |
+| Action           | Duration | Curve               |
+| ---------------- | -------- | ------------------- |
+| Hover, focus     | 90 ms    | ease-out            |
+| Panel open/close | 180 ms   | ease-in-out         |
+| Route change     | 160 ms   | ease-out, fade only |
+| Tint change      | 200 ms   | linear              |
+| Toast in/out     | 150 ms   | ease-out            |
 
 Rules:
 

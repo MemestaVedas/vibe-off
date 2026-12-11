@@ -23,12 +23,12 @@ file ─► decode ─► ReplayGain ─► preamp ─► EQ (10 biquads) ─►
 
 ## Decisions still open
 
-| Topic | Options | Default if undecided |
-| ----- | ------- | -------------------- |
-| Output path | Web Audio in the webview, or Rust with cpal/WASAPI | Web Audio first, Rust when exclusive mode is built |
-| Gapless method | Two audio elements, or one decoder with a ring buffer | Two elements if it is truly gapless |
-| EQ location | `BiquadFilterNode` chain, or Rust filter | Web Audio in the same release as the EQ |
-| ReplayGain apply | At decode, or in the filter chain | Pre-gain node before the EQ |
+| Topic            | Options                                               | Default if undecided                               |
+| ---------------- | ----------------------------------------------------- | -------------------------------------------------- |
+| Output path      | Web Audio in the webview, or Rust with cpal/WASAPI    | Web Audio first, Rust when exclusive mode is built |
+| Gapless method   | Two audio elements, or one decoder with a ring buffer | Two elements if it is truly gapless                |
+| EQ location      | `BiquadFilterNode` chain, or Rust filter              | Web Audio in the same release as the EQ            |
+| ReplayGain apply | At decode, or in the filter chain                     | Pre-gain node before the EQ                        |
 
 An option that leaves the table gets an ADR. Bit-perfect output is the one
 requirement that forces the Rust path.

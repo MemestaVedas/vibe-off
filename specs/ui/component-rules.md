@@ -4,11 +4,11 @@ Status: `active`
 
 ## Where code goes
 
-| Folder | Holds | Example |
-| ------ | ----- | ------- |
-| `src/elements` | Business-agnostic primitives | Button, Flexbox, Scrollable |
-| `src/components` | App parts with business meaning | TrackList, PlayingBar |
-| `src/routes` | Screens and their data wiring | `library.tsx` |
+| Folder           | Holds                           | Example                     |
+| ---------------- | ------------------------------- | --------------------------- |
+| `src/elements`   | Business-agnostic primitives    | Button, Flexbox, Scrollable |
+| `src/components` | App parts with business meaning | TrackList, PlayingBar       |
+| `src/routes`     | Screens and their data wiring   | `library.tsx`               |
 
 A primitive that knows what a track is does not belong in `elements`.
 

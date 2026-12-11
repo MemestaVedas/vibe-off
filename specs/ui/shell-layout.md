@@ -41,12 +41,12 @@ Related: F10 windows shell, ADR-0002.
 
 ## States
 
-| Region | Empty | Loading | Error |
-| ------ | ----- | ------- | ----- |
-| Content | Short hint plus the main action | Skeleton rows, no spinner | Message plus retry |
-| Now playing | "Nothing playing" and a hint | — | — |
-| Playing bar | Disabled controls, 0:00 | — | Disabled controls |
-| Sidebar | Always shows all entries | — | — |
+| Region      | Empty                           | Loading                   | Error              |
+| ----------- | ------------------------------- | ------------------------- | ------------------ |
+| Content     | Short hint plus the main action | Skeleton rows, no spinner | Message plus retry |
+| Now playing | "Nothing playing" and a hint    | —                         | —                  |
+| Playing bar | Disabled controls, 0:00         | —                         | Disabled controls  |
+| Sidebar     | Always shows all entries        | —                         | —                  |
 
 ## Focus order
 

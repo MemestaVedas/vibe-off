@@ -39,12 +39,12 @@ React routes ──► components ──► hooks ──► src/lib/bridge-*.ts
 
 ## State
 
-| Kind | Where |
-| ---- | ----- |
-| Server truth | SQLite, read through TanStack Query |
-| Settings | Rust config, generated types |
-| Ephemeral UI | URL or local state |
-| Cross-screen, persisted | Zustand |
+| Kind                    | Where                               |
+| ----------------------- | ----------------------------------- |
+| Server truth            | SQLite, read through TanStack Query |
+| Settings                | Rust config, generated types        |
+| Ephemeral UI            | URL or local state                  |
+| Cross-screen, persisted | Zustand                             |
 
 URL first. A view that can be linked gets its state in the URL.
 

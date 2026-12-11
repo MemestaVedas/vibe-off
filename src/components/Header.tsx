@@ -24,10 +24,7 @@ export default function Header() {
       {...stylex.props(styles.header, styles.headerBorderTop)}
       data-tauri-drag-region
     >
-      <div
-        {...stylex.props(styles.headerMainControls)}
-        data-tauri-drag-region
-      >
+      <div {...stylex.props(styles.headerMainControls)} data-tauri-drag-region>
         <PlayerControls />
       </div>
       <div {...stylex.props(styles.headerPlayingBar)} data-tauri-drag-region>

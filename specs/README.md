@@ -45,12 +45,12 @@ specs/
 
 ## IDs
 
-| Prefix | Meaning                     | Example                    |
-| ------ | --------------------------- | -------------------------- |
-| Fnn    | Feature                     | F04-audio-quality          |
-| R-nn   | Requirement (must hold)     | R-03                       |
-| AC-nn  | Acceptance criterion (test) | AC-03                      |
-| T-nn   | Task (one commit)           | T-03                       |
+| Prefix | Meaning                     | Example                     |
+| ------ | --------------------------- | --------------------------- |
+| Fnn    | Feature                     | F04-audio-quality           |
+| R-nn   | Requirement (must hold)     | R-03                        |
+| AC-nn  | Acceptance criterion (test) | AC-03                       |
+| T-nn   | Task (one commit)           | T-03                        |
 | ADR-nn | Decision record             | decisions/0004-eq-engine.md |
 
 Never renumber. Remove nothing. Append only.

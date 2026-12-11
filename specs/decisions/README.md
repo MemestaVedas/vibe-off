@@ -7,12 +7,12 @@ that says `Supersedes ADR-nnnn`.
 
 ## Index
 
-| ADR | Title | Status |
-| --- | ----- | ------ |
-| [0001](0001-windows-only.md) | Windows-only target | accepted |
-| [0002](0002-custom-titlebar.md) | Frameless window with our own title bar | accepted |
-| [0003](0003-sqlite-library.md) | SQLite for the library, FTS5 for search | accepted |
-| 0004 | Audio engine for bit-perfect output | open, needed before F04 T-302 |
+| ADR                             | Title                                   | Status                        |
+| ------------------------------- | --------------------------------------- | ----------------------------- |
+| [0001](0001-windows-only.md)    | Windows-only target                     | accepted                      |
+| [0002](0002-custom-titlebar.md) | Frameless window with our own title bar | accepted                      |
+| [0003](0003-sqlite-library.md)  | SQLite for the library, FTS5 for search | accepted                      |
+| 0004                            | Audio engine for bit-perfect output     | open, needed before F04 T-302 |
 
 ## Template
 

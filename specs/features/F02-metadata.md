@@ -16,28 +16,28 @@ Out: writing tags back to files, MusicBrainz lookup, acoustic fingerprinting.
 
 ## Field list
 
-| Field | Type | Source | Today |
-| ----- | ---- | ------ | ----- |
-| title | text | tag | done |
-| artists | text[] | tag | done |
-| album | text | tag | done |
-| album_artist | text | tag | done |
-| genres | text[] | tag | done |
-| year | int? | tag | done |
-| track_no / track_of | int? | tag | done |
-| disc_no / disc_of | int? | tag | done |
-| is_compilation | bool | tag | done |
-| duration | seconds | decoded | done |
-| sample_rate | int? Hz | stream info | open |
-| bit_depth | int? | stream info | open |
-| bitrate | int? kbps | stream info | open |
-| format_label | text | derived | open |
-| is_lossless | bool | codec | open |
-| is_hires | bool | derived | open |
-| isrc | text? | tag | open |
-| lyrics | text? | tag | open |
-| cover_path | text? | cache | open |
-| cover_palette | json? | F05 | open |
+| Field               | Type      | Source      | Today |
+| ------------------- | --------- | ----------- | ----- |
+| title               | text      | tag         | done  |
+| artists             | text[]    | tag         | done  |
+| album               | text      | tag         | done  |
+| album_artist        | text      | tag         | done  |
+| genres              | text[]    | tag         | done  |
+| year                | int?      | tag         | done  |
+| track_no / track_of | int?      | tag         | done  |
+| disc_no / disc_of   | int?      | tag         | done  |
+| is_compilation      | bool      | tag         | done  |
+| duration            | seconds   | decoded     | done  |
+| sample_rate         | int? Hz   | stream info | open  |
+| bit_depth           | int?      | stream info | open  |
+| bitrate             | int? kbps | stream info | open  |
+| format_label        | text      | derived     | open  |
+| is_lossless         | bool      | codec       | open  |
+| is_hires            | bool      | derived     | open  |
+| isrc                | text?     | tag         | open  |
+| lyrics              | text?     | tag         | open  |
+| cover_path          | text?     | cache       | open  |
+| cover_palette       | json?     | F05         | open  |
 
 ## Requirements
 

@@ -21,4 +21,4 @@ Date: YYYY-MM-DD · Status: `proposed` | `accepted` | `rejected` | `superseded`
 
 | Option | Why not |
 | ------ | ------- |
-| | |
+|        |         |

@@ -2,18 +2,18 @@
 
 One file per feature. Copy `../templates/feature.md` to add one.
 
-| ID  | Feature                              | Milestone | Status      |
-| --- | ------------------------------------ | --------- | ----------- |
-| F01 | [Library scan and search](F01-library-scan.md) | M1 | in-progress |
-| F02 | [Metadata](F02-metadata.md)          | M1        | in-progress |
-| F03 | [Playback engine](F03-playback.md)   | M2        | partial     |
-| F04 | [Audio quality](F04-audio-quality.md) | M3       | planned     |
-| F05 | [Covers and palette](F05-covers-palette.md) | M3 | partial |
-| F06 | [Collections](F06-collections.md)    | M4        | partial     |
-| F07 | [Listening analytics](F07-analytics.md) | M5      | planned     |
-| F08 | [Lyrics](F08-lyrics.md)              | M5        | planned     |
-| F09 | [Settings and backup](F09-settings-backup.md) | M6 | partial |
-| F10 | [Windows shell](F10-windows-shell.md) | M6       | partial     |
+| ID  | Feature                                        | Milestone | Status      |
+| --- | ---------------------------------------------- | --------- | ----------- |
+| F01 | [Library scan and search](F01-library-scan.md) | M1        | in-progress |
+| F02 | [Metadata](F02-metadata.md)                    | M1        | in-progress |
+| F03 | [Playback engine](F03-playback.md)             | M2        | partial     |
+| F04 | [Audio quality](F04-audio-quality.md)          | M3        | planned     |
+| F05 | [Covers and palette](F05-covers-palette.md)    | M3        | partial     |
+| F06 | [Collections](F06-collections.md)              | M4        | partial     |
+| F07 | [Listening analytics](F07-analytics.md)        | M5        | planned     |
+| F08 | [Lyrics](F08-lyrics.md)                        | M5        | planned     |
+| F09 | [Settings and backup](F09-settings-backup.md)  | M6        | partial     |
+| F10 | [Windows shell](F10-windows-shell.md)          | M6        | partial     |
 
 ## Rules for a feature file
 
