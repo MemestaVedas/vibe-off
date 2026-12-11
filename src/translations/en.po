@@ -582,14 +582,6 @@ msgstr "Sleep mode blocker"
 msgid "Prevent the computer from going into sleep mode when playing"
 msgstr "Prevent the computer from going into sleep mode when playing"
 
-#: src/routes/settings.ui.tsx:178
-msgid "[Beta] Wayland compatibility enhancements"
-msgstr "[Beta] Wayland compatibility enhancements"
-
-#: src/routes/settings.ui.tsx:179
-msgid "If you face issues using Wayland, try out this option"
-msgstr "If you face issues using Wayland, try out this option"
-
 #: src/routes/settings.ui.tsx:202
 msgid "Light"
 msgstr "Light"

@@ -81,7 +81,6 @@ export default defineConfig({
       ignored: [
         '**/src-tauri/**',
         '**/release/**',
-        '**/.flatpak-builder/**',
         '**/.tanstack/**',
       ],
     },

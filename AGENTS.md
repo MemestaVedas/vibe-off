@@ -64,7 +64,7 @@ src/                     # React/TypeScript frontend
 src-tauri/               # Rust/Tauri backend
   src/
     libs/                # Core Rust libraries (database, track, playlist, events, ...)
-    plugins/             # Custom Tauri plugins (db, config, cover, stream_server, ...)
+    plugins/             # Custom Tauri plugins (db, config, cover, app_menu, ...)
     migrations/          # SQLite migrations — files are frozen, never edit existing ones
     main.rs
   capabilities/
@@ -95,6 +95,30 @@ src-tauri/               # Rust/Tauri backend
 - `src/elements` are business-agnostic UI primitives. `src/components` and `src/routes` hold business logic.
 - Prefer URL state over Zustand global state unless persistence is required.
 - TypeScript types generated from Rust live in `src/generated` and should be committed — regenerate via `gen:types`.
+
+## Spec-Driven Development
+
+All feature work is planned in `specs/` before it is built. Read these first:
+
+- `specs/README.md` — the process, IDs and definition of done
+- `specs/constitution.md` — rules no change may break
+- `specs/roadmap.md` — milestones M0-M6
+- `specs/TASKLIST.md` — the master tasklist; the single source of progress
+- `specs/features/` — one file per feature (F01-F10), with requirements and
+  acceptance criteria
+- `specs/ui/` — design direction, shell layout, component rules, motion
+- `specs/technical/` — architecture, data model, audio pipeline, IPC contract
+- `specs/decisions/` — ADRs, never edited after acceptance
+
+Rules:
+
+- Before building a feature, read its file in `specs/features/`. If it does not
+  exist, write it from `specs/templates/feature.md` first.
+- Pick the next open task from `specs/TASKLIST.md` in roadmap order.
+- Tick the task in both the feature file and `TASKLIST.md` in the same change.
+- A new dependency, a hard-to-undo choice or a parity drop needs an ADR.
+- Do not break the constitution. If a feature needs an exception, say so and
+  write the ADR before writing the code.
 
 ## Agent Operations Rules
 

@@ -16,7 +16,6 @@ export function beforeEachSetup() {
     // Stub Museeks Globals
     vi.stubGlobal('__MUSEEKS_INITIAL_CONFIG', MOCK_CONFIG);
     vi.stubGlobal('__MUSEEKS_INITIAL_QUEUE', []);
-    vi.stubGlobal('__MUSEEKS_PLATFORM', import.meta.env.PLATFORM);
 
     // Stub Tauri Globals
     vi.stubGlobal('__TAURI_INTERNALS__', {
@@ -40,14 +39,13 @@ export function beforeEachSetup() {
       unregisterListener: vi.fn<Whatever>(),
     });
     vi.stubGlobal('__TAURI_OS_PLUGIN_INTERNALS__', {
-      // TODO: replace that with Linux values
-      arch: 'aarch64',
-      eol: '↵',
-      exe_extension: '',
-      family: 'unix',
-      os_type: 'macos',
-      platform: 'macos',
-      version: '15.5.0',
+      arch: 'x86_64',
+      eol: '\r\n',
+      exe_extension: '.exe',
+      family: 'windows',
+      os_type: 'windows',
+      platform: 'windows',
+      version: '10.0.0',
     });
 
     // Activate Lingui

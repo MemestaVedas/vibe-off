@@ -97,6 +97,11 @@ const setTheme = async (themeID: string): Promise<void> => {
   applyThemeToUI(theme);
 };
 
+// Variables set inline by the last applied theme. A theme may define fewer
+// variables than the previous one (the dark palette is the token file default),
+// so the old inline values must be removed, or they would win over :root.
+let appliedThemeVariables: string[] = [];
+
 /**
  * Apply theme colors to  the BrowserWindow
  */
@@ -106,6 +111,13 @@ function applyThemeToUI(themeID: string): void {
   // TODO think about variables validity?
   // TODO: update the window theme dynamically
   const root = document.documentElement;
+
+  for (const property of appliedThemeVariables) {
+    root.style.removeProperty(property);
+  }
+
+  appliedThemeVariables = Object.keys(theme.variables);
+
   Object.entries(theme.variables).forEach(([property, value]) => {
     root.style.setProperty(property, value);
   });

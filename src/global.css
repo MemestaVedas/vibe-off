@@ -61,11 +61,6 @@ p {
  * Museeks specific data-attributes to apply some easily reusable styles across the app.
  */
 
-[data-museeks-os="linux"],
-[data-museeks-os="macos"] {
-  font-weight: 500;
-}
-
 /* For call-to-actions to show the interactibility of an element */
 [data-museeks-action] {
   transition: transform 0.1s ease-in-out;

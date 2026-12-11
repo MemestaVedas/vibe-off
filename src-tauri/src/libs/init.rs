@@ -1,4 +1,4 @@
-use std::{env, fs};
+use std::fs;
 
 use home_config::HomeConfig;
 
@@ -40,14 +40,6 @@ pub fn init() -> AnyResult<ConfigManager> {
             ConfigManager::new(manager, default_config)
         }
     };
-
-    // 3. Ensure Wayland compatibility fixes if the user requests them
-    if config.get()?.wayland_compat {
-        unsafe {
-            env::set_var("GDK_BACKEND", "x11");
-            env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-        }
-    }
 
     Ok(config)
 }

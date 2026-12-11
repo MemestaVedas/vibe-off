@@ -10,7 +10,6 @@ export const MOCK_CONFIG: Config = {
   audio_muted: false,
   audio_shuffle: false,
   audio_repeat: 'None',
-  audio_stream_server: false,
   default_view: 'Library',
   library_sort_by: 'Artist',
   library_sort_order: 'Asc',
@@ -20,7 +19,6 @@ export const MOCK_CONFIG: Config = {
   auto_update_checker: true,
   notifications: false,
   track_view_density: 'normal',
-  wayland_compat: false,
   menu_bar_visible: false,
 };
 

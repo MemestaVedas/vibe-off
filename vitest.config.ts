@@ -1,5 +1,3 @@
-import os from 'node:os';
-
 import { defineConfig } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
 
@@ -32,9 +30,6 @@ export default defineConfig({
             // ideally, 'webkit' or 'safari', but there are potential issues with the Audio API
             instances: [{ browser: 'chromium' }],
           },
-          env: {
-            PLATFORM: getTauriPlatform(),
-          },
         },
         plugins: VITE_PLUGINS,
         publicDir: 'src/__tests__/assets',
@@ -52,16 +47,3 @@ export default defineConfig({
     ],
   },
 });
-
-function getTauriPlatform() {
-  switch (os.platform()) {
-    case 'darwin':
-      return 'macos';
-    case 'win32':
-      return 'windows';
-    case 'linux':
-      return 'linux';
-    default:
-      throw new Error(`Unsupported platform: ${os.platform()}`);
-  }
-}

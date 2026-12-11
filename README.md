@@ -3,7 +3,7 @@
 ![build](https://github.com/martpie/museeks/actions/workflows/build.yml/badge.svg?branch=master)
 ![GitHub All Releases](https://img.shields.io/github/downloads/martpie/museeks/total)
 
-A simple, clean, and cross-platform music player. ([museeks.io](https://museeks.io))
+A simple, clean, and Windows music player. ([museeks.io](https://museeks.io))
 
 ![Screenshot](screenshot.png)
 
@@ -13,7 +13,7 @@ Museeks aims to be a simple and easy-to-use music player with a clean UI. You wi
 
 Here is a little preview though:
 
-- 💻 Cross-platform music player (Linux, macOS, and Windows)
+- 💻 Windows music player
 - 🎧 Supported formats: mp3, mp4, m4a/aac, flac, wav, ogg, 3gpp
 - 🔄 Library auto-refresh
 - 🌟 Playlists
@@ -32,7 +32,7 @@ Want more? Open a new issue or 👍 an existing one so we can talk about it.
 Binaries/Installers can be found [on the releases page](https://github.com/martpie/museeks/releases).
 
 > [!NOTE]
-> The publication of Museeks to package managers is community-maintained. Museeks may be available there (like Homebrew, AUR, etc.), but there is no guarantee it will be the latest version.
+> The publication of Museeks to package managers is community-maintained. There is no guarantee it will be the latest version.
 
 ## Release Notes
 
@@ -56,8 +56,6 @@ If you encounter freezes or crashes when using the app, you can reset Museeks.
 - Go to Settings -> Open Storage Directory
 - Alternatively, go to the Museeks folder directly:
   - Windows: `%AppData%\museeks`
-  - macOS: `~/Library/Application Support/museeks`
-  - Linux: `~/.config/museeks/` or `$XDG_CONFIG_HOME/museeks`
 - Delete everything there
 - Restart Museeks
 
@@ -104,7 +102,7 @@ This will launch Museeks in dev mode. Hot reload will work out-of-the-box, so wh
 - `vp install`
 - `vp run tauri build`
 
-Tauri does not support cross-platform binaries, so the command will only generate binaries for your current platform (macOS, Linux, or Windows).
+This command generates a Windows installer for the current platform.
 
 ### Translations
 

@@ -1,0 +1,175 @@
+/**
+ * Museeks Material 3 design tokens.
+ *
+ * This is the single token file of the new UI. It holds:
+ * - the Material 3 color roles (dark expressive fallback, used before a theme
+ *   is applied by the settings),
+ * - the type scale, the shape scale and the motion tokens,
+ * - the desktop shell geometry,
+ * - legacy aliases, so components written against the old variable names keep
+ *   working while the UI gets rebuilt.
+ *
+ * The dark `--md-sys-color-*` palette below is the only place where colors are
+ * defined. `dark.json` sets nothing but `--color-scheme`, and `light.json` only
+ * overrides the color roles it needs to be light.
+ */
+:root {
+  --color-scheme: dark;
+
+  /* ------------------------------------------------------------------------
+   * Color roles (Material 3, dark expressive fallback)
+   * ---------------------------------------------------------------------- */
+
+  --md-sys-color-surface: #0f0f12;
+  --md-sys-color-on-surface: #e6e1e5;
+  --md-sys-color-on-surface-variant: #cac4d0;
+
+  --md-sys-color-surface-container-lowest: #0a0a0c;
+  --md-sys-color-surface-container-low: #16161a;
+  --md-sys-color-surface-container: #1c1c21;
+  --md-sys-color-surface-container-high: #25252c;
+  --md-sys-color-surface-container-highest: #2f2f38;
+
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-on-primary: #381e72;
+  --md-sys-color-primary-container: #4f378b;
+  --md-sys-color-on-primary-container: #eaddff;
+
+  --md-sys-color-secondary: #ccc2dc;
+  --md-sys-color-on-secondary: #332d41;
+  --md-sys-color-secondary-container: #4a4458;
+  --md-sys-color-on-secondary-container: #e8def8;
+
+  --md-sys-color-tertiary: #efb8c8;
+  --md-sys-color-on-tertiary: #492532;
+  --md-sys-color-tertiary-container: #633b48;
+  --md-sys-color-on-tertiary-container: #ffd8e4;
+
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+
+  --md-sys-color-outline: #938f99;
+  --md-sys-color-outline-variant: #49454f;
+
+  /* ------------------------------------------------------------------------
+   * Type scale
+   * ---------------------------------------------------------------------- */
+
+  --md-sys-typescale-display-large-size: 44px;
+  --md-sys-typescale-display-large-line-height: 52px;
+  --md-sys-typescale-headline-large-size: 28px;
+  --md-sys-typescale-headline-large-line-height: 36px;
+  --md-sys-typescale-headline-medium-size: 22px;
+  --md-sys-typescale-headline-medium-line-height: 28px;
+  --md-sys-typescale-title-large-size: 18px;
+  --md-sys-typescale-title-large-line-height: 24px;
+  --md-sys-typescale-title-medium-size: 15px;
+  --md-sys-typescale-title-medium-line-height: 22px;
+  --md-sys-typescale-body-medium-size: 13px;
+  --md-sys-typescale-body-medium-line-height: 20px;
+  --md-sys-typescale-label-large-size: 13px;
+  --md-sys-typescale-label-large-line-height: 18px;
+  --md-sys-typescale-label-medium-size: 11px;
+  --md-sys-typescale-label-medium-line-height: 16px;
+
+  /* ------------------------------------------------------------------------
+   * Shape scale
+   * ---------------------------------------------------------------------- */
+
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* ------------------------------------------------------------------------
+   * Motion
+   * ---------------------------------------------------------------------- */
+
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.4, 0, 0.2, 1);
+  --md-sys-motion-duration-short: 150ms;
+  --md-sys-motion-duration-medium: 250ms;
+  --md-sys-motion-duration-long: 500ms;
+
+  /* ------------------------------------------------------------------------
+   * Desktop shell geometry
+   * ---------------------------------------------------------------------- */
+
+  --shell-gutter: 10px;
+  --shell-titlebar-height: 40px;
+  --shell-radius: 28px;
+  --shell-gap: 10px;
+  --shell-sidebar-width: 232px;
+  --shell-sidebar-collapsed-width: 76px;
+  --shell-panel-width: 300px;
+
+  /* ------------------------------------------------------------------------
+   * Legacy aliases (old variable names, mapped to Material 3 roles)
+   * ---------------------------------------------------------------------- */
+
+  --background: var(--md-sys-color-surface-container-low);
+  --text: var(--md-sys-color-on-surface);
+  --text-muted: var(--md-sys-color-on-surface-variant);
+  --text-interactive-bg: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) 10%,
+    transparent
+  );
+  --faded-bg: color-mix(in srgb, var(--md-sys-color-surface) 85%, transparent);
+
+  --border-color: var(--md-sys-color-outline-variant);
+  --border-color-softer: color-mix(
+    in srgb,
+    var(--md-sys-color-outline-variant) 60%,
+    transparent
+  );
+  --border-radius: var(--md-sys-shape-corner-medium);
+
+  --header-color: var(--md-sys-color-on-surface);
+  --header-bg: var(--md-sys-color-surface-container-low);
+  --header-bg-softer: var(--md-sys-color-surface-container);
+
+  --footer-bg: var(--md-sys-color-surface-container);
+  --footer-nav-bg-color-active: var(--md-sys-color-secondary-container);
+
+  --active-item-bg: var(--md-sys-color-secondary-container);
+  --active-item-color: var(--md-sys-color-on-secondary-container);
+
+  --tracks-bg-even: transparent;
+  --tracks-bg-odd: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container) 45%,
+    transparent
+  );
+  --tracks-header-bg: var(--md-sys-color-surface-container-low);
+  --tracks-header-color: var(--md-sys-color-on-surface-variant);
+
+  --cover-bg: var(--md-sys-color-surface-container-high);
+
+  --success-color: #9edc9e;
+  --info-color: #a8d8e8;
+  --warning-color: #f5c98a;
+  --danger-color: #ffb4ab;
+
+  --toasts-bg: var(--md-sys-color-surface-container-high);
+
+  --progress-bg: var(--md-sys-color-surface-container-highest);
+
+  --sidebar-bg: var(--md-sys-color-surface-container);
+  --sidebar-item-active-bg: var(--md-sys-color-secondary-container);
+
+  --search-bg: var(--md-sys-color-surface-container);
+  --slider-bg: var(--md-sys-color-surface-container-highest);
+
+  --queue-bg: var(--md-sys-color-surface-container);
+  --queue-header-bg: var(--md-sys-color-surface-container-high);
+
+  --checkbox-bg: var(--md-sys-color-surface-container-high);
+  --input-bg: var(--md-sys-color-surface-container-high);
+  --input-color: var(--md-sys-color-on-surface);
+  --button-bg: var(--md-sys-color-surface-container-high);
+  --button-border: var(--md-sys-color-outline-variant);
+  --button-color: var(--md-sys-color-on-surface);
+}

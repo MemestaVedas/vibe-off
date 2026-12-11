@@ -54,15 +54,9 @@ export default function IPCNavigationEvents() {
   }, [goToLibrary, goToPlaylists, goToSettings, goToPlayingTrackOnEvent]);
 
   // On Windows, accelerators don't work https://github.com/tauri-apps/tauri/issues/6981
-  // On Linux, accelerators don't work if the window menu is hidden
   // So we need to leverage a semi-global keybinding for those in the meantime ._.
   const onKey = useCallback(
     async (e: KeyboardEvent) => {
-      // Prevent double navigation for cases we know work well
-      if (window.__MUSEEKS_PLATFORM === 'macos') {
-        return;
-      }
-
       if (!isCtrlKey(e)) {
         return;
       }

@@ -66,7 +66,6 @@ pub struct Config {
     pub audio_muted: bool,
     pub audio_shuffle: bool,
     pub audio_repeat: Repeat,
-    pub audio_stream_server: bool,
     pub default_view: DefaultView,
     pub library_sort_by: SortBy,
     pub library_sort_order: SortOrder,
@@ -76,7 +75,6 @@ pub struct Config {
     pub auto_update_checker: bool,
     pub notifications: bool,
     pub track_view_density: TrackViewDensity,
-    pub wayland_compat: bool,
     #[serde(default)]
     pub menu_bar_visible: bool,
 }
@@ -95,10 +93,6 @@ impl Default for Config {
             audio_muted: false,
             audio_shuffle: false,
             audio_repeat: Repeat::None,
-            #[cfg(target_os = "linux")]
-            audio_stream_server: true,
-            #[cfg(not(target_os = "linux"))]
-            audio_stream_server: false,
             default_view: DefaultView::Library,
             library_sort_by: SortBy::Artist,
             library_sort_order: SortOrder::Asc,
@@ -108,7 +102,6 @@ impl Default for Config {
             auto_update_checker: true,
             notifications: false,
             track_view_density: TrackViewDensity::Normal,
-            wayland_compat: false,
             menu_bar_visible: false,
         }
     }
@@ -153,7 +146,6 @@ impl ConfigManager {
         self.save()
     }
 
-    #[cfg(not(target_os = "macos"))]
     pub fn set_menu_bar_visible(&self, visible: bool) -> AnyResult<()> {
         let mut writer = self.data.write().map_err(config_err)?;
         writer.menu_bar_visible = visible;
@@ -203,10 +195,8 @@ pub fn init<R: Runtime>(config: ConfigManager) -> TauriPlugin<R> {
     let initial_config_script = format!(
         r#"
             window.__MUSEEKS_INITIAL_CONFIG = {};
-            window.__MUSEEKS_PLATFORM = {:?};
         "#,
-        serde_json::to_string(&config.get().unwrap()).unwrap(),
-        tauri_plugin_os::type_().to_string()
+        serde_json::to_string(&config.get().unwrap()).unwrap()
     );
 
     Builder::<R>::new("config")

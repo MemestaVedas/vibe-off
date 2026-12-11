@@ -28,29 +28,21 @@ export function isDev() {
 }
 
 /**
- * Returns true if
- * - the control key was pressed on a non-mac platform
- * - the cmd key is pressed on macOS
+ * Returns true if the control key was pressed
  */
 export function isCtrlKey(
   e: React.KeyboardEvent | React.MouseEvent | KeyboardEvent,
 ): boolean {
-  const isMacOS = window.__MUSEEKS_PLATFORM === 'macos';
-
-  return (isMacOS && e.metaKey) || (!isMacOS && e.ctrlKey);
+  return e.ctrlKey;
 }
 
 /**
- * Returns true if
- * - the alt key was pressed on a non-mac platform
- * - the option key is pressed on macOS
+ * Returns true if the Windows key was pressed
  */
 export function isAltKey(
   e: React.KeyboardEvent | React.MouseEvent | KeyboardEvent,
 ): boolean {
-  const isMacOS = window.__MUSEEKS_PLATFORM === 'macos';
-
-  return (isMacOS && e.ctrlKey) || (!isMacOS && e.metaKey);
+  return e.metaKey;
 }
 
 /**

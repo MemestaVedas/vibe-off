@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use tauri::Emitter;
 use tauri::image::Image;
 use tauri::{
-    Manager, Runtime, State,
-    menu::{AboutMetadataBuilder, MenuBuilder, MenuId, MenuItemBuilder, SubmenuBuilder},
+    Manager, PhysicalPosition, Runtime, State,
+    menu::{AboutMetadataBuilder, ContextMenu, MenuBuilder, MenuId, MenuItemBuilder, SubmenuBuilder},
     plugin::{Builder, TauriPlugin},
 };
 use tauri_plugin_opener::OpenerExt;
@@ -17,18 +17,8 @@ pub async fn show<R: Runtime>(
     window: tauri::Window<R>,
     config_manager: State<'_, ConfigManager>,
 ) -> AnyResult<()> {
-    // On macOS, the menu is global, and thus does not need to be toggled
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.show_menu()?;
-        config_manager.set_menu_bar_visible(true)?;
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        drop(window);
-        drop(config_manager);
-    }
+    window.show_menu()?;
+    config_manager.set_menu_bar_visible(true)?;
 
     Ok(())
 }
@@ -38,25 +28,31 @@ pub async fn hide<R: Runtime>(
     window: tauri::Window<R>,
     config_manager: State<'_, ConfigManager>,
 ) -> AnyResult<()> {
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.hide_menu()?;
-        config_manager.set_menu_bar_visible(false)?;
-    }
+    window.hide_menu()?;
+    config_manager.set_menu_bar_visible(false)?;
 
-    #[cfg(target_os = "macos")]
-    {
-        drop(window);
-        drop(config_manager);
-    }
+    Ok(())
+}
+
+/// Open the app menu as a popup at the cursor position.
+///
+/// The native menu bar cannot be drawn on an undecorated window, so the custom
+/// title bar opens the same menu as a popup instead.
+#[tauri::command]
+pub async fn popup<R: Runtime>(window: tauri::Window<R>) -> AnyResult<()> {
+    let Some(menu) = window.menu() else {
+        return Ok(());
+    };
+
+    let cursor = window.cursor_position()?;
+    let position = PhysicalPosition::new(cursor.x as i32, cursor.y as i32);
+
+    menu.popup_at(window.clone(), position)?;
 
     Ok(())
 }
 
 /// Show the window and apply the persisted menu visibility in one call.
-/// This avoids a GTK bug where show_all() (called internally by window.show())
-/// re-shows the menu bar that was hidden in on_window_ready.
-/// See: https://github.com/tauri-apps/tao/issues/1201
 #[tauri::command]
 pub async fn show_window<R: Runtime>(
     window: tauri::Window<R>,
@@ -64,29 +60,23 @@ pub async fn show_window<R: Runtime>(
 ) -> AnyResult<()> {
     window.show()?;
 
-    #[cfg(not(target_os = "macos"))]
-    {
-        let menu_visible = config_manager
-            .get()
-            .map(|c| c.menu_bar_visible)
-            .unwrap_or(false);
+    let menu_visible = config_manager
+        .get()
+        .map(|c| c.menu_bar_visible)
+        .unwrap_or(false);
 
-        if menu_visible {
-            window.show_menu()?;
-        } else {
-            window.hide_menu()?;
-        }
+    if menu_visible {
+        window.show_menu()?;
+    } else {
+        window.hide_menu()?;
     }
-
-    #[cfg(target_os = "macos")]
-    drop(config_manager);
 
     Ok(())
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("app-menu")
-        .invoke_handler(tauri::generate_handler![show, hide, show_window])
+        .invoke_handler(tauri::generate_handler![show, hide, show_window, popup])
         .on_window_ready(|window| {
             let app_handle = window.app_handle();
 
@@ -191,21 +181,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             // -----------------------------------------------------------------
             // Help sub-menu
             // -----------------------------------------------------------------
-            let help_menu_builder = {
-                let builder = SubmenuBuilder::new(app_handle, "Help");
-
-                #[cfg(not(target_os = "macos"))]
-                {
-                    builder.about(Some(about_metadata))
-                }
-
-                #[cfg(target_os = "macos")]
-                {
-                    builder
-                }
-            };
-
-            let help_menu = help_menu_builder
+            let help_menu = SubmenuBuilder::new(app_handle, "Help")
+                .about(Some(about_metadata))
                 .item(
                     &MenuItemBuilder::new("Report an issue")
                         .id("report_an_issue")
@@ -218,61 +195,15 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             // -----------------------------------------------------------------
             // Assembled menu + listeners
             // -----------------------------------------------------------------
-            let menu_builder = {
-                let builder = MenuBuilder::new(app_handle);
+            // The app menu wastes vertical space, so we hide it by default.
+            // The menu gets toggle-able by pressing Alt.
+            let menu = MenuBuilder::new(app_handle)
+                .items(&[&edit_menu, &view_menu, &window_menu, &help_menu])
+                .build()
+                .unwrap();
 
-                #[cfg(target_os = "macos")]
-                {
-                    let museeks_menu = SubmenuBuilder::new(app_handle, "Museeks")
-                        .about(Some(about_metadata))
-                        .separator()
-                        .services()
-                        .hide()
-                        .hide_others()
-                        .show_all()
-                        .separator()
-                        .quit()
-                        .build()
-                        .unwrap();
-
-                    builder.items(&[&museeks_menu])
-                }
-
-                #[cfg(not(target_os = "macos"))]
-                {
-                    builder
-                }
-            };
-
-            // The menu on macOS is app-wide and not specific to one window
-            #[cfg(target_os = "macos")]
-            {
-                let file_menu = SubmenuBuilder::new(app_handle, "File")
-                    .close_window()
-                    .build()
-                    .unwrap();
-
-                let menu = menu_builder
-                    .items(&[&file_menu, &edit_menu, &view_menu, &window_menu, &help_menu])
-                    .build()
-                    .unwrap();
-
-                app_handle.set_menu(menu).unwrap();
-            }
-
-            // On Windows / Linux, app menus are wasting vertical space, so we
-            // hide it by default. The menu get toggle-able by pressing Alt.
-            #[cfg(not(target_os = "macos"))]
-            {
-                let menu = menu_builder
-                    // No file menu on Windows / Linux
-                    .items(&[&edit_menu, &view_menu, &window_menu, &help_menu])
-                    .build()
-                    .unwrap();
-
-                window.set_menu(menu).unwrap();
-                window.hide_menu().unwrap();
-            }
+            window.set_menu(menu).unwrap();
+            window.hide_menu().unwrap();
 
             window.on_menu_event(|win, event| match event.id.as_ref() {
                 "jump_to_playing_track" => {

@@ -8,7 +8,6 @@ use libs::init::init;
 use libs::utils::get_theme_from_name;
 use log::{LevelFilter, info};
 use plugins::config::{ConfigManager, get_storage_dir};
-use std::env;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_log::fern::colors::ColoredLevelConfig;
 use tauri_plugin_log::{Target, TargetKind};
@@ -26,14 +25,6 @@ fn main() {
         }
         Err(e) => {
             println!("[init] Error during initialization: {}", e);
-            std::process::exit(1);
-        }
-    };
-
-    let enable_stream_server = match config.get() {
-        Ok(conf) => conf.audio_stream_server,
-        Err(e) => {
-            println!("[init] Error while loading stream-server setting: {}", e);
             std::process::exit(1);
         }
     };
@@ -68,7 +59,6 @@ fn main() {
             plugins::file_associations::handle_opened_files(app_handle, args);
         }))
         // Custom integrations
-        .plugin(plugins::app_close::init())
         .plugin(plugins::config::init(config))
         .plugin(plugins::app_menu::init())
         .plugin(plugins::cover::init())
@@ -98,14 +88,6 @@ fn main() {
                 .build(),
         );
 
-    // Experimental: local HTTP server for audio streaming
-    // (WebKitGTK's asset protocol doesn't support media streaming)
-    let builder = if enable_stream_server {
-        builder.plugin(plugins::stream_server::init())
-    } else {
-        builder
-    };
-
     builder
         .setup(|app| {
             let config_manager = app.state::<ConfigManager>();
@@ -121,28 +103,13 @@ fn main() {
                     .min_inner_size(900.0, 550.0)
                     .fullscreen(false)
                     .resizable(true)
+                    // The app draws its own title bar (see src/components/TitleBar.tsx)
+                    .decorations(false)
                     .zoom_hotkeys_enabled(true);
 
             // TODO: Windows drag-n-drop on windows does not work :|
             // https://github.com/tauri-apps/wry/issues/904
-            #[cfg(target_os = "windows")]
             window_builder.disable_drag_drop_handler().build()?;
-
-            // On macOS, we hide the native frame and use overlay controls as they're nicer
-            #[cfg(target_os = "macos")]
-            window_builder
-                .hidden_title(true)
-                .title_bar_style(tauri::TitleBarStyle::Overlay)
-                .traffic_light_position(tauri::Position::Logical(tauri::LogicalPosition {
-                    x: 10.0,
-                    // this will look meh on macOS 26 https://github.com/tauri-apps/tauri/issues/14477
-                    // but we're keeping this for not looking even worse on macOS 14 and 15
-                    y: 23.0,
-                }))
-                .build()?;
-
-            #[cfg(target_os = "linux")]
-            window_builder.build()?;
 
             info!("Main window built");
 
@@ -150,13 +117,5 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        // Handle file associations on macOS, this will get triggered when the
-        // app starts, AND when the app is already running and a file is opened.
-        .run(
-            #[allow(unused_variables)]
-            |app_handle, event| {
-                #[cfg(target_os = "macos")]
-                plugins::file_associations::handle_run_event(app_handle, event);
-            },
-        );
+        .run(|_app_handle, _event| {});
 }

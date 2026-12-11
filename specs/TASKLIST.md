@@ -1,0 +1,149 @@
+# Master Tasklist
+
+One line per task. Tick a box only when its check passed.
+Spec for each block: `features/Fnn-*.md`. Order: `roadmap.md`.
+
+Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
+
+---
+
+## M0 — Foundation (done)
+
+- [x] T-000 Windows-only build target and CI
+- [x] T-001 Custom frameless title bar (drag, minimise, maximise, close)
+- [x] T-002 App menu as popup on the title bar
+- [x] T-003 3-column shell: sidebar, header, now-playing panel
+- [x] T-004 M3 token palette and light theme
+- [ ] T-005 Stop the window-state plugin from restoring a native frame
+      (fix: exclude `StateFlags::DECORATIONS`) — `[!]` see Blockers
+
+## M1 — Library truth (F01, F02)
+
+### F01 Folder scan, SQLite library, search
+
+- [x] T-101 Recursive folder scan
+- [x] T-102 Incremental rescan by mtime and size
+- [x] T-103 SQLite library with one row per track
+- [ ] T-104 FTS5 index over title, artist, album
+- [ ] T-105 Search route ranked by relevance
+- [ ] T-106 Scan progress with a cancel button
+- [ ] T-107 Watch folders and rescan on change
+
+### F02 Metadata
+
+- [x] T-121 Title, artists, album, album artist, genres, year
+- [x] T-122 Disc number, track number, disc total, track total
+- [x] T-123 Duration
+- [ ] T-124 Sample rate, bit depth, bitrate
+- [ ] T-125 Format label ("FLAC · 24-bit / 48.0 kHz")
+- [ ] T-126 Lossless and hi-res flags
+- [ ] T-127 ISRC
+- [ ] T-128 Embedded lyrics capture
+- [ ] T-129 Cover cache path, stored per album
+- [ ] T-130 Column set for the new fields in the track list
+
+## M2 — Playback core (F03)
+
+- [x] T-201 Play, pause, stop, next, previous
+- [x] T-202 Queue with origin tracking
+- [x] T-203 Shuffle and repeat (off, all, one)
+- [x] T-204 Volume, mute, seek
+- [x] T-205 Playback rate
+- [ ] T-206 Gapless playback (preload next track)
+- [ ] T-207 Crossfade with a 0-12 s setting
+- [ ] T-208 AutoMix: tempo and key aware transition
+- [ ] T-209 Restore queue and position on start
+- [ ] T-210 Now-playing panel: art, title, artist, album, format badge
+
+## M3 — Sound (F04, F05)
+
+### F04 Audio quality
+
+- [ ] T-301 Output device picker
+- [ ] T-302 Exclusive mode (WASAPI) where the device allows it
+- [ ] T-303 10-band EQ with preamp
+- [ ] T-304 EQ presets, save and rename
+- [ ] T-305 ReplayGain: off, track, album
+- [ ] T-306 ReplayGain preamp and peak limit
+- [ ] T-307 Loudness scan with progress and a result column
+
+### F05 Covers and palette
+
+- [x] T-321 Read embedded cover art
+- [x] T-322 Cover thumbnails and placeholder
+- [ ] T-323 Album cover resolution order: embedded, folder image, cache
+- [ ] T-324 Extract the dominant palette per cover and cache it
+- [ ] T-325 Tint the shell from the playing cover, with contrast guard
+- [ ] T-326 Fallback palette when extraction fails
+
+## M4 — Collections (F06)
+
+- [x] T-401 Playlists with create, rename, delete
+- [x] T-402 Drag tracks into a playlist
+- [x] T-403 M3U import
+- [ ] T-404 Favourites with a heart toggle
+- [ ] T-405 5-star rating in the row and the now-playing panel
+- [ ] T-406 Favourites and rating filters
+- [ ] T-407 Smart playlists: rule builder (field, operator, value)
+- [ ] T-408 Smart playlist live preview and save
+- [ ] T-409 M3U8 and relative path support
+- [ ] T-410 Export a playlist to M3U8
+
+## M5 — Insight (F07, F08)
+
+### F07 Listening analytics
+
+- [ ] T-501 Play count and last played per track
+- [ ] T-502 Listen segments (start, end, seconds heard)
+- [ ] T-503 Total listen time per track, artist, album, day
+- [ ] T-504 Stats page: top tracks, top artists, hours, streak
+- [ ] T-505 History list with a jump-to-track action
+- [ ] T-506 "New for you" and "Because you listen to" mixes
+
+### F08 Lyrics
+
+- [ ] T-521 Show embedded lyrics
+- [ ] T-522 Read a sidecar `.lrc` file
+- [ ] T-523 Fetch lyrics from LRCLIB
+- [ ] T-524 Synced lyrics highlight with playback
+- [ ] T-525 Edit and save lyrics
+- [ ] T-526 Lyrics pane in the now-playing panel
+
+## M6 — Desktop finish (F09, F10)
+
+### F09 Settings and backup
+
+- [x] T-601 Settings routes: audio, library, UI, about
+- [ ] T-602 Backup to a single archive file
+- [ ] T-603 Auto backup on a schedule, keep the last N
+- [ ] T-604 Restore from a backup with a confirm step
+- [x] T-605 Sleep blocker toggle
+
+### F10 Windows shell
+
+- [x] T-621 Custom title bar with menu
+- [x] T-622 In-app keyboard shortcuts
+- [ ] T-623 Mini player window
+- [ ] T-624 Tray icon with play, next, previous, show
+- [ ] T-625 Sleep timer (15, 30, 60 min, end of track)
+- [ ] T-626 Global hotkeys, user editable
+- [ ] T-627 Taskbar thumbnail buttons (play, next)
+
+## Cross-cutting
+
+- [ ] T-901 Theme: light, dark, system
+- [ ] T-902 Reduced motion pass
+- [ ] T-903 Keyboard focus order audit on every route
+- [ ] T-904 Empty, loading and error states on every route
+- [ ] T-905 Performance check: 100 000 tracks, budgets in the constitution
+
+---
+
+## Blockers
+
+- T-005: `tauri-plugin-window-state` restores the `DECORATIONS` flag, so a thin
+  native frame appears above our title bar. Fix is a flag mask change in
+  `src-tauri/src/main.rs`.
+- Full-project `vp lint` runs out of memory on this machine (8 GB). Lint the
+  touched files only until the machine or the config changes.
+- `vp check` formatter wants Node 24.14.0; the installed Node is 22.15.0.

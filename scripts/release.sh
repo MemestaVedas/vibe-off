@@ -39,7 +39,7 @@ checksum_file () {
 echo "Generating checksums for version ${VERSION}"
 
 # Generate checksums for all release files with relevant extensions
-for file in release/*.{deb,exe,AppImage,rpm,dmg,flatpak}; do
+for file in release/*.exe; do
   [ -f "$file" ] || continue
   checksum_file "$file"
 done

@@ -16,24 +16,16 @@ export default function Header() {
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const trackPlaying = usePlayingTrack();
   const { t } = useLingui();
-  const platform = window.__MUSEEKS_PLATFORM;
   const queueAnchorRef = useRef<HTMLDivElement>(null);
 
   return (
     <header
       aria-label={t`Header`}
-      {...stylex.props(
-        styles.header,
-        (platform === 'windows' || platform === 'linux') &&
-          styles.headerBorderTop,
-      )}
+      {...stylex.props(styles.header, styles.headerBorderTop)}
       data-tauri-drag-region
     >
       <div
-        {...stylex.props(
-          styles.headerMainControls,
-          platform === 'macos' && styles.headerMainControlsMacos,
-        )}
+        {...stylex.props(styles.headerMainControls)}
         data-tauri-drag-region
       >
         <PlayerControls />
@@ -113,9 +105,6 @@ const styles = stylex.create({
     paddingRight: '10px',
     minWidth: '200px',
     paddingLeft: '12px',
-  },
-  headerMainControlsMacos: {
-    paddingLeft: '72px',
   },
   headerSearch: {
     flexGrow: 0,

@@ -9,7 +9,6 @@ pub mod debug;
 /**
  * Core features
  */
-pub mod app_close;
 pub mod app_menu;
 pub mod cover;
 pub mod file_associations;
@@ -25,4 +24,3 @@ pub mod db;
  */
 pub mod default_view;
 pub mod sleepblocker;
-pub mod stream_server;

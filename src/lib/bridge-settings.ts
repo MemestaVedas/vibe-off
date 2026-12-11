@@ -1,7 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import ConfigBridge from './bridge-config';
-
 /**
  * Bridge for various Settings-related actions.
  * Grouped here so they're easier to mock in E2E tests.
@@ -19,6 +17,13 @@ const SettingsBridge = {
    */
   async hideMenu(): Promise<void> {
     return invoke('plugin:app-menu|hide');
+  },
+
+  /**
+   * Open the app menu as a popup at the cursor (used by the custom title bar)
+   */
+  async popupMenu(): Promise<void> {
+    return invoke('plugin:app-menu|popup');
   },
 
   /**
@@ -46,13 +51,6 @@ const SettingsBridge = {
     } else {
       await invoke('plugin:sleepblocker|disable');
     }
-  },
-
-  /**
-   * Enable Wayland potential compatibility fixes
-   */
-  async toggleWaylandCompat(value: boolean): Promise<void> {
-    await ConfigBridge.set('wayland_compat', value);
   },
 };
 

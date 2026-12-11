@@ -1,22 +1,17 @@
+/**
+ * Plugin in charge of handling file associations.
+ *
+ * On Windows, the files are passed as command line arguments, without any prefix:
+ * - C:\\users\\someone\\music\\song.mp3
+ *
+ * Test on windows dev mode with:
+ * vp run tauri dev -- -- "G:\\Mon Drive\\Music\\Air\\Love 2\\03 So Light Is Her Footfall.mp3" "G:\\Mon Drive\\Music\\Air\\Love 2\\08 Night Hunter.mp3"
+ * (replace by your own files)
+ */
 use std::path::PathBuf;
 
 use tauri::plugin::{Builder, TauriPlugin};
 
-/**
- * Plugin in charge of handle file associations.
- * It's convoluted due to x-platform issues.
- *
- * On Windows, the files are passed as command line arguments, without any prefix:
- * - C:\\users\\someone\\music\\song.mp3
- * On Linux, the files can be passed as command line arguments, like:
- * - /home/someone/music/song.mp3
- * - file:///home/someone/music/song.mp3
- * On macOS, they are passed via the RunEvent::Opened event, as a list of URLs
- *
- * Test on windows dev mode with:
- * vp run tauri dev -- -- "G:\Mon Drive\Music\Air\Love 2\03 So Light Is Her Footfall.mp3" "G:\Mon Drive\Music\Air\Love 2\08 Night Hunter.mp3"
- * (replace by your own files)
- */
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
@@ -67,47 +62,25 @@ pub fn get_tracks_from_args(args: Vec<String>) -> Option<Vec<Track>> {
 
     // NOTICE: `args` may include URL protocol (`your-app-protocol://`)
     // or arguments (`--`) if your app supports them.
-    // files may also be passed as `file://path/to/file`
     for maybe_file in stripped_from_executable {
         // skip flags like -f or --flag
         if maybe_file.starts_with("-") {
             continue;
         }
 
-        // handle `file://` path urls and other C:\... paths
-        if let Ok(_) = tauri::Url::parse(&maybe_file) {
-            // We cannot use `Url::to_file_path` here, because it will fail on
-            // Windows as it does not provide UNC
-            // https://github.com/servo/rust-url/issues/450
+        // Handle `C:\...` paths
+        let path = match PathBuf::from(&maybe_file).canonicalize() {
+            Ok(path) => path,
+            Err(err) => {
+                println!(
+                    "[file_associations] Invalid argument {:?}: {:?}",
+                    maybe_file, err
+                );
+                continue;
+            }
+        };
 
-            let path = match PathBuf::from(&maybe_file).canonicalize() {
-                Ok(path) => path,
-                Err(err) => {
-                    println!(
-                        "[file_associations] Failed to canonicalize path {:?}: {:?}",
-                        maybe_file, err
-                    );
-                    continue;
-                }
-            };
-
-            paths.push(path);
-        }
-        // Handle classic /path/to/file, like on Linux
-        else {
-            let path = match PathBuf::from(&maybe_file).canonicalize() {
-                Ok(path) => path,
-                Err(err) => {
-                    println!(
-                        "[file_associations] Invalid argument {:?}: {:?}",
-                        maybe_file, err
-                    );
-                    continue;
-                }
-            };
-
-            paths.push(path);
-        }
+        paths.push(path);
     }
 
     println!("[file_associations] Found those valid paths: {:?}", &paths);
@@ -150,24 +123,6 @@ pub fn handle_opened_files(app_handle: &AppHandle, args: Vec<String>) {
     let tracks = get_tracks_from_args(args);
 
     send_queue_to_ui(app_handle, tracks);
-}
-
-/**
- * Given a RunEvent, send the potential queue to the UI.
- * This is only used on macOS, as it has the RunEvent::Opened event
- */
-#[cfg(target_os = "macos")]
-pub fn handle_run_event(app_handle: &AppHandle, event: tauri::RunEvent) {
-    if let tauri::RunEvent::Opened { urls } = event {
-        let paths = urls
-            .into_iter()
-            .filter_map(|url| url.to_file_path().ok())
-            .collect::<Vec<_>>();
-
-        let tracks = get_valid_tracks_and_report_errors(get_tracks_from_paths(paths));
-
-        send_queue_to_ui(app_handle, Some(tracks));
-    }
 }
 
 /**

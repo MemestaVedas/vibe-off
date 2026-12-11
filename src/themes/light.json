@@ -4,57 +4,36 @@
   "themeSource": "light",
   "variables": {
     "--color-scheme": "light",
-    "--text": "hsl(0, 0%, 20%)",
-    "--text-muted": "hsl(0, 0%, 33%)",
-    "--text-interactive-bg": "hsla(0, 0%, 0%, 0.08)",
-    "--background": "hsl(0, 0%, 100%)",
-    "--faded-bg": "hsla(0, 0%, 100%, 0.9)",
 
-    "--border-color": "hsl(0, 0%, 85%)",
-    "--border-color-softer": "hsl(0, 0%, 89%)",
-    "--border-radius": "2px",
+    "--md-sys-color-surface": "#fdf8fd",
+    "--md-sys-color-on-surface": "#1d1b20",
+    "--md-sys-color-on-surface-variant": "#49454f",
 
-    "--header-color": "hsl(0, 0%, 33%)",
-    "--header-bg": "hsl(0, 0%, 96%)",
-    "--header-bg-softer": "hsl(0, 0%, 98%)",
+    "--md-sys-color-surface-container-lowest": "#ffffff",
+    "--md-sys-color-surface-container-low": "#f7f2fa",
+    "--md-sys-color-surface-container": "#f1ecf5",
+    "--md-sys-color-surface-container-high": "#ece6f0",
+    "--md-sys-color-surface-container-highest": "#e6e0e9",
 
-    "--footer-bg": "hsl(0, 0%, 96%)",
-    "--footer-nav-bg-color-active": "hsl(0, 0%, 90%)",
+    "--md-sys-color-primary": "#6750a4",
+    "--md-sys-color-on-primary": "#ffffff",
+    "--md-sys-color-primary-container": "#eaddff",
+    "--md-sys-color-on-primary-container": "#21005d",
 
-    "--active-item-bg": "hsl(0, 0%, 86%)",
-    "--active-item-color": "var(--text)",
+    "--md-sys-color-secondary": "#625b71",
+    "--md-sys-color-on-secondary": "#ffffff",
+    "--md-sys-color-secondary-container": "#e8def8",
+    "--md-sys-color-on-secondary-container": "#1d192b",
 
-    "--tracks-bg-even": "hsl(0, 0%, 100%)",
-    "--tracks-bg-odd": "hsl(0, 0%, 96%)",
+    "--md-sys-color-tertiary": "#7d5260",
+    "--md-sys-color-on-tertiary": "#ffffff",
+    "--md-sys-color-tertiary-container": "#ffd8e4",
+    "--md-sys-color-on-tertiary-container": "#31111d",
 
-    "--tracks-header-bg": "hsl(0, 0%, 100%)",
-    "--tracks-header-color": "hsl(0, 0%, 33%)",
+    "--md-sys-color-error": "#b3261e",
+    "--md-sys-color-on-error": "#ffffff",
 
-    "--cover-bg": "hsl(0, 0%, 96%)",
-
-    "--success-color": "hsl(120, 39%, 56%)",
-    "--info-color": "hsl(191, 64%, 59%)",
-    "--warning-color": "hsl(38, 86%, 62%)",
-    "--danger-color": "hsl(0, 66%, 56%)",
-
-    "--toasts-bg": "hsl(0, 0%, 100%)",
-
-    "--progress-bg": "hsl(0, 0%, 86%)",
-
-    "--sidebar-bg": "hsl(0, 0%, 96%)",
-    "--sidebar-item-active-bg": "hsl(0, 0%, 90%)",
-
-    "--search-bg": "hsl(0, 0%, 100%)",
-    "--slider-bg": "hsl(0, 0%, 85%)",
-
-    "--queue-bg": "hsl(0, 0%, 100%)",
-    "--queue-header-bg": "hsl(0, 0%, 96%)",
-
-    "--checkbox-bg": "hsl(0, 0%, 96%)",
-    "--input-bg": "hsl(0, 0%, 96%)",
-    "--input-color": "hsl(0, 0%, 20%)",
-    "--button-bg": "hsl(0, 0%, 95%)",
-    "--button-border": "hsla(0, 0%, 0%, 0.1)",
-    "--button-color": "hsl(0, 0%, 20%)"
+    "--md-sys-color-outline": "#79747e",
+    "--md-sys-color-outline-variant": "#cac4d0"
   }
 }

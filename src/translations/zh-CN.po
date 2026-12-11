@@ -582,14 +582,6 @@ msgstr "睡眠模式阻止器"
 msgid "Prevent the computer from going into sleep mode when playing"
 msgstr "播放时防止计算机进入睡眠模式"
 
-#: src/routes/settings.ui.tsx:178
-msgid "[Beta] Wayland compatibility enhancements"
-msgstr "[测试版] Wayland 兼容性增强"
-
-#: src/routes/settings.ui.tsx:179
-msgid "If you face issues using Wayland, try out this option"
-msgstr "如果您在使用 Wayland 时遇到问题，请尝试此选项"
-
 #: src/routes/settings.ui.tsx:202
 msgid "Light"
 msgstr "浅色"
