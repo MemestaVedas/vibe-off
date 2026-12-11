@@ -41,6 +41,7 @@
     "database:allow-scan-library",
     "database:allow-get-all-tracks",
     "database:allow-get-tracks",
+    "database:allow-search-tracks",
     "database:allow-update-track",
     "database:allow-remove-tracks",
     "database:allow-get-artists",

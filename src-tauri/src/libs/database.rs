@@ -35,6 +35,28 @@ pub const SUPPORTED_TRACKS_EXTENSIONS: [&str; 9] = {
 
 pub const SUPPORTED_PLAYLISTS_EXTENSIONS: [&str; 1] = ["m3u"];
 
+/**
+ * Turn user input into a safe FTS5 MATCH expression.
+ *
+ * Each word becomes a quoted prefix term, so `kimi no` matches "Kimi no Na wa"
+ * and also "Kiminonawa". Punctuation is dropped, and every word must match.
+ * Returns None when there is nothing left to search for.
+ */
+fn build_fts_query(query: &str) -> Option<String> {
+    let terms = query
+        .split_whitespace()
+        .map(|term| term.replace('"', ""))
+        .filter(|term| term.chars().any(char::is_alphanumeric))
+        .map(|term| format!("\"{}\"*", term))
+        .collect::<Vec<String>>();
+
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(" "))
+    }
+}
+
 /** ----------------------------------------------------------------------------
  * Databases
  * exposes databases for tracks and playlists
@@ -103,6 +125,33 @@ impl DB {
         }
 
         let tracks = query.fetch_all(&mut self.connection).await?;
+        Ok(tracks)
+    }
+
+    /**
+     * Search tracks by title, artists or album, using the FTS5 index.
+     * Best matches come first. An empty or unsearchable query returns nothing.
+     */
+    pub async fn search_tracks(&mut self, query: &str, limit: u32) -> AnyResult<Vec<Track>> {
+        let Some(match_query) = build_fts_query(query) else {
+            return Ok(vec![]);
+        };
+
+        let tracks = sqlx::query_as::<_, Track>(
+            r#"
+            SELECT tracks.*
+            FROM tracks
+            JOIN tracks_fts ON tracks_fts.rowid = tracks.rowid
+            WHERE tracks_fts MATCH ?
+            ORDER BY bm25(tracks_fts, 10.0, 5.0, 2.0), tracks.title COLLATE NOCASE
+            LIMIT ?
+            "#,
+        )
+        .bind(match_query)
+        .bind(limit)
+        .fetch_all(&mut self.connection)
+        .await?;
+
         Ok(tracks)
     }
 

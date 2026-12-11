@@ -6,7 +6,7 @@ Status: `done` · `partial` · `planned` · `out of scope`
 
 | #   | Sosu capability | Sosu detail                                                                   | Museeks today                                                   | Our spec    | Status       |
 | --- | --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------- | ------------ |
-| 1   | Library scan    | Folder roots, incremental scan cache, FTS5 search                             | Scan + rescan yes, no FTS, no search route                      | F01         | partial      |
+| 1 | Library scan | Folder roots, incremental scan cache, FTS5 search | Scan, rescan, FTS5 index and a search route; no cancel or folder watch yet | F01 | partial |
 | 2   | Metadata        | Format label, bit depth, sample rate, lossless, hi-res, ISRC, embedded lyrics | Basic tags only                                                 | F02         | partial      |
 | 3   | Playback        | Gapless, queue, shuffle, repeat, speed, crossfade, AutoMix                    | Queue, shuffle, repeat, speed; no gapless, crossfade or AutoMix | F03         | partial      |
 | 4   | Audio quality   | 10-band EQ, presets, ReplayGain track/album, preamp, loudness scan            | None                                                            | F04         | planned      |

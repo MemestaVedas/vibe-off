@@ -70,6 +70,20 @@ class DatabaseBridge implements DatabaseBridgeInterface {
     return tracks.filter((track) => trackIDs.includes(track.id));
   }
 
+  async searchTracks(query: string): Promise<Array<Track>> {
+    const needle = query.trim().toLowerCase();
+
+    if (needle === '') {
+      return [];
+    }
+
+    return tracks.filter((track) =>
+      [track.title, track.album, ...track.artists].some((value) =>
+        value.toLowerCase().includes(needle),
+      ),
+    );
+  }
+
   async updateTrack(_track: Track): Promise<Track> {
     return {} as Track;
   }

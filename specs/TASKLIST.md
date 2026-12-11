@@ -24,8 +24,8 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-101 Recursive folder scan
 - [x] T-102 Incremental rescan by mtime and size
 - [x] T-103 SQLite library with one row per track
-- [ ] T-104 FTS5 index over title, artist, album
-- [ ] T-105 Search route ranked by relevance
+- [x] T-104 FTS5 index over title, artist, album
+- [x] T-105 Search route ranked by relevance
 - [ ] T-106 Scan progress with a cancel button
 - [ ] T-107 Watch folders and rescan on change
 
@@ -141,9 +141,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 
 ## Blockers
 
-- T-005: `tauri-plugin-window-state` restores the `DECORATIONS` flag, so a thin
-  native frame appears above our title bar. Fix is a flag mask change in
-  `src-tauri/src/main.rs`.
-- Full-project `vp lint` runs out of memory on this machine (8 GB). Lint the
-  touched files only until the machine or the config changes.
-- `vp check` formatter wants Node 24.14.0; the installed Node is 22.15.0.
+- Toolchain: Node 22.15.0 here cannot load `vite.config.ts`, and the lint step
+  of `vp check` runs out of memory on 8 GB. Both have written workarounds in
+  `technical/toolchain.md`. Read it before you run a check.
+- T-005 is done in code; the frame no longer appears. Verify on the next start.

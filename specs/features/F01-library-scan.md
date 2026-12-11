@@ -51,10 +51,24 @@ normal path, cover download.
 - Search query: sanitise input, append `*` to the last token, order by `bm25`.
 - Reference shape from Sosu: `tracks`, `tracks_fts`, `scan_cache`, 2 996 rows.
 
+## Technical notes on the search build (2026-12-11)
+
+- Index: `tracks_fts`, an FTS5 external-content table over `tracks` with
+  `content_rowid='rowid'` and `tokenize="unicode61 remove_diacritics 2"`.
+- Sync: three triggers (insert, update, delete) keep the index in step. No
+  application code writes to the index.
+- Rank: `bm25(tracks_fts, 10, 5, 2)` (title, artists, album), then title.
+- Query: each word becomes a quoted prefix term (`"kimi"*`), so partial words
+  match. Punctuation-only input returns no rows.
+- Route: `/search?q=...` holds the query in the URL. Results render in the
+  normal `TrackList`, so playing, selecting and the context menu work as in the
+  library.
+- Verified on the real library: 2 992 tracks indexed, 2 992 rows in the index.
+
 ## Tasks
 
-- T-104 FTS5 index — open
-- T-105 Search route — open
+- T-104 FTS5 index — done
+- T-105 Search route — done
 - T-106 Progress and cancel — open
 - T-107 Folder watch — open
 

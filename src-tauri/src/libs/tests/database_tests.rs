@@ -142,6 +142,71 @@ async fn test_tracks_db() {
 }
 
 /** ----------------------------------------------------------------------------
+ * Integration Test - Search
+ * -------------------------------------------------------------------------- */
+
+#[tokio::test]
+async fn test_search_tracks_db() {
+    let mut db = get_test_db().await;
+
+    db.insert_tracks(vec![sample_track_1(), sample_track_2(), sample_track_3()])
+        .await
+        .unwrap();
+
+    // Title match, case insensitive
+    let mut results = db.search_tracks("song", 100).await.unwrap();
+    assert_eq!(results.len(), 3);
+
+    // Prefix match
+    results = db.search_tracks("thr", 100).await.unwrap();
+    assert_eq!(results, vec![sample_track_3()]);
+
+    // Artist match, several words
+    results = db.search_tracks("artist four", 100).await.unwrap();
+    assert_eq!(results, vec![sample_track_3()]);
+
+    // Album match, limited
+    results = db.search_tracks("album", 2).await.unwrap();
+    assert_eq!(results.len(), 2);
+
+    // Diacritics are ignored
+    let mut accented = sample_track_2();
+    accented.id = "4".to_string();
+    accented.path = "/music/artist2/album2/track4.mp3".to_string();
+    accented.title = "Café del Mar".to_string();
+    db.insert_tracks(vec![accented]).await.unwrap();
+    results = db.search_tracks("cafe", 100).await.unwrap();
+    assert_eq!(results.len(), 1);
+
+    // Updates are re-indexed
+    let mut updated = sample_track_2();
+    updated.title = "Another Name".to_string();
+    db.update_track(updated).await.unwrap();
+    assert!(db.search_tracks("song two", 100).await.unwrap().is_empty());
+    results = db.search_tracks("another", 100).await.unwrap();
+    assert_eq!(
+        results
+            .iter()
+            .map(|track| track.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["2"]
+    );
+
+    // Deletions leave the index
+    db.remove_tracks(&vec!["3".to_string()]).await.unwrap();
+    assert!(
+        db.search_tracks("song three", 100)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    // Nothing to search for returns nothing
+    assert!(db.search_tracks("   ", 100).await.unwrap().is_empty());
+    assert!(db.search_tracks("***", 100).await.unwrap().is_empty());
+}
+
+/** ----------------------------------------------------------------------------
  * Integration Test - Playlists
  * -------------------------------------------------------------------------- */
 

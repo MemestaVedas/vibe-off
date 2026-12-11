@@ -27,6 +27,7 @@ fn main() {
                     "get_all_tracks",
                     "remove_tracks",
                     "get_tracks",
+                    "search_tracks",
                     "get_track",
                     "update_track",
                     "get_artists",

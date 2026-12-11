@@ -291,6 +291,16 @@ async fn get_tracks(db_state: State<'_, DBState>, ids: Vec<String>) -> AnyResult
 }
 
 #[tauri::command]
+async fn search_tracks(
+    db_state: State<'_, DBState>,
+    query: String,
+    limit: Option<u32>,
+) -> AnyResult<Vec<Track>> {
+    let limit = limit.unwrap_or(100).clamp(1, 500);
+    db_state.get_lock().await.search_tracks(&query, limit).await
+}
+
+#[tauri::command]
 async fn get_track(db_state: State<'_, DBState>, id: String) -> AnyResult<Option<Track>> {
     db_state.get_lock().await.get_track(&id).await
 }
@@ -454,6 +464,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             get_all_tracks,
             get_tracks,
+            search_tracks,
             get_track,
             remove_tracks,
             update_track,

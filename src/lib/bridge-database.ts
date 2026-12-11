@@ -11,6 +11,7 @@ import type {
 export interface DatabaseBridgeInterface {
   getAllTracks(): Promise<Array<Track>>;
   getTracks(trackIDs: Array<string>): Promise<Array<Track>>;
+  searchTracks(query: string, limit?: number): Promise<Array<Track>>;
   updateTrack(track: Track): Promise<Track>;
   removeTracks(trackIDs: Array<string>): Promise<Array<Track>>;
   importTracks(
@@ -49,6 +50,14 @@ class DatabaseBridge implements DatabaseBridgeInterface {
   async getTracks(trackIDs: Array<string>): Promise<Array<Track>> {
     return invoke('plugin:database|get_tracks', {
       ids: trackIDs,
+    });
+  }
+
+  @LogExecutionTime
+  async searchTracks(query: string, limit = 100): Promise<Array<Track>> {
+    return invoke('plugin:database|search_tracks', {
+      query,
+      limit,
     });
   }
 

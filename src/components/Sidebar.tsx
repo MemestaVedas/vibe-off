@@ -69,6 +69,12 @@ export default function Sidebar() {
             collapsed={collapsed}
           />
           <NavItem
+            to="/search"
+            label={t`Search`}
+            icon="search"
+            collapsed={collapsed}
+          />
+          <NavItem
             to="/artists"
             label={t`Artists`}
             icon="microphone"

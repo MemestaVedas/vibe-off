@@ -9,6 +9,14 @@ export const allTracksQuery = {
   refetchOnReconnect: false,
 };
 
+export const searchTracksQuery = (query: string) => ({
+  queryKey: ['search_tracks', query],
+  queryFn: () => DatabaseBridge.searchTracks(query),
+  staleTime: 30_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});
+
 export const configQuery = {
   queryKey: ['config'],
   queryFn: () => ConfigBridge.getAll(),
