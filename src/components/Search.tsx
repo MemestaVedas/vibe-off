@@ -1,5 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import type React from 'react';
 import { useCallback, useRef } from 'react';
 import Keybinding from 'react-keybinding-component';
@@ -7,18 +8,31 @@ import Keybinding from 'react-keybinding-component';
 import LibraryAPI from '../api/LibraryAPI';
 import useLibraryStore from '../lib/store';
 import { isCtrlKey } from '../lib/utils-events';
+import Icon from './Icon';
 
 export default function Search() {
   const search = useLibraryStore((state) => state.search);
   const inputRef = useRef<HTMLInputElement>(null);
   const { t } = useLingui();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const onClear = useCallback(() => LibraryAPI.search(''), []);
+  const onClear = useCallback(() => {
+    LibraryAPI.search('');
+    if (location.pathname === '/search') {
+      void navigate({ to: '/search', search: { q: '' }, replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   const onChange = useCallback<React.ChangeEventHandler<HTMLInputElement>>(
     (event) => {
-      LibraryAPI.search(event.currentTarget.value);
+      const value = event.currentTarget.value;
+      LibraryAPI.search(value);
+      if (location.pathname === '/search') {
+        void navigate({ to: '/search', search: { q: value }, replace: true });
+      }
     },
-    [],
+    [location.pathname, navigate],
   );
 
   const onFocus = useCallback<React.FocusEventHandler<HTMLInputElement>>(
@@ -26,7 +40,22 @@ export default function Search() {
     [],
   );
 
-  // ctrl/cmf+f shortcut
+  const onKeyDown = useCallback<React.KeyboardEventHandler<HTMLInputElement>>(
+    (event) => {
+      if (event.key === 'Enter') {
+        const trimmed = search.trim();
+        if (trimmed.length > 0) {
+          void navigate({ to: '/search', search: { q: search } });
+        }
+      } else if (event.key === 'Escape') {
+        onClear();
+        event.currentTarget.blur();
+      }
+    },
+    [navigate, onClear, search],
+  );
+
+  // ctrl/cmd+f shortcut
   const onKey = (e: KeyboardEvent) => {
     if (isCtrlKey(e) && e.key.toLowerCase() === 'f') {
       if (inputRef.current) {
@@ -37,27 +66,27 @@ export default function Search() {
 
   return (
     <div {...stylex.props(styles.container)}>
+      <span {...stylex.props(styles.leadingIcon)} aria-hidden="true">
+        <Icon name="search" size={16} />
+      </span>
       <input
         type="text"
-        placeholder={t`search...`}
+        placeholder={t`Search songs, artists or albums`}
         value={search}
         onChange={onChange}
         onFocus={onFocus}
+        onKeyDown={onKeyDown}
         onMouseUp={(e) => e.preventDefault()}
         spellCheck={false}
         ref={inputRef}
         aria-label={t`Search library`}
-        {...stylex.props(
-          styles.input,
-          search.length > 0 && styles.inputNotEmpty,
-        )}
+        {...stylex.props(styles.input)}
       />
       {search.length > 0 && (
         <button
           type="button"
           {...stylex.props(styles.clear)}
           onClick={onClear}
-          data-museeks-action
           aria-label={t`Clear search`}
         >
           &times;
@@ -71,41 +100,72 @@ export default function Search() {
 const styles = stylex.create({
   container: {
     position: 'relative',
-    maxWidth: '180px',
+    width: '100%',
+    maxWidth: '420px',
+    height: '32px',
     display: 'flex',
     alignItems: 'center',
+    columnGap: '8px',
+    paddingInlineStart: '12px',
+    paddingInlineEnd: '6px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: {
+      default: 'var(--md-sys-color-surface-container-high)',
+      ':focus-within': 'var(--md-sys-color-surface-container-highest)',
+    },
+    outlineWidth: {
+      default: '0px',
+      ':focus-within': '2px',
+    },
+    outlineStyle: {
+      default: 'none',
+      ':focus-within': 'solid',
+    },
+    outlineColor: {
+      default: 'transparent',
+      ':focus-within': 'var(--md-sys-color-primary)',
+    },
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
+  },
+  leadingIcon: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    color: 'var(--md-sys-color-on-surface-variant)',
+    pointerEvents: 'none',
   },
   input: {
-    display: 'block',
-    fontSize: 'inherit',
-    width: '100%',
-    paddingBlock: '6px',
-    paddingInline: '12px',
-    backgroundColor: 'var(--search-bg)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--border-color)',
-    color: 'var(--text)',
-    borderRadius: 'var(--border-radius)',
-    lineHeight: '16px',
-  },
-  inputNotEmpty: {
-    borderBottomColor: 'var(--main-color)',
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minWidth: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: 'var(--md-sys-color-on-surface)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
+    outlineStyle: 'none',
   },
   clear: {
-    position: 'absolute',
-    right: '4px',
-    zIndex: 10, // to be above the input, even when focused
-    fontSize: '15px',
-    color: 'var(--text)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '24px',
+    height: '24px',
+    flexShrink: 0,
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--md-sys-color-surface-container)',
+    },
+    color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',
-    borderStyle: 'none',
-    backgroundColor: 'transparent',
     padding: 0,
-    height: '21px',
-    aspectRatio: '1 / 1',
-    lineHeight: '100%',
-    textAlign: 'center',
-    fontFamily: 'Arial, sans-serif',
+    fontSize: '16px',
+    lineHeight: 1,
   },
 });

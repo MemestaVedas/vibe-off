@@ -9,12 +9,12 @@ import AppEvents from '../components/AppEvents';
 import DropzoneImport from '../components/DropzoneImport';
 import { ErrorView, NotFoundView } from '../components/GlobalErrors';
 import GlobalKeyBindings from '../components/GlobalKeyBindings';
-import Header from '../components/Header';
 import IPCNavigationEvents from '../components/IPCNavigationEvents';
 import IPCPlayerEvents from '../components/IPCPlayerEvents';
 import LibraryEvents from '../components/LibraryEvents';
 import NowPlayingPanel from '../components/NowPlayingPanel';
 import PlayerEvents from '../components/PlayerEvents';
+import PlayingBar from '../components/PlayingBar';
 import Sidebar from '../components/Sidebar';
 import TitleBar from '../components/TitleBar';
 import Toasts from '../components/Toasts';
@@ -74,25 +74,24 @@ function ViewRoot() {
       <PlayerEvents />
       <GlobalKeyBindings />
 
-      {/** The actual app: a 3-column desktop shell */}
-      <div {...stylex.props(styles.stage)}>
-        <TitleBar />
+      {/** The actual app: floating cards on a dark canvas */}
+      <TitleBar />
 
-        <div {...stylex.props(styles.row)}>
-          <Sidebar />
+      <div {...stylex.props(styles.bodyRow)}>
+        <Sidebar />
 
-          <div {...stylex.props(styles.center)}>
-            <Header />
-            <main
-              aria-label={t`Application main content`}
-              {...stylex.props(styles.mainContent)}
-            >
-              <Outlet />
-            </main>
-          </div>
+        <main
+          aria-label={t`Application main content`}
+          {...stylex.props(styles.mainContent)}
+        >
+          <Outlet />
+        </main>
 
-          <NowPlayingPanel />
-        </div>
+        <NowPlayingPanel />
+      </div>
+
+      <div {...stylex.props(styles.barWrap)}>
+        <PlayingBar />
       </div>
 
       {/** Out-of-the-flow UI bits */}
@@ -107,50 +106,36 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    backgroundColor: 'var(--md-sys-color-surface)',
+    backgroundColor: 'var(--canvas)',
     color: 'var(--md-sys-color-on-surface)',
   },
-  stage: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    padding: 'var(--shell-gutter)',
-    boxSizing: 'border-box',
-  },
-  row: {
+  bodyRow: {
     display: 'flex',
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 'auto',
     minHeight: 0,
+    position: 'relative',
+    paddingInline: 'var(--shell-gutter)',
     columnGap: 'var(--shell-gap)',
   },
-  center: {
-    display: 'flex',
-    flexDirection: 'column',
+  mainContent: {
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 'auto',
     minWidth: 0,
     minHeight: 0,
-    borderRadius: 'var(--shell-radius)',
-    backgroundColor: 'var(--md-sys-color-surface-container-low)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--md-sys-color-outline-variant)',
-    overflow: 'hidden',
-  },
-  mainContent: {
-    width: '100%',
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 0,
+    borderRadius: 'var(--shell-radius)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+    boxShadow: 'var(--elevation-1)',
+    overflow: 'hidden',
+  },
+  barWrap: {
+    flexShrink: 0,
+    paddingBlock: 'var(--shell-gutter)',
+    paddingInline: 'var(--shell-gutter)',
   },
 });

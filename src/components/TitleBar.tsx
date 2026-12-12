@@ -1,32 +1,42 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
+import { useRouter } from '@tanstack/react-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
 
 import SettingsBridge from '../lib/bridge-settings';
+import useUIStore from '../lib/ui-store';
 import { logAndNotifyError } from '../lib/utils';
+import Search from './Search';
 
-type WindowButtonProps = {
+type ChromeButtonProps = {
   label: string;
   onClick: () => void;
+  active?: boolean;
+  round?: boolean;
   danger?: boolean;
   children: React.ReactNode;
 };
 
-function WindowButton({
+function ChromeButton({
   label,
   onClick,
+  active = false,
+  round = false,
   danger = false,
   children,
-}: WindowButtonProps) {
+}: ChromeButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={label}
       aria-label={label}
+      aria-pressed={active ? true : undefined}
       {...stylex.props(
-        styles.windowButton,
+        styles.chromeButton,
+        round && styles.chromeButtonRound,
+        active && styles.chromeButtonActive,
         danger && styles.windowButtonDanger,
       )}
     >
@@ -36,15 +46,16 @@ function WindowButton({
 }
 
 /**
- * Custom window title bar, drawn instead of the native Windows one
- * (the window is created with `decorations: false`).
- *
- * It holds the app name, the app menu button and the window controls. The whole
- * bar is a drag region, so the window can be moved and maximized by double click.
+ * Custom window title bar drawn on the canvas instead of the native Windows frame.
+ * Holds the app menu button, back/forward history, search pill, now-playing panel
+ * toggle, and window controls.
  */
 export default function TitleBar() {
   const { t } = useLingui();
+  const router = useRouter();
   const [isMaximized, setIsMaximized] = useState(false);
+  const panelOpen = useUIStore((state) => state.panelOpen);
+  const togglePanel = useUIStore((state) => state.togglePanel);
 
   useEffect(() => {
     const appWindow = getCurrentWindow();
@@ -78,25 +89,69 @@ export default function TitleBar() {
 
   return (
     <header {...stylex.props(styles.titleBar)} data-tauri-drag-region>
-      <span {...stylex.props(styles.brand)} data-tauri-drag-region>
-        Museeks
-      </span>
-
-      <div {...stylex.props(styles.actions)}>
-        <WindowButton
-          label={t`Menu`}
+      <div {...stylex.props(styles.leftZone)} data-tauri-drag-region>
+        <button
+          type="button"
           onClick={() => {
             SettingsBridge.popupMenu().catch(logAndNotifyError);
           }}
+          title={t`Menu`}
+          aria-label={t`Menu`}
+          {...stylex.props(styles.brandButton)}
+        >
+          <span {...stylex.props(styles.brandBadge)} aria-hidden="true">
+            <svg {...menuIconProps}>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M5 7h14M5 17h14" />
+            </svg>
+          </span>
+          <span {...stylex.props(styles.brandText)}>Museeks</span>
+        </button>
+      </div>
+
+      <div {...stylex.props(styles.centerZone)}>
+        <div {...stylex.props(styles.navButtons)}>
+          <ChromeButton
+            label={t`Back`}
+            round
+            onClick={() => {
+              router.history.back();
+            }}
+          >
+            <svg {...iconProps}>
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </ChromeButton>
+          <ChromeButton
+            label={t`Forward`}
+            round
+            onClick={() => {
+              router.history.forward();
+            }}
+          >
+            <svg {...iconProps}>
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </ChromeButton>
+        </div>
+        <div {...stylex.props(styles.searchWrap)}>
+          <Search />
+        </div>
+      </div>
+
+      <div {...stylex.props(styles.rightZone)} data-tauri-drag-region>
+        <ChromeButton
+          label={t`Toggle now playing panel`}
+          active={panelOpen}
+          onClick={togglePanel}
         >
           <svg {...iconProps}>
-            <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
-            <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
-            <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M14 4v16" />
           </svg>
-        </WindowButton>
+        </ChromeButton>
 
-        <WindowButton
+        <ChromeButton
           label={t`Minimize`}
           onClick={() => {
             appWindow.minimize().catch(logAndNotifyError);
@@ -105,9 +160,9 @@ export default function TitleBar() {
           <svg {...iconProps}>
             <path d="M5 12h14" />
           </svg>
-        </WindowButton>
+        </ChromeButton>
 
-        <WindowButton
+        <ChromeButton
           label={isMaximized ? t`Restore` : t`Maximize`}
           onClick={() => {
             appWindow.toggleMaximize().catch(logAndNotifyError);
@@ -123,9 +178,9 @@ export default function TitleBar() {
               <rect x="5" y="5" width="14" height="14" rx="4" />
             </svg>
           )}
-        </WindowButton>
+        </ChromeButton>
 
-        <WindowButton
+        <ChromeButton
           label={t`Close`}
           danger
           onClick={() => {
@@ -135,7 +190,7 @@ export default function TitleBar() {
           <svg {...iconProps}>
             <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
           </svg>
-        </WindowButton>
+        </ChromeButton>
       </div>
     </header>
   );
@@ -153,40 +208,107 @@ const iconProps = {
   'aria-hidden': true,
 } as const;
 
+const menuIconProps = {
+  viewBox: '0 0 24 24',
+  width: 14,
+  height: 14,
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
 const styles = stylex.create({
   titleBar: {
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns: '1fr auto 1fr',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    columnGap: '8px',
     height: 'var(--shell-titlebar-height)',
     flexShrink: 0,
-    paddingInlineStart: 14,
-    paddingInlineEnd: 4,
+    paddingInline: 'var(--shell-gutter)',
+    backgroundColor: 'transparent',
     userSelect: 'none',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
-  brand: {
-    fontSize: 'var(--md-sys-typescale-label-large-size)',
-    lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
-    fontWeight: 700,
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
-    color: 'var(--md-sys-color-on-surface)',
-    opacity: 0.8,
-    pointerEvents: 'none',
-  },
-  actions: {
+  leftZone: {
     display: 'flex',
     alignItems: 'center',
-    columnGap: 2,
+    justifyContent: 'flex-start',
+    minWidth: 0,
   },
-  windowButton: {
+  brandButton: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
+    height: '28px',
+    paddingInlineStart: '4px',
+    paddingInlineEnd: '10px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--md-sys-color-surface-container-high)',
+    },
+    color: 'var(--md-sys-color-on-surface)',
+    cursor: 'pointer',
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
+  },
+  brandBadge: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 34,
-    height: 28,
-    borderRadius: 'var(--md-sys-shape-corner-full)',
+    width: '22px',
+    height: '22px',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'var(--md-sys-color-primary-container)',
+    color: 'var(--md-sys-color-on-primary-container)',
+  },
+  brandText: {
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
+    fontWeight: 700,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+  },
+  centerZone: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
+    minWidth: 0,
+  },
+  navButtons: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '4px',
+    flexShrink: 0,
+  },
+  searchWrap: {
+    width: {
+      default: '340px',
+      '@media (max-width: 900px)': '220px',
+    },
+    minWidth: '180px',
+    flexShrink: 1,
+  },
+  rightZone: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: '2px',
+    minWidth: 0,
+  },
+  chromeButton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '32px',
+    height: '28px',
+    borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
@@ -195,8 +317,23 @@ const styles = stylex.create({
     color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',
     transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-short)',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
     transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
+  },
+  chromeButtonRound: {
+    width: '28px',
+    height: '28px',
+    backgroundColor: {
+      default: 'var(--md-sys-color-surface-container)',
+      ':hover': 'var(--md-sys-color-surface-container-high)',
+    },
+  },
+  chromeButtonActive: {
+    backgroundColor: {
+      default: 'var(--md-sys-color-secondary-container)',
+      ':hover': 'var(--md-sys-color-secondary-container)',
+    },
+    color: 'var(--md-sys-color-on-secondary-container)',
   },
   windowButtonDanger: {
     color: {

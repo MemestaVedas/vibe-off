@@ -27,7 +27,7 @@ function NavItem({ to, label, icon, collapsed }: NavItemProps) {
         draggable={false}
         {...stylex.props(styles.navLink, collapsed && styles.navLinkCollapsed)}
       >
-        <Icon name={icon} size={16} />
+        <Icon name={icon} size={20} />
         {!collapsed && <span {...stylex.props(styles.navLabel)}>{label}</span>}
       </Link>
     </li>
@@ -35,7 +35,7 @@ function NavItem({ to, label, icon, collapsed }: NavItemProps) {
 }
 
 /**
- * Left column of the desktop shell: a pill-shaped navigation rail
+ * Left column of the desktop shell: sits flat on the canvas.
  */
 export default function Sidebar() {
   const { t } = useLingui();
@@ -48,6 +48,9 @@ export default function Sidebar() {
       <div
         {...stylex.props(styles.sidebarHeader, collapsed && styles.centered)}
       >
+        {!collapsed && (
+          <span {...stylex.props(styles.sectionLabel)}>{t`Library`}</span>
+        )}
         <button
           type="button"
           onClick={() => setCollapsed((value) => !value)}
@@ -64,14 +67,8 @@ export default function Sidebar() {
         <ul {...stylex.props(styles.navList)}>
           <NavItem
             to="/library"
-            label={t`Library`}
+            label={t`Songs`}
             icon="musicalNotes"
-            collapsed={collapsed}
-          />
-          <NavItem
-            to="/search"
-            label={t`Search`}
-            icon="search"
             collapsed={collapsed}
           />
           <NavItem
@@ -87,28 +84,38 @@ export default function Sidebar() {
             collapsed={collapsed}
           />
           <NavItem
+            to="/search"
+            label={t`Search`}
+            icon="search"
+            collapsed={collapsed}
+          />
+        </ul>
+      </nav>
+
+      <div {...stylex.props(styles.sidebarFooter)}>
+        <SidebarStatus collapsed={collapsed} />
+        <ul {...stylex.props(styles.navList)}>
+          <NavItem
             to="/settings"
             label={t`Settings`}
             icon="settings"
             collapsed={collapsed}
           />
         </ul>
-      </nav>
-
-      <div
-        {...stylex.props(styles.sidebarFooter, collapsed && styles.centered)}
-      >
-        <SidebarStatus />
       </div>
     </aside>
   );
 }
 
-function SidebarStatus() {
+function SidebarStatus({ collapsed }: { collapsed: boolean }) {
   const refresh = useLibraryStore((state) => state.refresh);
   const refreshing = useLibraryStore((state) => state.refreshing);
   const status = useLibraryStore((state) => state.tracksStatus);
   const { t } = useLingui();
+
+  if (collapsed) {
+    return null;
+  }
 
   const { current, total } = refresh;
 
@@ -145,16 +152,15 @@ function SidebarStatus() {
 
 const styles = stylex.create({
   sidebar: {
-    width: 'var(--shell-sidebar-width)',
+    width: {
+      default: 'var(--shell-sidebar-width)',
+      '@media (max-width: 1100px)': 'var(--shell-sidebar-collapsed-width)',
+    },
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    borderRadius: 'var(--shell-radius)',
-    backgroundColor: 'var(--md-sys-color-surface-container)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--md-sys-color-outline-variant)',
+    backgroundColor: 'transparent',
     overflow: 'hidden',
     transitionProperty: 'width',
     transitionDuration: 'var(--md-sys-motion-duration-medium)',
@@ -166,21 +172,41 @@ const styles = stylex.create({
   sidebarHeader: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBlock: 8,
-    paddingInline: 10,
+    justifyContent: {
+      default: 'space-between',
+      '@media (max-width: 1100px)': 'center',
+    },
+    paddingBlock: '8px',
+    paddingInline: {
+      default: '12px',
+      '@media (max-width: 1100px)': '0px',
+    },
     flexShrink: 0,
+  },
+  sectionLabel: {
+    display: {
+      default: 'inline',
+      '@media (max-width: 1100px)': 'none',
+    },
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontWeight: 600,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    paddingInlineStart: '4px',
   },
   centered: {
     justifyContent: 'center',
+    paddingInline: 0,
   },
   collapseButton: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 32,
-    height: 32,
-    borderRadius: 'var(--md-sys-shape-corner-full)',
+    width: '28px',
+    height: '28px',
+    borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
@@ -189,7 +215,7 @@ const styles = stylex.create({
     color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',
     transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-short)',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
   },
   nav: {
     flexGrow: 1,
@@ -197,13 +223,13 @@ const styles = stylex.create({
     flexBasis: 'auto',
     minHeight: 0,
     overflowY: 'auto',
-    paddingBlock: 4,
-    paddingInline: 10,
+    paddingBlock: '4px',
+    paddingInline: '6px',
   },
   navList: {
     display: 'flex',
     flexDirection: 'column',
-    rowGap: 4,
+    rowGap: '4px',
     margin: 0,
     padding: 0,
     listStyle: 'none',
@@ -214,10 +240,20 @@ const styles = stylex.create({
   navLink: {
     display: 'flex',
     alignItems: 'center',
-    columnGap: 14,
-    height: 44,
-    paddingInline: 16,
-    borderRadius: 'var(--md-sys-shape-corner-full)',
+    justifyContent: {
+      default: 'flex-start',
+      '@media (max-width: 1100px)': 'center',
+    },
+    columnGap: {
+      default: '12px',
+      '@media (max-width: 1100px)': '0px',
+    },
+    height: '40px',
+    paddingInline: {
+      default: '14px',
+      '@media (max-width: 1100px)': '0px',
+    },
+    borderRadius: 'var(--radius-md)',
     color: {
       default: 'var(--md-sys-color-on-surface-variant)',
       ':hover': 'var(--md-sys-color-on-surface)',
@@ -225,16 +261,18 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--md-sys-color-surface-container-high)',
+      ':hover': 'var(--md-sys-color-surface-container)',
       '[data-status="active"]': 'var(--md-sys-color-secondary-container)',
     },
     fontWeight: 500,
-    fontSize: 'var(--md-sys-typescale-title-medium-size)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
     textDecorationLine: 'none',
     whiteSpace: 'nowrap',
     flexGrow: 1,
+    minWidth: 0,
     transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-short)',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
     transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
   },
   navLinkCollapsed: {
@@ -243,18 +281,28 @@ const styles = stylex.create({
     columnGap: 0,
   },
   navLabel: {
+    display: {
+      default: 'inline',
+      '@media (max-width: 1100px)': 'none',
+    },
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   },
   sidebarFooter: {
     flexShrink: 0,
     display: 'flex',
-    alignItems: 'center',
-    paddingBlock: 12,
-    paddingInline: 16,
+    flexDirection: 'column',
+    rowGap: '8px',
+    paddingBlock: '8px',
+    paddingInline: '6px',
   },
   status: {
+    display: {
+      default: 'block',
+      '@media (max-width: 1100px)': 'none',
+    },
     width: '100%',
+    paddingInline: '8px',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
