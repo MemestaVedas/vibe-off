@@ -199,7 +199,12 @@ export default function TitleBar() {
               )}
             >
               {/* M3E rounded inverted triangle */}
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                aria-hidden="true"
+              >
                 <path
                   d="M6.8 6.5h10.4c1.7 0 2.7 1.9 1.8 3.3l-5.2 8.2c-.8 1.3-2.8 1.3-3.6 0L5 9.8C4.1 8.4 5.1 6.5 6.8 6.5Z"
                   fill="currentColor"
@@ -222,9 +227,7 @@ export default function TitleBar() {
                 setHoveredControl(isMaximized ? 'restore' : 'max')
               }
               onMouseLeave={() => setHoveredControl(null)}
-              onFocus={() =>
-                setHoveredControl(isMaximized ? 'restore' : 'max')
-              }
+              onFocus={() => setHoveredControl(isMaximized ? 'restore' : 'max')}
               onBlur={() => setHoveredControl(null)}
               onClick={() => {
                 appWindow.toggleMaximize().catch(logAndNotifyError);
@@ -303,7 +306,12 @@ export default function TitleBar() {
               )}
             >
               {/* M3E 4-sided Cookie scalloped clover */}
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                aria-hidden="true"
+              >
                 <path
                   d="M7.6 4.4c1.6 0 2.6.8 4.4.8s2.8-.8 4.4-.8c1.8 0 3.2 1.4 3.2 3.2 0 1.6-.8 2.6-.8 4.4s.8 2.8.8 4.4c0 1.8-1.4 3.2-3.2 3.2-1.6 0-2.6-.8-4.4-.8s-2.8.8-4.4.8c-1.8 0-3.2-1.4-3.2-3.2 0-1.6.8-2.6.8-4.4s-.8-2.8-.8-4.4c0-1.8 1.4-3.2 3.2-3.2Z"
                   fill="currentColor"
@@ -511,8 +519,7 @@ const styles = stylex.create({
       default: 'scale(1)',
       ':active': 'scale(0.93)',
     },
-    transitionProperty:
-      'border-radius, background-color, color, transform',
+    transitionProperty: 'border-radius, background-color, color, transform',
     transitionDuration: 'var(--motion-duration-spatial-fast)',
     transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
   },
@@ -620,12 +627,10 @@ const styles = stylex.create({
     color: 'var(--win-ctrl-close)',
   },
   winCtrlButtonHoveredMin: {
-    backgroundColor:
-      'color-mix(in srgb, var(--win-ctrl-min) 22%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--win-ctrl-min) 22%, transparent)',
   },
   winCtrlButtonHoveredMax: {
-    backgroundColor:
-      'color-mix(in srgb, var(--win-ctrl-max) 22%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--win-ctrl-max) 22%, transparent)',
   },
   winCtrlButtonHoveredRestore: {
     backgroundColor:

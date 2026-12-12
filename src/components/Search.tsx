@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import type React from 'react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Keybinding from 'react-keybinding-component';
 
 import LibraryAPI from '../api/LibraryAPI';
@@ -13,9 +13,13 @@ import Icon from './Icon';
 export default function Search() {
   const search = useLibraryStore((state) => state.search);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [isFocused, setIsFocused] = useState(false);
   const { t } = useLingui();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const hasQuery = search.length > 0;
+  const isEnergized = isFocused || hasQuery;
 
   const onClear = useCallback(() => {
     LibraryAPI.search('');
@@ -36,9 +40,16 @@ export default function Search() {
   );
 
   const onFocus = useCallback<React.FocusEventHandler<HTMLInputElement>>(
-    (e) => e.currentTarget.select(),
+    (e) => {
+      setIsFocused(true);
+      e.currentTarget.select();
+    },
     [],
   );
+
+  const onBlur = useCallback(() => {
+    setIsFocused(false);
+  }, []);
 
   const onKeyDown = useCallback<React.KeyboardEventHandler<HTMLInputElement>>(
     (event) => {
@@ -55,79 +66,136 @@ export default function Search() {
     [navigate, onClear, search],
   );
 
-  // ctrl/cmd+f shortcut
+  // ctrl/cmd+f or ctrl/cmd+k shortcut
   const onKey = (e: KeyboardEvent) => {
-    if (isCtrlKey(e) && e.key.toLowerCase() === 'f') {
-      if (inputRef.current) {
-        inputRef.current.select();
-      }
+    const key = e.key.toLowerCase();
+    if (isCtrlKey(e) && (key === 'f' || key === 'k')) {
+      e.preventDefault();
+      inputRef.current?.select();
     }
   };
 
   return (
-    <div {...stylex.props(styles.container)}>
-      <span {...stylex.props(styles.leadingIcon)} aria-hidden="true">
-        <Icon name="search" size={16} />
-      </span>
-      <input
-        type="text"
-        placeholder={t`Search songs, artists or albums`}
-        value={search}
-        onChange={onChange}
-        onFocus={onFocus}
-        onKeyDown={onKeyDown}
-        onMouseUp={(e) => e.preventDefault()}
-        spellCheck={false}
-        ref={inputRef}
-        aria-label={t`Search library`}
-        {...stylex.props(styles.input)}
+    <div {...stylex.props(styles.wrapper)}>
+      <div
+        aria-hidden="true"
+        {...stylex.props(
+          styles.energyHalo,
+          isEnergized && styles.energyHaloActive,
+        )}
       />
-      {search.length > 0 && (
-        <button
-          type="button"
-          {...stylex.props(styles.clear)}
-          onClick={onClear}
-          aria-label={t`Clear search`}
+      <div
+        {...stylex.props(
+          styles.container,
+          isEnergized && styles.containerEnergized,
+        )}
+      >
+        <span
+          {...stylex.props(
+            styles.leadingIcon,
+            isEnergized && styles.leadingIconActive,
+          )}
+          aria-hidden="true"
         >
-          &times;
-        </button>
-      )}
-      <Keybinding preventInputConflict onKey={onKey} />
+          <Icon name="search" size={16} />
+        </span>
+        <input
+          type="text"
+          placeholder={t`Search songs, artists or albums`}
+          value={search}
+          onChange={onChange}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={onKeyDown}
+          onMouseUp={(e) => e.preventDefault()}
+          spellCheck={false}
+          ref={inputRef}
+          aria-label={t`Search library`}
+          {...stylex.props(styles.input)}
+        />
+        {!isEnergized && (
+          <kbd aria-hidden="true" {...stylex.props(styles.shortcutHint)}>
+            Ctrl K
+          </kbd>
+        )}
+        {hasQuery && (
+          <button
+            type="button"
+            {...stylex.props(styles.clear)}
+            onClick={onClear}
+            title={t`Clear search`}
+            aria-label={t`Clear search`}
+          >
+            &times;
+          </button>
+        )}
+        <Keybinding preventInputConflict onKey={onKey} />
+      </div>
     </div>
   );
 }
 
+const energyBreathe = stylex.keyframes({
+  '0%': { opacity: 0.68, transform: 'scale(0.995)' },
+  '50%': { opacity: 1, transform: 'scale(1.01)' },
+  '100%': { opacity: 0.68, transform: 'scale(0.995)' },
+});
+
 const styles = stylex.create({
-  container: {
+  wrapper: {
     position: 'relative',
     width: '100%',
     maxWidth: '420px',
+  },
+  energyHalo: {
+    position: 'absolute',
+    inset: '-2px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundImage:
+      'linear-gradient(112deg, var(--md-sys-color-energy-start) 0%, var(--md-sys-color-energy-intersection) 24%, var(--md-sys-color-energy-end) 48%, transparent 78%)',
+    filter: 'blur(8px)',
+    opacity: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    transitionProperty: 'opacity',
+    transitionDuration: 'var(--motion-duration-effects-default)',
+    transitionTimingFunction: 'var(--motion-spring-effects-default)',
+  },
+  energyHaloActive: {
+    opacity: 0.85,
+    animationName: {
+      default: energyBreathe,
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    animationDuration: '3.2s',
+    animationTimingFunction: 'ease-in-out',
+    animationIterationCount: 'infinite',
+  },
+  container: {
+    position: 'relative',
+    zIndex: 1,
+    width: '100%',
     height: '32px',
     display: 'flex',
     alignItems: 'center',
     columnGap: '8px',
     paddingInlineStart: '12px',
-    paddingInlineEnd: '6px',
+    paddingInlineEnd: '8px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor: {
-      default: 'var(--md-sys-color-surface-container-high)',
-      ':focus-within': 'var(--md-sys-color-surface-container-highest)',
+      default: 'var(--surface-glass-bg)',
+      ':hover': 'var(--surface-glass-high)',
+      ':focus-within': 'var(--surface-glass-high)',
     },
-    outlineWidth: {
-      default: '0px',
-      ':focus-within': '2px',
-    },
-    outlineStyle: {
-      default: 'none',
-      ':focus-within': 'solid',
-    },
-    outlineColor: {
-      default: 'transparent',
-      ':focus-within': 'var(--md-sys-color-primary)',
-    },
-    transitionProperty: 'background-color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
-    transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
+    transitionProperty: 'background-color, box-shadow',
+    transitionDuration: 'var(--motion-duration-effects-default)',
+    transitionTimingFunction: 'var(--motion-spring-effects-default)',
+  },
+  containerEnergized: {
+    boxShadow:
+      'inset 1.5px 0 0 var(--md-sys-color-energy-start), inset 0 1px 0 var(--md-sys-color-energy-intersection), 0 0 14px var(--md-sys-color-energy-wash)',
   },
   leadingIcon: {
     display: 'flex',
@@ -136,6 +204,11 @@ const styles = stylex.create({
     flexShrink: 0,
     color: 'var(--md-sys-color-on-surface-variant)',
     pointerEvents: 'none',
+    transitionProperty: 'color',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
+  },
+  leadingIconActive: {
+    color: 'var(--md-sys-color-energy-start)',
   },
   input: {
     flexGrow: 1,
@@ -145,22 +218,36 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: 'transparent',
     color: 'var(--md-sys-color-on-surface)',
+    fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
     outlineStyle: 'none',
+  },
+  shortcutHint: {
+    flexShrink: 0,
+    paddingBlock: '2px',
+    paddingInline: '6px',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    pointerEvents: 'none',
   },
   clear: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '24px',
-    height: '24px',
+    width: '22px',
+    height: '22px',
     flexShrink: 0,
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--md-sys-color-surface-container)',
+      ':hover': 'var(--md-sys-color-surface-container-highest)',
     },
     color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',

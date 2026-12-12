@@ -151,7 +151,7 @@ tasks below.
 - [ ] T-809 Home: mood chips and shelves
 - [ ] T-810 Visual pass against concept & captures at 780x520, 1280x800, 1920x1080
 - [x] T-811 Google Sans Flex (6 axes, self-hosted) + M3E spring, blur & noise tokens
-- [ ] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window
+- [x] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window
       Controls pill (triangle / Very Sunny <-> Bun / Cookie) with hover ripple
 - [ ] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause,
       hue-shifted wavy progress, optional 2-3 line lyrics whisper
