@@ -37,13 +37,13 @@ msgid "The playlist \"{name}\" was created"
 msgstr "Создан плейлист \"{name}\""
 
 #. placeholder {0}: newRelease.tag_name
-#: src/api/SettingsAPI.ts:168
-msgid "Museeks {0} is available, check https://museeks.io!"
-msgstr "Доступна версия Museeks {0}, проверьте https://museeks.io!"
+#: src/api/SettingsAPI.ts:185
+msgid "vibe-off {0} is available, check https://github.com/MemestaVedas/vibe-off/releases!"
+msgstr ""
 
-#: src/api/SettingsAPI.ts:170
-msgid "Museeks {currentVersion} is the latest version available."
-msgstr "Museeks {currentVersion} является самой последней доступной версией."
+#: src/api/SettingsAPI.ts:187
+msgid "vibe-off {currentVersion} is the latest version available."
+msgstr ""
 
 #: src/components/ButtonRepeat.tsx:18
 msgid "Repeat"
@@ -95,62 +95,122 @@ msgstr "Попробуйте <0>перезагрузить приложение<
 msgid "or if it happens again, please <0>report an issue</0>."
 msgstr "Если это случится снова, пожалуйста, <0>заявите об ошибке</0>."
 
-#: src/components/Header.tsx:24
-msgid "Header"
+#: src/components/NowPlayingPanel.tsx:32
+msgid "Now playing"
 msgstr ""
 
-#: src/components/Header.tsx:53
+#: src/components/NowPlayingPanel.tsx:36
+msgid "Now playing tabs"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:49
+msgid "Info"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:61
+#: src/components/PlayingBar.tsx:39
+#: src/components/PlayingBar.tsx:40
+msgid "Lyrics"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:73
+#: src/components/PlayingBar.tsx:53
+#: src/components/PlayingBar.tsx:54
 msgid "Queue"
 msgstr "Очередь"
 
-#: src/components/Navigation.tsx:48
-msgid "Main navigation"
+#: src/components/NowPlayingPanel.tsx:79
+#: src/components/NowPlayingPanel.tsx:80
+msgid "Close panel"
 msgstr ""
 
-#: src/components/Navigation.tsx:51
-#: src/routes/settings.tsx:33
-msgid "Library"
-msgstr "Библиотека"
-
-#: src/components/Navigation.tsx:54
-#: src/routes/artists.tsx:64
-#: src/routes/settings.ui.tsx:148
-msgid "Artists"
-msgstr "Исполнители"
-
-#: src/components/Navigation.tsx:57
-#: src/routes/playlists.tsx:165
-#: src/routes/settings.ui.tsx:151
-msgid "Playlists"
-msgstr "Плейлисты"
-
-#: src/components/Navigation.tsx:60
-msgid "Settings"
-msgstr "Настройки"
-
-#: src/components/Navigation.tsx:66
-msgid "Library status"
+#: src/components/NowPlayingPanel.tsx:95
+#: src/components/PlayingBarInfo.tsx:24
+msgid "Nothing is playing"
 msgstr ""
 
-#: src/components/Navigation.tsx:90
-msgid "scanning tracks..."
-msgstr "сканирование треков..."
+#: src/components/NowPlayingPanel.tsx:97
+msgid "Double-click a song to start playing"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:107
+#: src/routes/settings.tsx:42
+msgid "About"
+msgstr "О программе"
+
+#: src/components/NowPlayingPanel.tsx:110
+msgid "Track name"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:117
+#: src/components/TrackListHeader.tsx:36
+msgid "Artist"
+msgstr "Исполнитель"
+
+#: src/components/NowPlayingPanel.tsx:121
+msgid "Unknown artist"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:126
+#: src/components/TrackListHeader.tsx:41
+#: src/routes/tracks.$trackID.tsx:99
+msgid "Album"
+msgstr "Альбом"
+
+#: src/components/NowPlayingPanel.tsx:135
+msgid "Track number"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:148
+msgid "Total tracks"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:160
+#: src/routes/tracks.$trackID.tsx:154
+msgid "Year"
+msgstr "Год"
+
+#: src/components/NowPlayingPanel.tsx:171
+#: src/components/TrackListHeader.tsx:46
+#: src/routes/tracks.$trackID.tsx:139
+msgid "Genre"
+msgstr "Жанр"
+
+#: src/components/NowPlayingPanel.tsx:179
+#: src/components/TrackListHeader.tsx:31
+#: src/routes/tracks.$trackID.tsx:241
+msgid "Duration"
+msgstr "Длительность"
+
+#: src/components/NowPlayingPanel.tsx:192
+msgid "No lyrics yet"
+msgstr ""
+
+#: src/components/NowPlayingPanel.tsx:194
+msgid "Lyrics will appear here once lyrics support is added."
+msgstr ""
 
 #: src/components/PlayerControls.tsx:18
-msgid "Previous"
-msgstr "Предыдущий"
-
-#: src/components/PlayerControls.tsx:24
 msgid "Play"
 msgstr "Плей"
 
-#: src/components/PlayerControls.tsx:24
+#: src/components/PlayerControls.tsx:18
 msgid "Pause"
 msgstr "Пауза"
 
+#: src/components/PlayerControls.tsx:29
 #: src/components/PlayerControls.tsx:30
+msgid "Previous"
+msgstr "Предыдущий"
+
+#: src/components/PlayerControls.tsx:55
+#: src/components/PlayerControls.tsx:56
 msgid "Next"
 msgstr "Следующий"
+
+#: src/components/PlayingBar.tsx:24
+msgid "Now playing bar"
+msgstr ""
 
 #: src/components/QueueEmpty.tsx:7
 msgid "Queue is empty"
@@ -164,21 +224,103 @@ msgstr "очистить очередь"
 msgid "see more"
 msgstr "показать ещё"
 
-#: src/components/Search.tsx:42
-msgid "search..."
-msgstr "поиск..."
+#: src/components/Search.tsx:74
+msgid "Search songs, artists or albums"
+msgstr ""
 
-#: src/components/Search.tsx:49
+#: src/components/Search.tsx:82
+#: src/routes/search.tsx:70
 msgid "Search library"
 msgstr ""
 
-#: src/components/Search.tsx:61
+#: src/components/Search.tsx:90
+#: src/routes/search.tsx:87
 msgid "Clear search"
 msgstr ""
 
 #: src/components/SideNavLink.tsx:62
 msgid "Rename"
 msgstr "Переименовать"
+
+#: src/components/Sidebar.tsx:52
+#: src/routes/settings.tsx:33
+msgid "Library"
+msgstr "Библиотека"
+
+#: src/components/Sidebar.tsx:57
+#: src/components/Sidebar.tsx:58
+msgid "Expand"
+msgstr ""
+
+#: src/components/Sidebar.tsx:57
+#: src/components/Sidebar.tsx:58
+msgid "Collapse"
+msgstr ""
+
+#: src/components/Sidebar.tsx:66
+msgid "Main navigation"
+msgstr ""
+
+#: src/components/Sidebar.tsx:70
+msgid "Songs"
+msgstr ""
+
+#: src/components/Sidebar.tsx:76
+#: src/routes/artists.tsx:64
+#: src/routes/settings.ui.tsx:147
+msgid "Artists"
+msgstr "Исполнители"
+
+#: src/components/Sidebar.tsx:82
+#: src/routes/playlists.tsx:165
+#: src/routes/settings.ui.tsx:150
+msgid "Playlists"
+msgstr "Плейлисты"
+
+#: src/components/Sidebar.tsx:88
+msgid "Search"
+msgstr ""
+
+#: src/components/Sidebar.tsx:100
+msgid "Settings"
+msgstr "Настройки"
+
+#: src/components/Sidebar.tsx:131
+msgid "scanning tracks..."
+msgstr "сканирование треков..."
+
+#: src/components/TitleBar.tsx:98
+#: src/components/TitleBar.tsx:99
+msgid "Menu"
+msgstr ""
+
+#: src/components/TitleBar.tsx:115
+msgid "Back"
+msgstr ""
+
+#: src/components/TitleBar.tsx:126
+msgid "Forward"
+msgstr ""
+
+#: src/components/TitleBar.tsx:144
+msgid "Toggle now playing panel"
+msgstr ""
+
+#: src/components/TitleBar.tsx:155
+msgid "Minimize"
+msgstr ""
+
+#: src/components/TitleBar.tsx:166
+msgid "Restore"
+msgstr ""
+
+#: src/components/TitleBar.tsx:166
+msgid "Maximize"
+msgstr ""
+
+#: src/components/TitleBar.tsx:184
+msgid "Close"
+msgstr ""
 
 #: src/components/TrackList.tsx:243
 msgid "Create new playlist..."
@@ -277,25 +419,6 @@ msgstr ""
 msgid "Title"
 msgstr "Заголовок"
 
-#: src/components/TrackListHeader.tsx:31
-#: src/routes/tracks.$trackID.tsx:241
-msgid "Duration"
-msgstr "Длительность"
-
-#: src/components/TrackListHeader.tsx:36
-msgid "Artist"
-msgstr "Исполнитель"
-
-#: src/components/TrackListHeader.tsx:41
-#: src/routes/tracks.$trackID.tsx:99
-msgid "Album"
-msgstr "Альбом"
-
-#: src/components/TrackListHeader.tsx:46
-#: src/routes/tracks.$trackID.tsx:139
-msgid "Genre"
-msgstr "Жанр"
-
 #: src/components/TrackListStates.tsx:25
 msgid "Loading library..."
 msgstr "Библиотека загружается..."
@@ -321,12 +444,24 @@ msgstr "вы можете добавить <0>вашу музыку здесь</
 msgid "Your search returned no results"
 msgstr "Ваш поиск не принёс результатов"
 
-#: src/components/VolumeControl.tsx:47
-#: src/components/VolumeControl.tsx:74
+#: src/components/TrackProgress.tsx:79
+msgid "Track progress"
+msgstr ""
+
+#: src/components/VolumeControl.tsx:38
+msgid "Unmute"
+msgstr ""
+
+#: src/components/VolumeControl.tsx:38
+msgid "Mute"
+msgstr ""
+
+#: src/components/VolumeControl.tsx:66
+#: src/components/VolumeControl.tsx:75
 msgid "Volume"
 msgstr "Громкость"
 
-#: src/routes/__root.tsx:82
+#: src/routes/__root.tsx:90
 msgid "Application main content"
 msgstr ""
 
@@ -376,47 +511,84 @@ msgstr "Плейлист не выбран"
 msgid "New Playlist"
 msgstr "Новый плейлист"
 
-#: src/routes/settings.about.tsx:36
-msgid "About Museeks"
-msgstr "О Museeks"
+#: src/routes/search.tsx:69
+msgid "Search tracks, artists and albums..."
+msgstr ""
 
-#: src/routes/settings.about.tsx:48
+#: src/routes/search.tsx:98
+msgid "Search your library"
+msgstr ""
+
+#: src/routes/search.tsx:100
+msgid "Type a track, artist or album name to find it"
+msgstr ""
+
+#: src/routes/search.tsx:107
+msgid "The search failed"
+msgstr ""
+
+#: src/routes/search.tsx:109
+msgid "Try again, or check the log for details"
+msgstr ""
+
+#: src/routes/search.tsx:116
+msgid "Searching..."
+msgstr ""
+
+#: src/routes/search.tsx:122
+msgid "No tracks match \"{query}\""
+msgstr ""
+
+#: src/routes/search.tsx:124
+msgid "Try a shorter search, or check the spelling"
+msgstr ""
+
+#. placeholder {0}: tracks.length
+#: src/routes/search.tsx:132
+msgid "{0, plural, one {# track found} other {# tracks found}}"
+msgstr ""
+
+#: src/routes/settings.about.tsx:36
+msgid "About vibe-off"
+msgstr ""
+
+#: src/routes/settings.about.tsx:51
 msgid "release notes"
 msgstr "примечания к релизу"
 
-#: src/routes/settings.about.tsx:51
+#: src/routes/settings.about.tsx:54
 msgid "Automatically check for updates"
 msgstr "Автоматически проверять обновления"
 
-#: src/routes/settings.about.tsx:63
+#: src/routes/settings.about.tsx:66
 msgid "Check for update"
 msgstr "Проверить обновления"
 
-#: src/routes/settings.about.tsx:69
+#: src/routes/settings.about.tsx:72
 msgid "Contributors"
 msgstr "Участники"
 
-#: src/routes/settings.about.tsx:72
-msgid "Made with <0/> by Pierre de la Martinière (<1>martpie.io</1>) and a bunch of <2>great people</2>"
-msgstr "Создали <0/>Пьер де ла Мартиньер (<1>martpie.io</1>) и множество <2>замечательных людей</2>"
+#: src/routes/settings.about.tsx:75
+msgid "Made with <0/> by <1>MemestaVedas</1>, forked from Museeks by Pierre de la Martinière (<2>martpie.io</2>) and <3>Museeks contributors</3>"
+msgstr ""
 
-#: src/routes/settings.about.tsx:88
+#: src/routes/settings.about.tsx:98
 msgid "Translations:"
 msgstr "Переводы:"
 
-#: src/routes/settings.about.tsx:102
+#: src/routes/settings.about.tsx:112
 msgid "Report issue / Ask for a feature"
 msgstr "Сообщить об ошибке / Предложить улучшение"
 
-#: src/routes/settings.about.tsx:105
+#: src/routes/settings.about.tsx:115
 msgid "Bugs happen. Please, do not hesitate to report them or to ask for features you would like to see, using the <0>issue tracker</0>."
 msgstr "Ошибки случаются. Пожалуйста, не стесняйтесь сообщать о них, а так же предлагать улучшения, которые вам хотелось бы видеть, посредством <0>трекера</0>."
 
-#: src/routes/settings.about.tsx:120
+#: src/routes/settings.about.tsx:130
 msgid "Internals"
 msgstr "Внутренности"
 
-#: src/routes/settings.about.tsx:125
+#: src/routes/settings.about.tsx:135
 msgid "Open storage directory"
 msgstr "Открыть папку-хранилище"
 
@@ -453,8 +625,8 @@ msgid "Scan"
 msgstr "Сканировать"
 
 #: src/routes/settings.library.tsx:96
-msgid "All track data will be updated from the base files, but your original files won't be modified. Any Museeks-specific edits you may have done will be reset."
-msgstr "Вся информация о треках будет обновлена из исходных файлов, но ваши исходные файлы не будут изменены. Все внесённые вами изменения, касающиеся Museeks, будут сброшены."
+msgid "All track data will be updated from the base files, but your original files won't be modified. Any vibe-off-specific edits you may have done will be reset."
+msgstr ""
 
 #: src/routes/settings.library.tsx:98
 msgid "Refresh all tracks?"
@@ -482,23 +654,23 @@ msgid "Danger zone"
 msgstr "Опасная зона"
 
 #: src/routes/settings.library.tsx:132
-msgid "Delete all tracks and playlists from Museeks."
-msgstr "Удалить все треки и плейлисты из Museeks."
+msgid "Delete all tracks and playlists from vibe-off."
+msgstr ""
 
 #: src/routes/settings.library.tsx:137
 msgid "Fully reset the library"
 msgstr "Полный сброс библиотеки"
 
 #: src/routes/settings.library.tsx:141
-msgid "All your tracks and playlists will be deleted from Museeks."
-msgstr "Все ваши треки и плейлисты будут удалены из Museeks."
+msgid "All your tracks and playlists will be deleted from vibe-off."
+msgstr ""
 
 #: src/routes/settings.library.tsx:143
 msgid "Reset library?"
 msgstr "Сбросить библиотеку?"
 
 #: src/routes/settings.library.tsx:146
-#: src/routes/settings.ui.tsx:79
+#: src/routes/settings.ui.tsx:78
 msgid "Reset"
 msgstr "Сбросить"
 
@@ -514,79 +686,75 @@ msgstr "Аудио"
 msgid "Interface"
 msgstr "Интерфейс"
 
-#: src/routes/settings.tsx:42
-msgid "About"
-msgstr "О программе"
-
-#: src/routes/settings.ui.tsx:46
+#: src/routes/settings.ui.tsx:45
 msgid "Theme"
 msgstr "Тема"
 
-#: src/routes/settings.ui.tsx:47
+#: src/routes/settings.ui.tsx:46
 msgid "Change the appearance of the interface"
 msgstr "Изменить внешний вид интерфейса"
 
-#: src/routes/settings.ui.tsx:55
+#: src/routes/settings.ui.tsx:54
 msgid "System (default)"
 msgstr "Системная (по умолчанию)"
 
-#: src/routes/settings.ui.tsx:67
+#: src/routes/settings.ui.tsx:66
 msgid "Accent color"
 msgstr "Цвет акцента"
 
-#: src/routes/settings.ui.tsx:90
+#: src/routes/settings.ui.tsx:89
 msgid "Language"
 msgstr "Язык"
 
-#: src/routes/settings.ui.tsx:114
+#: src/routes/settings.ui.tsx:113
 msgid "Tracks density"
 msgstr "Плотность треков"
 
-#: src/routes/settings.ui.tsx:115
+#: src/routes/settings.ui.tsx:114
 msgid "Change the tracks spacing"
 msgstr "Изменить расстояние между треками"
 
-#: src/routes/settings.ui.tsx:126
+#: src/routes/settings.ui.tsx:125
 msgid "Normal (default)"
 msgstr "Номральная (по умолчанию)"
 
-#: src/routes/settings.ui.tsx:129
+#: src/routes/settings.ui.tsx:128
 msgid "Compact"
 msgstr "Компатная"
 
-#: src/routes/settings.ui.tsx:135
+#: src/routes/settings.ui.tsx:134
 msgid "Default view"
 msgstr "Представление по умолчанию"
 
-#: src/routes/settings.ui.tsx:137
+#: src/routes/settings.ui.tsx:136
 msgid "Change the default view when starting the application"
 msgstr "Изменить представление по умолчанию при запуске приложения"
 
-#: src/routes/settings.ui.tsx:145
+#: src/routes/settings.ui.tsx:144
 msgid "Library (default)"
 msgstr "Библиотека (по умолчанию)"
 
-#: src/routes/settings.ui.tsx:157
+#: src/routes/settings.ui.tsx:156
 msgid "Display Notifications"
 msgstr "Отображать уведомления"
 
-#: src/routes/settings.ui.tsx:158
+#: src/routes/settings.ui.tsx:157
 msgid "Send notifications when the playing track changes"
 msgstr "Посылать уведомления при смене проигрываемого трека"
 
-#: src/routes/settings.ui.tsx:167
+#: src/routes/settings.ui.tsx:166
 msgid "Sleep mode blocker"
 msgstr "Блокировать режим сна"
 
-#: src/routes/settings.ui.tsx:168
+#: src/routes/settings.ui.tsx:167
 msgid "Prevent the computer from going into sleep mode when playing"
 msgstr "Предпятствовать переходу компьютера в режим сна во время проигрывания"
 
-#: src/routes/settings.ui.tsx:202
+#: src/routes/settings.ui.tsx:184
 msgid "Light"
 msgstr "Светлая"
 
-#: src/routes/settings.ui.tsx:204
+#: src/routes/settings.ui.tsx:186
 msgid "Dark"
 msgstr "Тёмная"
 
@@ -610,10 +778,6 @@ msgstr "Вы можете указать несколько исполнител
 #: src/routes/tracks.$trackID.tsx:140
 msgid "You can add multiple genres with commas"
 msgstr "Вы можете указать несколько жанров через запятую"
-
-#: src/routes/tracks.$trackID.tsx:154
-msgid "Year"
-msgstr "Год"
 
 #: src/routes/tracks.$trackID.tsx:168
 msgid "Track Nº"

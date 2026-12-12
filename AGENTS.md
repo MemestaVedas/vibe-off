@@ -1,8 +1,8 @@
-# AGENTS.md - AI Assistant Guide for Museeks
+# AGENTS.md - AI Assistant Guide for vibe-off
 
 ## Overview
 
-Museeks is a music player desktop app built on top of Tauri. It focuses on clean UX and simplicity — it does not compete with more full-featured players in terms of customization or niche features.
+`vibe-off` is a Windows-only, local-first desktop music player built with Tauri v2 and React 19, forked from [Museeks](https://github.com/martpie/museeks). It combines serious audiophile playback and library capabilities with a Material 3 Expressive + Google Energy UI, developed spec-first in `specs/`.
 
 ## Stack
 

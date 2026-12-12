@@ -33,17 +33,20 @@ function ViewSettingsAbout() {
     <>
       <Setting.Section>
         <Setting.Title>
-          <Trans>About Museeks</Trans>
+          <Trans>About vibe-off</Trans>
         </Setting.Title>
         <Setting.Description>
-          Museeks {version}
+          vibe-off {version}
           {' - '}
-          <ExternalLink href="https://museeks.io" type="url">
-            museeks.io
+          <ExternalLink
+            href="https://github.com/MemestaVedas/vibe-off"
+            type="url"
+          >
+            GitHub
           </ExternalLink>
           {' - '}
           <ExternalLink
-            href={`https://github.com/martpie/museeks/releases/tag/${version}`}
+            href={`https://github.com/MemestaVedas/vibe-off/releases/tag/${version}`}
             type="url"
           >{t`release notes`}</ExternalLink>
         </Setting.Description>
@@ -70,16 +73,23 @@ function ViewSettingsAbout() {
         </Setting.Title>
         <Setting.Description>
           <Trans>
-            Made with <Heart /> by Pierre de la Martinière (
+            Made with <Heart /> by{' '}
+            <ExternalLink
+              href="https://github.com/MemestaVedas/vibe-off"
+              type="url"
+            >
+              MemestaVedas
+            </ExternalLink>
+            , forked from Museeks by Pierre de la Martinière (
             <ExternalLink href="https://martpie.io" type="url">
               martpie.io
             </ExternalLink>
-            ) and a bunch of{' '}
+            ) and{' '}
             <ExternalLink
               href="https://github.com/martpie/museeks/graphs/contributors"
               type="url"
             >
-              great people
+              Museeks contributors
             </ExternalLink>
           </Trans>
           .
@@ -106,7 +116,7 @@ function ViewSettingsAbout() {
             Bugs happen. Please, do not hesitate to report them or to ask for
             features you would like to see, using the{' '}
             <ExternalLink
-              href="http://github.com/martpie/Museeks/issues"
+              href="https://github.com/MemestaVedas/vibe-off/issues"
               type="url"
             >
               issue tracker

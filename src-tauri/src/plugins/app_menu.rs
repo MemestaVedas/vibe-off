@@ -94,8 +94,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                 .version(version)
                 .authors(Some(vec![package_info.authors.to_string()]))
                 .license("MIT".into())
-                .website("https://museeks.io".into())
-                .website_label("museeks.io".into())
+                .website("https://github.com/MemestaVedas/vibe-off".into())
+                .website_label("github.com/MemestaVedas/vibe-off".into())
                 .icon(Some(icon))
                 .build();
 
@@ -237,7 +237,10 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                 "report_an_issue" => {
                     win.app_handle()
                         .opener()
-                        .open_url("https://github.com/martpie/museeks/issues", None::<&str>)
+                        .open_url(
+                            "https://github.com/MemestaVedas/vibe-off/issues",
+                            None::<&str>,
+                        )
                         .unwrap();
                 }
                 _ => {}

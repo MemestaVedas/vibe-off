@@ -3,10 +3,13 @@
 [package]
 name = "museeks"
 version = "0.23.4"
-description = "A simple, clean, and Windows music player"
-authors = ["Pierre de la Martinière <pierre.de.la.martiniere@gmail.com>"]
+description = "A calm, local-first Windows music player with Material 3 Expressive UI (forked from Museeks)"
+authors = [
+  "MemestaVedas",
+  "Pierre de la Martinière <pierre.de.la.martiniere@gmail.com>",
+]
 license = "MIT"
-repository = "https://github.com/martpie/museeks"
+repository = "https://github.com/MemestaVedas/vibe-off"
 edition = "2024"
 
 [build-dependencies]

@@ -99,7 +99,7 @@ fn main() {
             // We intentionally create the window ourselves to set the window theme to the right value
             let window_builder =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .title("Museeks")
+                    .title("vibe-off")
                     .visible(false)
                     .theme(get_theme_from_name(&conf.theme))
                     .inner_size(900.0, 550.0)

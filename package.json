@@ -1,15 +1,15 @@
 {
-  "name": "museeks",
+  "name": "vibe-off",
   "version": "0.23.4",
-  "description": "A simple, clean, and Windows music player.",
+  "description": "A calm, local-first Windows music player with Material 3 Expressive UI (forked from Museeks).",
   "bugs": {
-    "url": "https://github.com/martpie/museeks/issues"
+    "url": "https://github.com/MemestaVedas/vibe-off/issues"
   },
   "license": "MIT",
-  "author": "Pierre de la Martinière <pierre.de.la.martiniere@gmail.com>",
+  "author": "MemestaVedas (forked from Museeks by Pierre de la Martinière)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/martpie/museeks"
+    "url": "https://github.com/MemestaVedas/vibe-off"
   },
   "type": "module",
   "scripts": {
@@ -89,5 +89,5 @@
     "pre-commit": "vp run gen:translations && git add src/translations"
   },
   "packageManager": "pnpm@11.0.9",
-  "productName": "Museeks"
+  "productName": "vibe-off"
 }
