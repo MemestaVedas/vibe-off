@@ -23,11 +23,15 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
   background-color: var(--canvas);
   color: var(--text);
   user-select: none;
   height: 100%;
   overflow: hidden;
+  transition:
+    background-color var(--motion-duration-ambient) ease,
+    color var(--md-sys-motion-duration-short) ease;
 }
 
 /** Global focus styles */

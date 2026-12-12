@@ -76,8 +76,8 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-321 Read embedded cover art
 - [x] T-322 Cover thumbnails and placeholder
 - [ ] T-323 Album cover resolution order: embedded, folder image, cache
-- [ ] T-324 Extract the dominant palette per cover and cache it
-- [ ] T-325 Tint the shell from the playing cover, with contrast guard
+- [ ] T-324 Extract M3 Expressive scheme + hue-shifted Energy palette per cover
+- [ ] T-325 Apply whole-UI M3 cover tokens & aura, with contrast guard
 - [ ] T-326 Fallback palette when extraction fails
 
 ## M4 — Collections (F06)
@@ -134,21 +134,29 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-626 Global hotkeys, user editable
 - [ ] T-627 Taskbar thumbnail buttons (play, next)
 
-## UI restyle (ADR-0005, `ui/design-direction.md`)
+## UI restyle (ADR-0006, `ui/design-direction.md`)
 
-Order matters. T-325 (cover tint, F05) feeds T-803, T-806 and T-810.
+Order matters. T-324/T-325 (whole-UI M3 + Energy palette, F05) feed the UI
+tasks below.
 
 - [x] T-801 Tokens: `--canvas`, radii 20 and 28, `--shell-gap`, display face
 - [x] T-802 Floating shell: canvas, content card, title bar with search pill
 - [x] T-803 Playing bar card: cover tint, round play button, wavy progress
 - [x] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
 - [ ] T-805 Songs table restyle: tinted playing row, quality badge
-- [ ] T-806 Album and artist pages: hero, row cards, in-page search
+- [ ] T-806 Album and artist pages: dissolved hero, row cards, in-page search
 - [ ] T-807 Settings dialog: left nav, settings search, grouped rows
 - [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember
       position
 - [ ] T-809 Home: mood chips and shelves
-- [ ] T-810 Visual pass against the captures at 780x520, 1280x800, 1920x1080
+- [ ] T-810 Visual pass against concept & captures at 780x520, 1280x800, 1920x1080
+- [x] T-811 Google Sans Flex (6 axes, self-hosted) + M3E spring, blur & noise tokens
+- [ ] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window
+      Controls pill (triangle / Very Sunny <-> Bun / Cookie) with hover ripple
+- [ ] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause,
+      hue-shifted wavy progress, optional 2-3 line lyrics whisper
+- [ ] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted
+      tabs, embedded 2-3 line synced lyrics peek
 
 ## Cross-cutting
 

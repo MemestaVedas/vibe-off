@@ -1,24 +1,38 @@
 /**
- * Museeks Material 3 design tokens.
+ * Museeks Material 3 Expressive + Google Energy design tokens.
  *
- * This is the single token file of the new UI. It holds:
- * - the Material 3 color roles (dark expressive fallback, used before a theme
- *   is applied by the settings),
- * - the type scale, the shape scale and the motion tokens,
- * - the desktop shell geometry,
- * - legacy aliases, so components written against the old variable names keep
- *   working while the UI gets rebuilt.
- *
- * The dark `--md-sys-color-*` palette below is the only place where colors are
- * defined. `dark.json` sets nothing but `--color-scheme`, and `light.json` only
- * overrides the color roles it needs to be light.
+ * Single token source of the UI:
+ * - Material 3 color roles (dark expressive fallback; overridden dynamically
+ *   from the playing cover or selected App seed),
+ * - Google Energy hue-shifted stops, glass blur, and micro-noise material tokens,
+ * - Fixed window-control energy hues (independent of album palette),
+ * - Google Sans Flex 6-axis typography scale, shape scale, and M3E springs,
+ * - Desktop shell geometry & legacy aliases.
  */
 @font-face {
-  font-family: "Unbounded";
-  font-style: normal;
-  font-weight: 800;
+  font-family: "Google Sans Flex";
+  font-style: oblique 0deg 10deg;
+  font-weight: 1 1000;
+  font-stretch: 25% 151%;
   font-display: swap;
-  src: url("./assets/fonts/unbounded-latin-800-normal.woff2") format("woff2");
+  src: url("./assets/fonts/google-sans-flex-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Google Sans Flex";
+  font-style: oblique 0deg 10deg;
+  font-weight: 1 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  src: url("./assets/fonts/google-sans-flex-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
@@ -26,33 +40,33 @@
   --canvas: #0b0a0e;
 
   /* ------------------------------------------------------------------------
-   * Color roles (Material 3, dark expressive fallback)
+   * Color roles (Material 3 Expressive, dark fallback)
    * ---------------------------------------------------------------------- */
 
-  --md-sys-color-surface: #0f0f12;
-  --md-sys-color-on-surface: #e6e1e5;
-  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-surface: #0f0f14;
+  --md-sys-color-on-surface: #e6e1e9;
+  --md-sys-color-on-surface-variant: #c8c3d0;
 
-  --md-sys-color-surface-container-lowest: #0a0a0c;
-  --md-sys-color-surface-container-low: #16161a;
-  --md-sys-color-surface-container: #1c1c21;
-  --md-sys-color-surface-container-high: #25252c;
-  --md-sys-color-surface-container-highest: #2f2f38;
+  --md-sys-color-surface-container-lowest: #09090d;
+  --md-sys-color-surface-container-low: #15151b;
+  --md-sys-color-surface-container: #1b1b23;
+  --md-sys-color-surface-container-high: #24242e;
+  --md-sys-color-surface-container-highest: #2e2e3a;
 
-  --md-sys-color-primary: #d0bcff;
-  --md-sys-color-on-primary: #381e72;
-  --md-sys-color-primary-container: #4f378b;
-  --md-sys-color-on-primary-container: #eaddff;
+  --md-sys-color-primary: #8be4ff;
+  --md-sys-color-on-primary: #003544;
+  --md-sys-color-primary-container: #1a4e61;
+  --md-sys-color-on-primary-container: #c8f1ff;
 
-  --md-sys-color-secondary: #ccc2dc;
-  --md-sys-color-on-secondary: #332d41;
-  --md-sys-color-secondary-container: #4a4458;
-  --md-sys-color-on-secondary-container: #e8def8;
+  --md-sys-color-secondary: #c5c4e2;
+  --md-sys-color-on-secondary: #2c2d45;
+  --md-sys-color-secondary-container: #3b3d59;
+  --md-sys-color-on-secondary-container: #e3e1ff;
 
-  --md-sys-color-tertiary: #efb8c8;
-  --md-sys-color-on-tertiary: #492532;
-  --md-sys-color-tertiary-container: #633b48;
-  --md-sys-color-on-tertiary-container: #ffd8e4;
+  --md-sys-color-tertiary: #dcb8ff;
+  --md-sys-color-on-tertiary: #442266;
+  --md-sys-color-tertiary-container: #5c3a80;
+  --md-sys-color-on-tertiary-container: #f2daff;
 
   --md-sys-color-error: #ffb4ab;
   --md-sys-color-on-error: #690005;
@@ -60,23 +74,60 @@
   --md-sys-color-outline: #938f99;
   --md-sys-color-outline-variant: #49454f;
 
+  /* ------------------------------------------------------------------------
+   * Google Energy & Atmospheric Materials
+   * ---------------------------------------------------------------------- */
+
+  --md-sys-color-energy-start: #7de2ff;
+  --md-sys-color-energy-end: #b794ff;
+  --md-sys-color-energy-intersection: #e6d4ff;
+  --md-sys-color-energy-wash: rgba(125, 226, 255, 0.14);
+
+  --surface-blur: 22px;
+  --surface-blur-strong: 44px;
+  --noise-opacity: 0.035;
+  --surface-glass-bg: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container) 72%,
+    transparent
+  );
+  --surface-glass-high: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-high) 78%,
+    transparent
+  );
+  --surface-sheen: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) 9%,
+    transparent
+  );
+  --noise-svg-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+
+  /* Fixed M3E window-control energy hues (independent of album palette) */
+  --win-ctrl-min: #4ade80;
+  --win-ctrl-max: #fbbf24;
+  --win-ctrl-restore: #d97757;
+  --win-ctrl-close: #f87171;
+
   --elevation-1: 0 2px 10px rgba(0, 0, 0, 0.28);
   --elevation-2: 0 8px 28px rgba(0, 0, 0, 0.44);
 
   --tint-accent: var(--md-sys-color-primary);
   --tint-on-accent: var(--md-sys-color-on-primary);
-  --tint-bar-bg: var(--md-sys-color-surface-container-high);
+  --tint-bar-bg: var(--surface-glass-high);
   --tint-row-playing-bg: var(--md-sys-color-secondary-container);
   --tint-row-playing-fg: var(--md-sys-color-on-secondary-container);
 
   /* ------------------------------------------------------------------------
-   * Type scale
+   * Type scale (Google Sans Flex)
    * ---------------------------------------------------------------------- */
 
-  --font-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --font-display:
+    "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Noto Sans", system-ui, sans-serif;
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto,
-    Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Noto Sans", system-ui, sans-serif;
 
   --md-sys-typescale-hero-size: 56px;
   --md-sys-typescale-hero-line-height: 56px;
@@ -116,16 +167,27 @@
   --radius-pill: 9999px;
 
   /* ------------------------------------------------------------------------
-   * Motion
+   * Motion (Material 3 Expressive springs + ambient cross-fades)
    * ---------------------------------------------------------------------- */
 
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized: cubic-bezier(0.4, 0, 0.2, 1);
-  --md-sys-motion-duration-hover: 90ms;
+  --motion-spring-spatial-fast: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --motion-spring-spatial-default: cubic-bezier(0.28, 1.22, 0.48, 1);
+  --motion-spring-effects-fast: cubic-bezier(0.2, 0, 0, 1);
+  --motion-spring-effects-default: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --md-sys-motion-duration-hover: 100ms;
   --md-sys-motion-duration-short: 150ms;
   --md-sys-motion-duration-medium: 180ms;
-  --md-sys-motion-duration-tint: 200ms;
+  --md-sys-motion-duration-tint: 450ms;
   --md-sys-motion-duration-long: 300ms;
+
+  --motion-duration-spatial-fast: 220ms;
+  --motion-duration-spatial-default: 300ms;
+  --motion-duration-effects-fast: 100ms;
+  --motion-duration-effects-default: 240ms;
+  --motion-duration-ambient: 450ms;
 
   /* ------------------------------------------------------------------------
    * Desktop shell geometry
@@ -207,4 +269,23 @@
   --button-bg: var(--md-sys-color-surface-container-high);
   --button-border: var(--md-sys-color-outline-variant);
   --button-color: var(--md-sys-color-on-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-spring-spatial-fast: ease-out;
+    --motion-spring-spatial-default: ease-out;
+    --motion-spring-effects-fast: ease-out;
+    --motion-spring-effects-default: ease-out;
+    --md-sys-motion-duration-hover: 60ms;
+    --md-sys-motion-duration-short: 60ms;
+    --md-sys-motion-duration-medium: 60ms;
+    --md-sys-motion-duration-tint: 60ms;
+    --md-sys-motion-duration-long: 60ms;
+    --motion-duration-spatial-fast: 60ms;
+    --motion-duration-spatial-default: 60ms;
+    --motion-duration-effects-fast: 60ms;
+    --motion-duration-effects-default: 60ms;
+    --motion-duration-ambient: 60ms;
+  }
 }

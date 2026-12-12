@@ -66,6 +66,9 @@ function ViewRoot() {
 
   return (
     <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.canvasAura)} aria-hidden="true" />
+      <div {...stylex.props(styles.canvasNoise)} aria-hidden="true" />
+
       {/** Bunch of global event handlers */}
       <IPCNavigationEvents />
       <IPCPlayerEvents />
@@ -74,24 +77,26 @@ function ViewRoot() {
       <PlayerEvents />
       <GlobalKeyBindings />
 
-      {/** The actual app: floating cards on a dark canvas */}
-      <TitleBar />
+      {/** The actual app: floating cards on a living Borealis canvas */}
+      <div {...stylex.props(styles.shellLayer)}>
+        <TitleBar />
 
-      <div {...stylex.props(styles.bodyRow)}>
-        <Sidebar />
+        <div {...stylex.props(styles.bodyRow)}>
+          <Sidebar />
 
-        <main
-          aria-label={t`Application main content`}
-          {...stylex.props(styles.mainContent)}
-        >
-          <Outlet />
-        </main>
+          <main
+            aria-label={t`Application main content`}
+            {...stylex.props(styles.mainContent)}
+          >
+            <Outlet />
+          </main>
 
-        <NowPlayingPanel />
-      </div>
+          <NowPlayingPanel />
+        </div>
 
-      <div {...stylex.props(styles.barWrap)}>
-        <PlayingBar />
+        <div {...stylex.props(styles.barWrap)}>
+          <PlayingBar />
+        </div>
       </div>
 
       {/** Out-of-the-flow UI bits */}
@@ -103,11 +108,44 @@ function ViewRoot() {
 
 const styles = stylex.create({
   root: {
+    position: 'relative',
+    isolation: 'isolate',
+    overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
     backgroundColor: 'var(--canvas)',
     color: 'var(--md-sys-color-on-surface)',
+    transitionProperty: 'background-color, color',
+    transitionDuration: 'var(--motion-duration-ambient)',
+  },
+  canvasAura: {
+    position: 'absolute',
+    inset: '-15%',
+    pointerEvents: 'none',
+    zIndex: 0,
+    backgroundImage:
+      'radial-gradient(60% 55% at 18% 12%, var(--md-sys-color-energy-wash) 0%, transparent 72%), radial-gradient(55% 50% at 84% 88%, color-mix(in srgb, var(--md-sys-color-tertiary-container) 34%, transparent) 0%, transparent 74%)',
+    filter: 'blur(var(--surface-blur-strong))',
+    transitionProperty: 'opacity',
+    transitionDuration: 'var(--motion-duration-ambient)',
+  },
+  canvasNoise: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    backgroundImage: 'var(--noise-svg-url)',
+    backgroundRepeat: 'repeat',
+    opacity: 'var(--noise-opacity)',
+  },
+  shellLayer: {
+    position: 'relative',
+    zIndex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
   },
   bodyRow: {
     display: 'flex',
@@ -130,8 +168,10 @@ const styles = stylex.create({
     flexDirection: 'column',
     borderRadius: 'var(--shell-radius)',
     backgroundColor: 'var(--md-sys-color-surface-container-low)',
-    boxShadow: 'var(--elevation-1)',
+    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
     overflow: 'hidden',
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--motion-duration-ambient)',
   },
   barWrap: {
     flexShrink: 0,
