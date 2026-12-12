@@ -34,16 +34,17 @@ export default function Queue(props: Props) {
 
 const styles = stylex.create({
   queue: {
-    width: '300px',
-    backgroundColor: 'var(--queue-bg)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--border-color)',
-    borderRadius: 'var(--border-radius)',
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minHeight: 0,
+    backgroundColor: 'transparent',
     textOverflow: 'ellipsis',
     overflowX: 'hidden',
-    fontSize: '12px',
-    boxShadow: '0 5px 3px -5px rgba(0 0 0 0.5)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
     textAlign: 'left',
   },
 });

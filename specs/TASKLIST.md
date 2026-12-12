@@ -141,7 +141,7 @@ Order matters. T-325 (cover tint, F05) feeds T-803, T-806 and T-810.
 - [x] T-801 Tokens: `--canvas`, radii 20 and 28, `--shell-gap`, display face
 - [x] T-802 Floating shell: canvas, content card, title bar with search pill
 - [x] T-803 Playing bar card: cover tint, round play button, wavy progress
-- [ ] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
+- [x] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
 - [ ] T-805 Songs table restyle: tinted playing row, quality badge
 - [ ] T-806 Album and artist pages: hero, row cards, in-page search
 - [ ] T-807 Settings dialog: left nav, settings search, grouped rows
