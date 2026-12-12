@@ -1,70 +1,55 @@
 # F05 — Covers and palette
 
 Status: `partial` · Milestone M3 · Owner: frontend + Rust
-Related: F02 metadata, UI `../ui/motion-and-theming.md`.
-Grid and tile shapes: `../ui/library-views.md` (Albums, Artists), captures in
-`../references/sosu/`.
+Related: F02 metadata, UI `../ui/motion-and-theming.md`, ADR-0006.
+Grid shapes: `../ui/library-views.md` (Albums, Artists).
 
 ## Problem
 
-Cover art is the main visual anchor. The shell must take its colour from the
-current cover, the way Sosu does, without breaking contrast or flickering.
+Cover art anchors the visual identity. The playing cover must drive the entire
+UI's Material 3 color palette and atmospheric Energy without breaking contrast
+or flickering.
 
 ## Scope
 
-In: cover resolution order, thumbnails, palette extraction, cached palette,
-themed shell, fallback.
-
-Out: cover download from the internet, user cover upload, animated art.
+In: cover resolution order, thumbnails, M3 Expressive scheme + Energy palette
+extraction, cached palette, whole-UI dynamic theme, fallback.
+Out: cover download from internet, user cover upload, animated art.
 
 ## Requirements
 
-- R-01 Cover lookup order: embedded art, then `cover.*` or `folder.*` in the
-  album folder, then an app cache file, then a placeholder.
+- R-01 Cover lookup: embedded art, `cover.*`/`folder.*`, cache, placeholder.
 - R-02 Thumbnails are generated once and cached at 96, 256 and 640 px.
-- R-03 A missing cover shows the placeholder. It is not an error.
-- R-04 The palette holds at least three colours: dominant, muted and accent.
-- R-05 The palette is computed once per cover and stored next to the cache file.
-- R-06 The shell applies the palette within 120 ms of the track change. No flash
-  of the old palette.
-- R-07 Text on a tinted surface keeps a contrast ratio of at least 4.5:1. The
-  accent is darkened or lightened until it passes.
-- R-08 A grey or single-colour cover falls back to the default theme palette.
-- R-09 The tint follows the playing track only when the setting is on. Default:
-  on for the now-playing panel, off for the whole app.
-- R-10 Changing the theme restores default colours. The palette never overrides
-  semantic colours such as error or warning.
-- R-11 The artist tile takes its tint from the palette of the artist's most
-  common album cover. If extraction fails, the tile uses `surface-container`,
-  not a random colour.
+- R-03 Missing cover shows the placeholder (not an error).
+- R-04 Extract a Material 3 Expressive dynamic scheme (full `--md-sys-color-*`
+  roles for dark, dark AMOLED, and light: primary/secondary/tertiary containers
+  and tinted surface ladder) plus hue-shifted Energy stops (`energy-start`,
+  `energy-end`, `energy-intersection` "1+1=3", `energy-wash`).
+- R-05 Compute once per cover and store alongside the cache / DB.
+- R-06 Apply full M3 token set within 120 ms of track change with a smooth
+  non-blocking cross-fade; no flash or stale palette.
+- R-07 Contrast guard enforces `>= 4.5:1` for text pairs and `>= 3:1` for large
+  text/icons, including text over blurred or dissolved art.
+- R-08 Greyscale or missing covers fall back to the App seed colour via the same
+  M3 scheme generator.
+- R-09 Whole-UI cover palette is **on by default**, with a Settings toggle to
+  lock to the user's chosen App seed colour.
+- R-10 Theme switches (Light/Dark/AMOLED) re-apply the active seed immediately;
+  semantic error/warning and fixed window-control hover hues never tint.
+- R-11 Artist tiles tint from their most common cover's M3 container role
+  (fallback `surface-container`).
 
 ## Acceptance criteria
 
-- AC-01 Play an album with embedded art. The panel shows the art and the accent
-  colour changes.
-- AC-02 Delete the embedded art, keep `folder.jpg`. The same art shows.
-- AC-03 Play a black-and-white cover. The UI stays readable and no colour is
-  forced.
-- AC-04 Change tracks 10 times quickly. No stale palette appears, and no frame
-  drops below 60 fps.
-- AC-05 Turn the tint off. Colours return to the theme at once.
+- AC-01 Play an album with art; the whole UI's M3 tokens and Energy aura shift.
+- AC-02 Delete embedded art, keep `folder.jpg`; the same art and palette show.
+- AC-03 Play a black-and-white cover; UI stays readable via App seed fallback.
+- AC-04 Switch tracks 10 times quickly; no stale palette or drop below 60 fps.
+- AC-05 Lock to App colour in Settings; UI returns to App seed M3 tokens at once.
 
 ## Technical notes
 
-- Extraction runs in Rust, not on the UI thread, and returns the palette as
-  JSON. Cache it in the DB so a repeat play is instant.
-- Quantise to a small bucket grid (for example 5-bit per channel) before picking
-  the dominant colour, so one bright pixel cannot win.
-- Convert to OKLCH for the tint, then map back to our tokens.
-
-## Tasks
-
-- T-323 cover resolution order — open
-- T-324 palette extraction — open
-- T-325 shell tint and contrast guard — open
-- T-326 fallback palette — open
-
-## Open questions
-
-- Should the whole window tint, or only the now-playing panel? Default: panel
-  first, whole window as an option.
+- Rust quantizes covers (e.g. 5-bit grid) and computes HCT / M3 Expressive
+  tonal palettes plus hue-shifted Energy stops off the UI thread, returning
+  typed JSON cached in SQLite and mapped directly onto `--md-sys-color-*`.
+- Tasks: `T-323`, `T-324`, `T-325`, `T-326` in `../TASKLIST.md`.

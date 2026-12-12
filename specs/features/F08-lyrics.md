@@ -30,7 +30,9 @@ Out: karaoke mode, translation, generating lyrics with a model, sharing.
 - R-07 An empty result shows "No lyrics found" and a search button, not a blank
   panel.
 - R-08 Lyrics survive a rescan and a restart.
-- R-09 The lyrics pane works in both the now-playing panel and a full view.
+- R-09 The lyrics view supports the full Lyrics pane, the **2-3 line live peek**
+  under the dissolved cover in the right panel's `Info` tab, and an optional
+  compact floating whisper above or inside the playing dock.
 - R-10 Long lyrics scroll at 60 fps without re-rendering the whole list.
 
 ## Acceptance criteria

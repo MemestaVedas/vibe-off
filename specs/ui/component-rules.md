@@ -15,40 +15,34 @@ A primitive that knows what a track is does not belong in `elements`.
 ## Anatomy of a component
 
 1. Props type named `Props`, exported only when a parent needs it.
-2. Styles in a `styles` object at the top of the file. No style object inside
-   JSX.
-3. One default export. Named exports for helpers and types.
-4. Text through `t` from Lingui.
-5. No `invoke`. Use a `src/lib/bridge-*.ts` helper.
-6. No `useEffect` to derive state that props already hold.
+2. Styles in a `styles` object at the top of the file; no style objects in JSX.
+3. One default export; named exports for helpers and types.
+4. Text through `t` from Lingui. Never call `invoke` directly (`bridge-*.ts`).
+5. No `useEffect` to derive state that props already hold.
 
-## Required states
+## Required states & M3E craft
 
-Every interactive element handles: default, hover, active, focus-visible,
-selected, disabled. A list row also handles playing.
+Every interactive element handles default, hover, active, focus-visible,
+selected, and disabled. A list row also handles playing.
 
 - Focus ring: 2 px, offset 2 px, `primary` colour, never removed.
 - Disabled: 38 % opacity, cursor default, no hover change.
 - Selected: `primary-container` background, `on-primary-container` text.
-- Playing: title in `primary`, plus a small animated level mark.
+- Playing: title in `primary`, `GRAD` optical lift, plus animated level mark.
+- M3E states: interactive toggles and Play/Pause use shape morphing
+  (`full <-> md`) with Spatial springs; text rows and nav items apply a subtle
+  Google Sans Flex `GRAD` boost on hover/active/playing (zero reflow).
 
 ## List rows
 
-- Height 40 px normal, 32 px compact.
-- Columns: index or art, title plus artist, album, format badge, duration.
-- Double-click plays. Single click selects. Right-click opens the menu.
-- The whole row is one tab stop group; arrow keys move, Enter plays.
-- Virtualised. Any new row feature must keep the row cheap to render.
+- Height 40 px normal, 32 px compact; virtualised (60 fps budget).
+- `backdrop-filter` blur and micro-noise are forbidden inside list rows.
+- Double-click plays; single click selects; right-click opens context menu.
+- Whole row is one tab stop group; arrow keys move, Enter plays.
 
-## Empty and error states
+## Empty, error & accessibility
 
-- Empty: one icon, one sentence, one action button.
-- Error: what failed, one sentence, a retry button, and a link to the log.
-- Never show a raw error string or a stack trace.
-
-## Accessibility
-
-- Every icon-only button has an `aria-label`.
-- Headings follow order. No skipped level.
-- Colour is never the only signal; add an icon or text.
-- Contrast at least 4.5:1 for text, 3:1 for large text and icons.
+- Empty: one icon, one sentence, one action. Error: summary, retry, log link.
+- Never show raw error strings or stack traces. Every icon button needs
+  `aria-label`. Headings stay ordered; colour is never the only signal.
+- Contrast >= 4.5:1 for text, >= 3:1 for large text and icons.

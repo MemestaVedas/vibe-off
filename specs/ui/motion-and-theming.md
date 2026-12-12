@@ -1,53 +1,47 @@
 # Motion and Theming
 
-Status: `partial` · Related: F05 covers and palette.
+Status: `active` · Related: F05 covers and palette, ADR-0006.
 
-## Tokens
+## Tokens (`src/m3-tokens.css` — single source)
 
-`src/m3-tokens.css` is the only source. Groups:
+- **M3 Color Roles**: `--md-sys-color-primary*`, `secondary*`, `tertiary*`,
+  `surface`, `surface-container-{lowest,low,default,high,highest}`,
+  `on-surface*`, `outline*`, `error`, plus `--canvas`.
+- **Energy & Materials**: `--md-sys-color-energy-start`,
+  `--md-sys-color-energy-end`, `--md-sys-color-energy-intersection`,
+  `--md-sys-color-energy-wash`, `--surface-blur`, `--noise-opacity`.
+- **Shape & Shell**: `--radius-{sm,md,lg,xl,pill}` (8, 12, 20, 28, 9999 px),
+  `--shell-{titlebar-height,sidebar-width,panel-width,playingbar-height,gap}`.
+- **M3E Motion**: `--motion-spring-spatial-{fast,default}`,
+  `--motion-spring-effects-{fast,default}`, `--motion-duration-ambient`.
 
-- `--surface`, `--surface-container`, `--surface-container-high`, `--canvas`
-- `--on-surface`, `--on-surface-variant`
-- `--primary`, `--primary-container`, `--on-primary-container`
-- `--outline`, `--error`, `--warning`
-- `--radius-sm|md|lg|xl` = 8, 12, 20, 28 px
-- `--elevation-1|2`
-- `--shell-titlebar-height`, `--shell-sidebar-width`, `--shell-panel-width`,
-  `--shell-playingbar-height`
+A component never hard-codes a colour, radius, blur, or duration; add missing
+tokens in the same change.
 
-A component may not hard-code a colour, radius or duration. If a value is
-missing, add a token in the same change.
+## Themes & Whole-UI Dynamic Colour
 
-## Themes
+- Light, Dark, Dark Pure Black (AMOLED), and System (default). Changing theme
+  never reloads the window. Zoom scales 50-200 % (`Ctrl +`, `Ctrl -`, `Ctrl 0`).
+- **Whole-UI Cover Palette**: the playing cover drives **all** `--md-sys-color-*`
+  and `--md-sys-color-energy-*` tokens across the whole window (F05) by default.
+  Settings lets the user lock to one of 8 App seed colours instead. Nothing
+  playing or greyscale covers route through the App seed via the same generator.
+- **Hue-shifting & Guard**: high-luminance stops rotate into neighboring hues to
+  prevent chalky tints; text/surface pairs enforce `>= 4.5:1` (`>= 3:1` large
+  text/icons), including text over dissolved cover melts. Semantic colours and
+  fixed window-control hover hues never take the album palette.
 
-- Light, dark and system. System is the default. Dark has a pure-black option.
-- Changing a theme does not reload the window.
-- App colour: a choice of 8 seed colours that sets the base scheme when no cover
-  plays. A zoom setting scales the whole UI (50-200 %, Ctrl +, Ctrl -, Ctrl 0).
+## M3E Motion Physics
 
-## Cover tint
+| Action                          | Token / Curve             | Duration |
+| ------------------------------- | ------------------------- | -------- |
+| Hover, `GRAD` optical lift      | Effects fast (no bounce)  | 100 ms   |
+| Shape morph, Play/Pause toggle  | Spatial fast (overshoot)  | ~220 ms  |
+| Window-pill hover energy ripple | Effects default (radial)  | ~240 ms  |
+| Panel / dialog open-close       | Spatial default           | ~300 ms  |
+| Route change                    | Ease-out opacity fade     | 160 ms   |
+| Whole-UI M3 & aura cross-fade   | Non-blocking ambient fade | 450 ms   |
 
-- Source: the palette of the playing cover (F05). Fallback: the app colour.
-- It tints the accent, the playing bar, the playing row, and the hero of the
-  open album or artist. It works on top of every theme.
-- It never sets text or semantic colours.
-- Contrast guard: if a text pair is under 4.5:1, step the surface until it
-  passes. Hero titles and the playing bar are checked the same way.
-- Transition: 200 ms cross-fade on colour only. No flash, no stale palette.
-
-## Motion
-
-| Action           | Duration | Curve               |
-| ---------------- | -------- | ------------------- |
-| Hover, focus     | 90 ms    | ease-out            |
-| Panel open/close | 180 ms   | ease-in-out         |
-| Route change     | 160 ms   | ease-out, fade only |
-| Tint change      | 200 ms   | linear              |
-| Toast in/out     | 150 ms   | ease-out            |
-
-Rules:
-
-- Nothing moves for longer than 400 ms.
-- `prefers-reduced-motion` removes all transforms and keeps only a 60 ms fade.
-- Animation never blocks input, and the result of an action shows at once.
-- No parallax, no spring bounce on layout, no auto-playing video.
+Rules: interactive transitions <= 400 ms, ambient fades <= 600 ms.
+`prefers-reduced-motion` disables transforms, spring overshoot, wave motion, and
+ripples, keeping only a 60 ms opacity fade. Animation never blocks input.

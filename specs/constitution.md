@@ -3,14 +3,12 @@
 Rules that no feature, task or pull request may break. A feature that needs an
 exception writes an ADR first.
 
-Last review: 2026-12-11.
+Last review: 2026-12-12.
 
 ## 1. Platform
 
-1. Windows only. We do not test, build or ship for macOS or Linux.
-2. The smallest Windows version we support is Windows 10 1809 (build 17763).
-3. Windows-only code paths must not break the web dev server. Keep them behind
-   the Tauri bridge.
+1. Windows only (min Windows 10 1809, build 17763). No macOS/Linux build.
+2. Windows-only paths must not break the web dev server; keep behind bridge.
 
 ## 2. Stack (do not replace)
 
@@ -44,14 +42,15 @@ New libraries need an ADR. A library that only saves a few lines is refused.
 
 ## 5. UI
 
-1. Material 3 Expressive. Tokens in `src/m3-tokens.css` are the only colour,
-   radius, elevation and type source.
-2. The window is frameless with our own title bar. It must stay draggable, and
-   its buttons must stay reachable by keyboard.
+1. Material 3 Expressive + Google Energy. `--md-sys-color-*` and shape,
+   motion, and material tokens in `src/m3-tokens.css` are the only source
+   (dynamically driven by the playing cover's M3 scheme).
+2. Frameless window with our own draggable title bar; keyboard-reachable controls.
 3. Every interactive element has hover, focus-visible, active, selected and
    disabled states.
 4. Minimum target size is 28x28 px for dense rows, 32x32 px elsewhere.
-5. Respect `prefers-reduced-motion`. No transition longer than 400 ms.
+5. Respect `prefers-reduced-motion`. Interactive transitions <= 400 ms;
+   non-blocking ambient palette/aura fades <= 600 ms.
 6. Text comes from Lingui. No hard-coded user-visible string in a component.
 
 ## 6. Data

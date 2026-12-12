@@ -17,8 +17,8 @@ subscription.
 2. **Correct sound.** Bit-perfect output where the device allows it. Gapless
    albums. No hidden resampling.
 3. **Fast.** The app opens in under 2 s and never blocks on a scan.
-4. **Quiet UI.** Material 3 Expressive, tinted by the current cover. One clear
-   action per screen. No badge, no upsell, no feed.
+4. **Expressive UI.** Material 3 Expressive + Google Energy, tinted across the
+   whole UI by the playing cover. One clear action per screen; no upsell or feed.
 5. **Honest data.** Play counts, ratings and history belong to the user and
    survive a rescan and a restore.
 
@@ -40,5 +40,5 @@ subscription.
 
 ## Reference app
 
-Sosu Music 0.5.1 (Flutter + Rust + mpv). We copy behaviour and feature set, not
-code. The look follows ADR-0005.
+Sosu Music 0.5.1 (Flutter + Rust + mpv). We match its audio feature set, not
+code. The visual language follows ADR-0006 (evolving ADR-0005).
