@@ -52,4 +52,4 @@ Out: cover download from internet, user cover upload, animated art.
 - Rust quantizes covers (e.g. 5-bit grid) and computes HCT / M3 Expressive
   tonal palettes plus hue-shifted Energy stops off the UI thread, returning
   typed JSON cached in SQLite and mapped directly onto `--md-sys-color-*`.
-- Tasks: `T-323`, `T-324`, `T-325`, `T-326` in `../TASKLIST.md`.
+- Tasks: `T-323`, `T-324`, `T-325` (done), `T-326` (done) in `../TASKLIST.md`.

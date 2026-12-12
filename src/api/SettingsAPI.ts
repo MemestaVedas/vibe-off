@@ -11,6 +11,7 @@ import { loadTranslation } from '../lib/i18n';
 import player from '../lib/player';
 import { getTheme } from '../lib/themes';
 import toastManager from '../lib/toast-manager';
+import useUIStore from '../lib/ui-store';
 import { logAndNotifyError } from '../lib/utils';
 import LibraryAPI from './LibraryAPI';
 
@@ -121,6 +122,8 @@ function applyThemeToUI(themeID: string): void {
   Object.entries(theme.variables).forEach(([property, value]) => {
     root.style.setProperty(property, value);
   });
+
+  useUIStore.getState().setThemeMode(theme.themeSource);
 }
 
 async function setTracksDensity(
@@ -137,6 +140,8 @@ const setUIMainColor = async (
 
 const applyUIMainColorToUI = (mainColor: Config['ui_accent_color']) => {
   document.documentElement.style.setProperty('--main-color', mainColor);
+  useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
+  useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
 };
 
 /**
@@ -155,7 +160,7 @@ async function checkForUpdate(
 
   try {
     const response = await fetch(
-      'https://api.github.com/repos/martpie/museeks/releases',
+      'https://api.github.com/repos/MemestaVedas/vibe-off/releases',
     );
 
     if (!response.ok) {
@@ -177,9 +182,9 @@ async function checkForUpdate(
 
     let message: string | undefined;
     if (newRelease) {
-      message = t`Museeks ${newRelease.tag_name} is available, check https://museeks.io!`;
+      message = t`vibe-off ${newRelease.tag_name} is available, check https://github.com/MemestaVedas/vibe-off/releases!`;
     } else if (!options.silentFail) {
-      message = t`Museeks ${currentVersion} is the latest version available.`;
+      message = t`vibe-off ${currentVersion} is the latest version available.`;
     }
 
     if (message) {

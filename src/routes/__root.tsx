@@ -18,6 +18,7 @@ import PlayingBar from '../components/PlayingBar';
 import Sidebar from '../components/Sidebar';
 import TitleBar from '../components/TitleBar';
 import Toasts from '../components/Toasts';
+import useDynamicTheme from '../hooks/useDynamicTheme';
 import useInvalidate from '../hooks/useInvalidate';
 import { configQuery } from '../lib/queries';
 import queryClient from '../lib/query-client';
@@ -51,6 +52,7 @@ export const Route = createRootRoute({
 function ViewRoot() {
   const invalidate = useInvalidate();
   const { t } = useLingui();
+  useDynamicTheme();
 
   useEffect(() => {
     // If the app imported tracks, we need to refresh route data, but it seems invalidate is not super stable

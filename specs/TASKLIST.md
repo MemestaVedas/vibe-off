@@ -77,8 +77,8 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-322 Cover thumbnails and placeholder
 - [ ] T-323 Album cover resolution order: embedded, folder image, cache
 - [ ] T-324 Extract M3 Expressive scheme + hue-shifted Energy palette per cover
-- [ ] T-325 Apply whole-UI M3 cover tokens & aura, with contrast guard
-- [ ] T-326 Fallback palette when extraction fails
+- [x] T-325 Apply whole-UI M3 cover tokens & aura, with contrast guard
+- [x] T-326 Fallback palette when extraction fails
 
 ## M4 — Collections (F06)
 
