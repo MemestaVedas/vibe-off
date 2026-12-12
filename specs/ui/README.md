@@ -35,8 +35,5 @@ tasklist under the feature it belongs to.
 
 ## Hard rules
 
-- StyleX only. `rowGap` and `columnGap`, never `gap`.
-- `@media` goes inside the property it changes.
-- No hex colour in a component. Tokens only.
-- Every string goes through Lingui.
-- No emoji in the interface.
+StyleX, token and Lingui rules are in `../constitution.md` sections 4 and 5. Also:
+no emoji in the interface.

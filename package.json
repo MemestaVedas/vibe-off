@@ -22,6 +22,7 @@
     "test:typings": "tsc --noEmit --project ./tsconfig.json",
     "package:checksums": "bash scripts/checksum.sh",
     "clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml",
+    "check:specs": "node scripts/check-spec-links.mjs specs",
     "postinstall": "simple-git-hooks",
     "knip": "knip"
   },

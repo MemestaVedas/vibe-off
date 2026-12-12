@@ -6,11 +6,11 @@ Status: `partial` · Related: F05 covers and palette.
 
 `src/m3-tokens.css` is the only source. Groups:
 
-- `--surface`, `--surface-container`, `--surface-container-high`
+- `--surface`, `--surface-container`, `--surface-container-high`, `--canvas`
 - `--on-surface`, `--on-surface-variant`
 - `--primary`, `--primary-container`, `--on-primary-container`
 - `--outline`, `--error`, `--warning`
-- `--radius-sm|md|lg|xl` = 8, 12, 16, 20 px
+- `--radius-sm|md|lg|xl` = 8, 12, 20, 28 px
 - `--elevation-1|2`
 - `--shell-titlebar-height`, `--shell-sidebar-width`, `--shell-panel-width`,
   `--shell-playingbar-height`
@@ -20,18 +20,19 @@ missing, add a token in the same change.
 
 ## Themes
 
-- Light, dark and system. System is the default.
+- Light, dark and system. System is the default. Dark has a pure-black option.
 - Changing a theme does not reload the window.
-- The album tint sits on top of a theme and must work in both.
+- App colour: a choice of 8 seed colours that sets the base scheme when no cover
+  plays. A zoom setting scales the whole UI (50-200 %, Ctrl +, Ctrl -, Ctrl 0).
 
-## Album tint
+## Cover tint
 
-- Source: the palette of the playing cover (F05).
-- Only the now-playing panel by default; the whole window is a setting.
-- The tint sets `--surface-container` and the accent. It never sets text or
-  semantic colours.
-- Contrast guard: if the resulting pair is under 4.5:1, step the surface until
-  it passes.
+- Source: the palette of the playing cover (F05). Fallback: the app colour.
+- It tints the accent, the playing bar, the playing row, and the hero of the
+  open album or artist. It works on top of every theme.
+- It never sets text or semantic colours.
+- Contrast guard: if a text pair is under 4.5:1, step the surface until it
+  passes. Hero titles and the playing bar are checked the same way.
 - Transition: 200 ms cross-fade on colour only. No flash, no stale palette.
 
 ## Motion

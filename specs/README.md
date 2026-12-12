@@ -13,22 +13,13 @@ Code follows the spec. The spec does not follow the code.
 
 ## Folder map
 
-```
-specs/
-├── README.md              This file. The process.
-├── constitution.md        Rules that no feature may break.
-├── roadmap.md             Milestones M0-M6 and their exit criteria.
-├── TASKLIST.md            The master tasklist. The single source of progress.
-├── product/
-│   ├── vision.md          Who the app is for and what it must feel like.
-│   └── parity-matrix.md   Sosu capability -> our status -> our spec.
-├── features/              One file per feature (F01-F10).
-├── ui/                    Look, layout, components, motion, theming.
-├── references/            Captures of the reference app. Facts, not designs.
-├── technical/             Architecture, data model, audio, IPC, toolchain gotchas.
-├── decisions/             ADRs. One decision per file, never edited after accept.
-└── templates/             Copy these when you add a spec.
-```
+- `constitution.md` rules no feature may break. `roadmap.md` milestones.
+  `TASKLIST.md` the single source of progress.
+- `product/` vision and parity matrix. `features/` one file per feature.
+- `ui/` look, layout, components, theming. `technical/` architecture, data,
+  audio, IPC, toolchain.
+- `decisions/` ADRs. `references/` captures of the reference apps.
+  `templates/` copy these when you add a spec.
 
 ## The loop
 
@@ -54,7 +45,7 @@ specs/
 | T-nn   | Task (one commit)           | T-03                        |
 | ADR-nn | Decision record             | decisions/0004-eq-engine.md |
 
-Never renumber. Remove nothing. Append only.
+IDs are never reused or renumbered. ADRs are append-only. Every other file is\nedited in place; history lives in git.
 
 ## Status values
 
@@ -71,10 +62,30 @@ A blocked item says why, in one line, under `## Blockers`.
 ## How to change a plan
 
 - Small change: edit the requirement, note the date.
-- Behaviour change: add a new requirement `R-nn` and deprecate the old one in
-  place with `(deprecated 2026-12-11)`. Keep history.
+- Behaviour change: replace the requirement text. Add a new `R-nn` only for a
+  new rule. Delete dead rules; do not mark them deprecated.
 - Reversal of a decision: write a new ADR that supersedes the old one.
 
-## Current state
+## Keep it small (budget)
 
-Milestone M1 is in progress. See `roadmap.md` and `TASKLIST.md`.
+Enforced by `vp run check:specs` (links plus these caps). It fails when a cap is
+passed. Fix by cutting, not by raising the cap.
+
+| Thing              | Cap         |
+| ------------------ | ----------- |
+| Any spec file      | 100 lines   |
+| ADR                | 30 lines    |
+| `TASKLIST.md`      | 220 lines   |
+| All specs together | 2 250 lines |
+
+Rules:
+
+- One fact lives in one file. Link to it, never restate it.
+- A rule must be checkable. If no test or review can fail it, delete it.
+- A feature file holds requirements and acceptance criteria only. No history,
+  no alternatives, no "why not". That goes in an ADR.
+- Shipped features keep their ACs and drop their prose.
+- A new spec file needs a reason a section in an existing file cannot serve.
+- ASCII sketches only for layout. Captures are links, not copies of their text.
+- A task is one commit. No task list inside a feature file that repeats
+  `TASKLIST.md`; point to the task IDs.

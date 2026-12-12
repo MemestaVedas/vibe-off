@@ -6,38 +6,37 @@ Related: F10 windows shell, ADR-0002.
 ## The window
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ TitleBar 40px: menu · app name · (drag) · min max close      │
-├───────────┬──────────────────────────────────┬───────────────┤
-│ Sidebar   │ Header 48px: title · actions     │ Now Playing   │
-│ 220px     ├──────────────────────────────────┤ 320px         │
-│           │                                  │ ┌───────────┐ │
-│ Library   │ Content (virtualised list)       │ │  Cover    │ │
-│ Artists   │                                  │ └───────────┘ │
-│ Playlists │                                  │ Title         │
-│ Search    │                                  │ Artist        │
-│ Stats     │                                  │ Format badge  │
-│ Settings  │                                  │ Lyrics / Queue│
-├───────────┴──────────────────────────────────┴───────────────┤
-│ PlayingBar 72px: prev play next · progress · time · volume   │
-└──────────────────────────────────────────────────────────────┘
++--------------------------------------------------------------------+
+| TitleBar 40: back fwd  (search pill)  panel-toggle   min max close |
++-----------+----------------------------------+---------------------+
+| Sidebar   | Content card (radius 28)         | Panel card (28)     |
+| 220, flat | hero or page header              | tabs: Info Lyrics   |
+| on canvas | row cards or grid, scrolls       |       Queue         |
+|           |                                  | art, About list     |
++-----------+----------------------------------+---------------------+
+|   PlayingBar card 72 (20): track | transport + wavy progress | vol |
++--------------------------------------------------------------------+
 ```
 
 ## Rules
 
-- The title bar spans the full width and sits above all columns. It is the only
-  drag region together with the empty space around the window title.
-- Sidebar is fixed 220 px. It can collapse to 64 px (icons only) below 1100 px
-  of width.
-- Now-playing panel is 320 px, and can be closed. Below 900 px it becomes an
-  overlay opened from the playing bar.
-- Playing bar is always visible. It never scrolls away.
-- The content column is the only scrolling region. Sidebar and panel scroll
+- The title bar spans the full width, is the drag region, and holds back,
+  forward, the search pill and the panel toggle (ADR-0002 still holds).
+  Search results open the `/search` route; the pill does not drop a menu.
+- Sidebar is 220 px, flat on the canvas. It collapses to 64 px (icons only)
+  below 1100 px. Order: Home, Statistics, then a Library group with counts
+  (Songs, Albums, Artists, Folders, Playlists, Liked), then user playlists.
+  Settings opens the dialog from the bottom of the sidebar.
+- The panel card is 320 px, closed by default, opened from the title bar. Tabs:
+  Info, Lyrics, Queue. Below 900 px it is an overlay.
+- The playing bar is always visible, tinted by the cover, never scrolls away.
+- The content card is the only scrolling region. Sidebar and panel scroll
   inside themselves.
 - Minimum window size: 780 x 520. Below that, the panel closes first, then the
   sidebar collapses.
-- All sizes are tokens in `src/m3-tokens.css`: `--shell-titlebar-height: 40px`,
-  `--shell-sidebar-width`, `--shell-panel-width`, `--shell-playingbar-height`.
+- All sizes are tokens in `src/m3-tokens.css`: `--shell-titlebar-height`,
+  `--shell-sidebar-width`, `--shell-panel-width`, `--shell-playingbar-height`,
+  `--shell-gap`.
 
 ## States
 

@@ -18,6 +18,13 @@ Exit: a 5 000-file folder scans in under 30 s, a rescan touches only changed
 files, search returns in under 100 ms, and the track list shows format, bit
 depth, sample rate and lossless flags.
 
+## M1b — UI restyle `planned`
+
+ADR-0005 look. Pulls T-324 and T-325 (palette and tint) forward from M3.
+
+Exit: the shell, Songs, album and artist pages and Settings match the captures
+in `ui/design-direction.md` at three window sizes, and `vp check` passes.
+
 ## M2 — Playback core `planned`
 
 F03 playback engine.

@@ -1,62 +1,75 @@
 # Design Direction
 
-Status: `active` · Applies to every screen.
+Status: `active` · Applies to every screen · Decision: ADR-0005.
 
 ## Intent
 
-Material 3 Expressive, made quiet. The cover art is the only loud element. The
-rest is a calm surface with clear type and generous spacing.
+Material 3 Expressive on a dark canvas. The cover colours the whole window.
+Panels float as rounded cards. Hero headers are big and loud, lists are calm.
 
-We borrow Sosu's capability, not Sosu's look.
+## References
 
-## Shape and depth
+| Capture                                                   | Take from it                             |
+| --------------------------------------------------------- | ---------------------------------------- |
+| [songs](../references/sosu/shell-songs.jpg)               | Shell, tinted playing row, tinted bar    |
+| [album + panel](../references/sosu/shell-album-panel.jpg) | Album hero, row cards, info panel        |
+| [artist](../references/sosu/shell-artist.jpg)             | Artist hero with the wide display title  |
+| [settings](../references/sosu/shell-settings.jpg)         | Settings dialog, theme, app colour, zoom |
+| [YT Music home](../references/ytmusic/home.jpg)           | Home shelves and mood chips only         |
 
-- Corner radius: 8 px for rows and inputs, 12 px for cards, 16 px for panels,
-  20 px for dialogs. Never mix two radii in one group.
-- Depth comes from one soft shadow level plus a surface tint, not from borders.
-- No 1 px outlines on cards. Use a surface colour step.
+Library grids keep `library-views.md`. YT Music gives structure, not colour.
+
+## Surfaces
+
+- Canvas: the darkest layer. The sidebar sits flat on it, with no card.
+- Floating cards on the canvas: content (radius 28), now-playing panel (28),
+  playing bar (20). 8 px between cards.
+- One nesting level only: a card may hold row cards (radius 12). Nothing deeper.
+- Depth is a colour step, not a border. No 1 px outlines. One soft shadow.
+- Dialogs: radius 28, scrim on the canvas, left nav plus grouped rows.
+
+## Tint
+
+- The playing cover sets the accent, the playing bar and the hero of the open
+  album or artist. Rules and contrast guard: `motion-and-theming.md`.
+- Hero: a fade from tint to the content surface over about 280 px. It is the
+  only gradient allowed. Row cards below it use a tint step.
+- Text over art is allowed in a hero only. The art fades to the tint before
+  the text, and the contrast guard applies to the title.
 
 ## Type
 
-| Role                        | Size / line | Weight                    |
-| --------------------------- | ----------- | ------------------------- |
-| Display (now playing title) | 22 / 28     | 600                       |
-| Title (screen heading)      | 18 / 24     | 600                       |
-| Body                        | 13 / 20     | 400                       |
-| Label (buttons, tabs)       | 12 / 16     | 500                       |
-| Meta (format badge, counts) | 11 / 14     | 500, letter-spaced 0.02em |
+| Role                | Size / line | Weight | Face    |
+| ------------------- | ----------- | ------ | ------- |
+| Hero (artist/album) | 56 / 56     | 800    | display |
+| Title (screen)      | 28 / 36     | 700    | system  |
+| Display (panel)     | 22 / 28     | 600    | system  |
+| Body                | 13 / 20     | 400    | system  |
+| Label               | 12 / 16     | 500    | system  |
+| Meta (badge)        | 11 / 14     | 500    | system  |
 
-Numbers use tabular figures so durations do not shift while playing.
+Display face: wide, heavy, italic, uppercase, one or two lines. Numbers use
+tabular figures. A count sits beside the title in a lighter weight.
 
-## Space
+## Shape and controls
 
-4 px base. Steps: 4, 8, 12, 16, 24, 32, 48.
+- Radii: pill 999, card 28 or 20, row card 12, input 8, art 12.
+- Search is a pill field. Back and forward are round buttons.
+- The primary action is a tinted pill with a dark label. Secondary actions are
+  round icon buttons. Play-pause is a filled circle in the accent.
+- Progress is a thin track with a wavy played part while playing.
+- Rating is five outlined circles. Quality is one small badge (Hi-Res).
+- Space: 4 px base; steps 4, 8, 12, 16, 24, 32, 48. Rows: 40 normal, 32 compact.
 
-Row height: 40 px normal, 32 px compact. Header: 48 px. Title bar: 40 px.
+## Colour and icons
 
-## Colour
+- Roles, not values (`m3-tokens.css`). One accent. Nothing else is coloured.
+- Error and warning never take the tint.
+- Themes: light, dark, dark with pure black (AMOLED).
+- One icon family, 20 px, filled when active. 28 px minimum hit area. A tooltip
+  on every icon except play and close.
 
-- Roles, not values: `surface`, `surface-container`, `on-surface`,
-  `on-surface-variant`, `primary`, `primary-container`, `outline`,
-  `error`.
-- One accent for selection and for the play action. Nothing else is coloured.
-- Semantic colour beats album tint. Error and warning never take the tint.
+## Avoid
 
-## Density
-
-- Density is a setting: normal or compact. It changes row height and padding
-  only, never type size.
-- Lists are virtualised. A change that breaks virtualisation is refused.
-
-## Iconography
-
-- One family, 20 px, 1.5 px stroke. Filled when active, outlined when not.
-- Icons do not sit alone in a clickable area smaller than 28 px.
-- No icon without a tooltip unless the meaning is universal (play, close).
-
-## What to avoid
-
-- Gradients as backgrounds. Glass blur. Neon glow.
-- Cards inside cards.
-- More than two accent colours on one screen.
-- Animation that delays an action.
+Glass blur, neon glow, more than two accents on a screen, motion that delays an
+action, Sosu's name, logo, Spots and Premium entries.

@@ -87,10 +87,10 @@ rect and bring the window to the top with `SetWindowPos(HWND_TOPMOST)` first.
 
 ## Checks this machine can run
 
-| Check | Command | Works |
-| ----- | ------- | ----- |
-| Format | `vp check --no-lint` with the Node flag | yes |
-| Types | `vp check --no-fmt` with the Node flag | no (lint OOM) |
-| Types, stand-in | `./node_modules/.bin/tsc --noEmit` | yes |
-| Rust tests | `cargo test` in `src-tauri` | yes |
-| Route tree | `vp build` with the Node flag | yes |
+| Check           | Command                                 | Works         |
+| --------------- | --------------------------------------- | ------------- |
+| Format          | `vp check --no-lint` with the Node flag | yes           |
+| Types           | `vp check --no-fmt` with the Node flag  | no (lint OOM) |
+| Types, stand-in | `./node_modules/.bin/tsc --noEmit`      | yes           |
+| Rust tests      | `cargo test` in `src-tauri`             | yes           |
+| Route tree      | `vp build` with the Node flag           | yes           |

@@ -134,6 +134,22 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-626 Global hotkeys, user editable
 - [ ] T-627 Taskbar thumbnail buttons (play, next)
 
+## UI restyle (ADR-0005, `ui/design-direction.md`)
+
+Order matters. T-325 (cover tint, F05) feeds T-803, T-806 and T-810.
+
+- [ ] T-801 Tokens: `--canvas`, radii 20 and 28, `--shell-gap`, display face
+- [ ] T-802 Floating shell: canvas, content card, title bar with search pill
+- [ ] T-803 Playing bar card: cover tint, round play button, wavy progress
+- [ ] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
+- [ ] T-805 Songs table restyle: tinted playing row, quality badge
+- [ ] T-806 Album and artist pages: hero, row cards, in-page search
+- [ ] T-807 Settings dialog: left nav, settings search, grouped rows
+- [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember
+      position
+- [ ] T-809 Home: mood chips and shelves
+- [ ] T-810 Visual pass against the captures at 780x520, 1280x800, 1920x1080
+
 ## Cross-cutting
 
 - [ ] T-901 Theme: light, dark, system

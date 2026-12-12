@@ -41,4 +41,4 @@ subscription.
 ## Reference app
 
 Sosu Music 0.5.1 (Flutter + Rust + mpv). We copy behaviour and feature set, not
-code and not the visual style.
+code. The look follows ADR-0005.
