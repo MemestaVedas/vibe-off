@@ -1,14 +1,13 @@
-import { Popover } from '@base-ui/react/popover';
 import { Slider } from '@base-ui/react/slider';
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback } from 'react';
 
-import ButtonIcon from '../elements/ButtonIcon';
 import { usePlayerState } from '../hooks/usePlayer';
 import player from '../lib/player';
+import { logAndNotifyError } from '../lib/utils';
 import { stopPropagation } from '../lib/utils-events';
-import type { IconName } from './Icon';
+import Icon, { type IconName } from './Icon';
 
 // Volume easing - http://www.dr-lex.be/info-stuff/volumecontrols.html#about
 const SMOOTHING_FACTOR = 2.5;
@@ -36,87 +35,75 @@ export default function VolumeControl() {
     player.setVolume(smoothVolume); // Debounced save happens in player
   }, []);
 
+  const muteLabel = muted ? t`Unmute` : t`Mute`;
+
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        openOnHover
-        delay={0}
-        closeDelay={150}
-        render={(triggerProps) => (
-          <ButtonIcon
-            label={t`Volume`}
-            icon={getVolumeIcon(unsmoothifyVolume(volume), muted)}
-            iconSize={16}
-            xstyle={styles.volumeControlContainer}
-            {...triggerProps}
+    <div {...stylex.props(styles.container)}>
+      <button
+        type="button"
+        onClick={() => {
+          player.toggleMute().catch(logAndNotifyError);
+        }}
+        title={muteLabel}
+        aria-label={muteLabel}
+        aria-pressed={muted}
+        {...stylex.props(styles.muteButton)}
+      >
+        <Icon
+          name={getVolumeIcon(unsmoothifyVolume(volume), muted)}
+          size={20}
+        />
+      </button>
+
+      <Slider.Root
+        value={unsmoothifyVolume(volume)}
+        // prevent <- / -> keybinding conflicts with player seekbar when volume slider is focused
+        onKeyDown={stopPropagation}
+        onValueChange={setPlayerVolume}
+        min={0}
+        max={1}
+        step={0.01}
+        aria-label={t`Volume`}
+      >
+        <Slider.Control
+          {...stylex.props(styles.sliderRoot, muted && styles.faded)}
+        >
+          <Slider.Track {...stylex.props(styles.sliderTrack)}>
+            <Slider.Indicator {...stylex.props(styles.sliderRange)} />
+          </Slider.Track>
+          <Slider.Thumb
+            aria-label={t`Volume`}
+            {...stylex.props(styles.sliderThumb)}
           />
-        )}
-      />
-      <Popover.Portal>
-        <Popover.Positioner side="right" sideOffset={8}>
-          <Popover.Popup {...stylex.props(styles.volumeHoverCard)}>
-            <Slider.Root
-              value={unsmoothifyVolume(volume)}
-              // prevent <- / -> keybinding conflicts with player seekbar when volume slider is focused
-              onKeyDown={stopPropagation}
-              onValueChange={setPlayerVolume}
-              min={0}
-              max={1}
-              step={0.01}
-            >
-              <Slider.Control
-                {...stylex.props(styles.sliderRoot, muted && styles.faded)}
-              >
-                <Slider.Track {...stylex.props(styles.sliderTrack)}>
-                  <Slider.Indicator {...stylex.props(styles.sliderRange)} />
-                </Slider.Track>
-                <Slider.Thumb
-                  aria-label={t`Volume`}
-                  data-museeks-action
-                  {...stylex.props(styles.sliderThumb)}
-                />
-              </Slider.Control>
-            </Slider.Root>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+        </Slider.Control>
+      </Slider.Root>
+    </div>
   );
 }
 
-const fadeIn = stylex.keyframes({
-  from: { opacity: 0 },
-  to: { opacity: 1 },
-});
-
-const fadeOut = stylex.keyframes({
-  from: { opacity: 1 },
-  to: { opacity: 0 },
-});
-
 const styles = stylex.create({
-  volumeControlContainer: {
-    position: 'relative',
-    marginLeft: '4px',
-    paddingBlock: '0',
-    paddingInline: '4px',
-    lineHeight: 1,
+  container: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '6px',
   },
-  volumeHoverCard: {
-    backgroundColor: 'var(--header-bg)',
-    paddingBlock: '10px',
-    paddingInline: '12px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--border-color)',
-    zIndex: 1,
-    animationDuration: '150ms',
-    animationTimingFunction: 'ease-out',
-    animationFillMode: 'forwards',
-    animationName: {
-      ':is([data-open])': fadeIn,
-      ':is([data-ending-style])': fadeOut,
+  muteButton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '32px',
+    height: '32px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
     },
+    color: 'var(--md-sys-color-on-surface-variant)',
+    cursor: 'pointer',
+    transitionProperty: 'background-color, color',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
   },
   sliderRoot: {
     position: 'relative',
@@ -124,36 +111,34 @@ const styles = stylex.create({
     alignItems: 'center',
     userSelect: 'none',
     touchAction: 'none',
-    width: '90px',
-    height: '10px',
-    borderRadius: 'var(--border-radius)',
+    width: '88px',
+    height: '16px',
+    cursor: 'pointer',
   },
   sliderTrack: {
-    backgroundColor: 'var(--slider-bg)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent)',
     position: 'relative',
     flexGrow: 1,
-    borderRadius: '9999px',
-    height: '4px',
+    borderRadius: 'var(--radius-pill)',
+    height: '3px',
   },
   sliderRange: {
     position: 'absolute',
     height: '100%',
-    backgroundColor: 'var(--main-color)',
-    borderRadius: 'var(--border-radius)',
+    backgroundColor: 'var(--tint-accent)',
+    borderRadius: 'var(--radius-pill)',
   },
   sliderThumb: {
     display: 'block',
-    width: '10px',
-    height: '10px',
-    backgroundColor: 'white',
-    borderRadius: '50%',
-    outline: {
-      default: '1px var(--border-color)',
-      ':has(:focus-visible)': '2px solid var(--focus-color)',
-      ':active': '2px solid var(--focus-color)',
-    },
+    width: '4px',
+    height: '14px',
+    backgroundColor: 'var(--tint-accent)',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    cursor: 'pointer',
   },
   faded: {
-    opacity: 0.6,
+    opacity: 0.45,
   },
 });

@@ -32,10 +32,10 @@ test('Double click on a track should play it and display its metadata', async ()
 
   // Check the track info is there
   await expect
-    .element(page.getByRole('banner').getByText('Whiskey Blues'))
+    .element(page.getByRole('contentinfo').getByText('Whiskey Blues'))
     .toBeVisible();
   await expect
-    .element(page.getByRole('banner'))
+    .element(page.getByRole('contentinfo'))
     .toHaveTextContent('Captain_Sleepy — Another Album');
 
   // Click on another one
@@ -49,10 +49,10 @@ test('Double click on a track should play it and display its metadata', async ()
 
   // Check the new track info is there
   await expect
-    .element(page.getByRole('banner').getByText('Romantic Blues'))
+    .element(page.getByRole('contentinfo').getByText('Romantic Blues'))
     .toBeVisible();
   await expect
-    .element(page.getByRole('banner'))
+    .element(page.getByRole('contentinfo'))
     .toHaveTextContent('Jean-Paul-V — Pixabay');
 
   // Pause

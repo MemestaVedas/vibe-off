@@ -1,133 +1,137 @@
+import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 
 import Link from '../elements/Link';
-import type { Repeat, Track } from '../generated/typings';
-import useFormattedDuration from '../hooks/useFormattedDuration';
-import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
-import TrackProgress from './TrackProgress';
+import type { Track } from '../generated/typings';
+import Cover from './Cover';
+import Icon from './Icon';
 
 type Props = {
-  trackPlaying: Track;
-  shuffle: boolean;
-  repeat: Repeat;
+  trackPlaying: Track | null;
 };
 
-export default function PlayingBarInfo(props: Props) {
-  const { trackPlaying } = props;
-  const elapsed = usePlayingTrackCurrentTime();
-  const formattedDuration = useFormattedDuration(trackPlaying.duration);
-  const formattedProgress = useFormattedDuration(
-    Math.min(trackPlaying.duration, elapsed),
-  );
+export default function PlayingBarInfo({ trackPlaying }: Props) {
+  const { t } = useLingui();
+
+  if (trackPlaying == null) {
+    return (
+      <div {...stylex.props(styles.info)}>
+        <div {...stylex.props(styles.placeholderCover)} aria-hidden="true">
+          <Icon name="musicalNotes" size={20} />
+        </div>
+        <div {...stylex.props(styles.metas)}>
+          <span {...stylex.props(styles.emptyTitle)}>
+            {t`Nothing is playing`}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div {...stylex.props(styles.playingBarInfo)} data-tauri-drag-region>
-      <div {...stylex.props(styles.playingBarInfoMetas)}>
-        <div {...stylex.props(styles.duration)}>{formattedProgress}</div>
-
-        <div {...stylex.props(styles.metas)}>
-          <strong {...stylex.props(styles.metadata, styles.metadataTitle)}>
-            {trackPlaying.title}
-          </strong>
-          <div {...stylex.props(styles.metadata)}>
-            <Link
-              inheritColor
-              type="normal"
-              linkOptions={
-                trackPlaying.is_compilation
-                  ? {
-                      to: '/artists/presets/compilations',
-                      search: { focused_album: trackPlaying.album },
-                    }
-                  : {
-                      to: '/artists/$artistID',
-                      params: { artistID: trackPlaying.album_artist },
-                    }
-              }
-            >
-              {trackPlaying.artists.join(', ')}
-            </Link>
-            &nbsp;—&nbsp;
-            <Link
-              inheritColor
-              type="normal"
-              linkOptions={
-                trackPlaying.is_compilation
-                  ? {
-                      to: '/artists/presets/compilations',
-                      search: { focused_album: trackPlaying.album },
-                    }
-                  : {
-                      to: '/artists/$artistID',
-                      params: { artistID: trackPlaying.album_artist },
-                      search: { focused_album: trackPlaying.album },
-                    }
-              }
-            >
-              {trackPlaying.album}
-            </Link>
-          </div>
-        </div>
-
-        <div {...stylex.props(styles.duration)}>{formattedDuration}</div>
+    <div {...stylex.props(styles.info)}>
+      <div {...stylex.props(styles.cover)}>
+        <Cover track={trackPlaying} noHorizontalBorder iconSize={20} />
       </div>
-      <TrackProgress trackPlaying={trackPlaying} />
+      <div {...stylex.props(styles.metas)}>
+        <strong {...stylex.props(styles.title)} title={trackPlaying.title}>
+          {trackPlaying.title}
+        </strong>
+        <div {...stylex.props(styles.subtitle)}>
+          <Link
+            inheritColor
+            type="normal"
+            linkOptions={
+              trackPlaying.is_compilation
+                ? {
+                    to: '/artists/presets/compilations',
+                    search: { focused_album: trackPlaying.album },
+                  }
+                : {
+                    to: '/artists/$artistID',
+                    params: { artistID: trackPlaying.album_artist },
+                  }
+            }
+          >
+            {trackPlaying.artists.join(', ')}
+          </Link>
+          &nbsp;—&nbsp;
+          <Link
+            inheritColor
+            type="normal"
+            linkOptions={
+              trackPlaying.is_compilation
+                ? {
+                    to: '/artists/presets/compilations',
+                    search: { focused_album: trackPlaying.album },
+                  }
+                : {
+                    to: '/artists/$artistID',
+                    params: { artistID: trackPlaying.album_artist },
+                    search: { focused_album: trackPlaying.album },
+                  }
+            }
+          >
+            {trackPlaying.album}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
 
 const styles = stylex.create({
-  playingBarInfo: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
+  info: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '12px',
     minWidth: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'flex-end',
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingLeft: '8px',
-    paddingRight: '8px',
   },
-  playingBarInfoMetas: {
-    rowGap: '4px',
-    columnGap: '4px',
+  cover: {
+    width: '48px',
+    height: '48px',
+    flexShrink: 0,
+    borderRadius: 'var(--radius-sm)',
+    overflow: 'hidden',
+  },
+  placeholderCover: {
+    width: '48px',
+    height: '48px',
+    flexShrink: 0,
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+    color: 'var(--md-sys-color-on-surface-variant)',
     display: 'flex',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'center',
-    pointerEvents: 'none',
   },
   metas: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '2px',
+    minWidth: 0,
     flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-    overflow: 'hidden',
-    verticalAlign: 'middle',
-    textAlign: 'center',
   },
-  metadataTitle: {
-    fontWeight: 'var(--bold)',
-    marginBottom: '2px',
-  },
-  metadata: {
+  title: {
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
+    fontWeight: 600,
+    color: 'var(--md-sys-color-on-surface)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
-  duration: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: 'auto',
-    fontSize: '0.875rem',
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingLeft: '2px',
-    paddingRight: '2px',
-    fontVariantNumeric: 'tabular-nums',
+  emptyTitle: {
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  subtitle: {
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-    opacity: 0.7,
   },
 });

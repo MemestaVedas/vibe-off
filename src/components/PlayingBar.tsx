@@ -1,69 +1,126 @@
+import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 
-import type { Track } from '../generated/typings';
-import { usePlayerState } from '../hooks/usePlayer';
-import ButtonRepeat from './ButtonRepeat';
-import ButtonShuffle from './ButtonShuffle';
-import Cover from './Cover';
-import PlayingBarInfos from './PlayingBarInfo';
+import usePlayingTrack from '../hooks/usePlayingTrack';
+import useUIStore from '../lib/ui-store';
+import Icon from './Icon';
+import PlayerControls from './PlayerControls';
+import PlayingBarInfo from './PlayingBarInfo';
+import TrackProgress from './TrackProgress';
+import VolumeControl from './VolumeControl';
 
-type Props = {
-  trackPlaying: Track;
-};
+export default function PlayingBar() {
+  const { t } = useLingui();
+  const trackPlaying = usePlayingTrack();
+  const panelOpen = useUIStore((state) => state.panelOpen);
+  const panelTab = useUIStore((state) => state.panelTab);
+  const openPanelTab = useUIStore((state) => state.openPanelTab);
 
-export default function PlayingBar(props: Props) {
-  const repeat = usePlayerState((state) => state.repeat);
-  const shuffle = usePlayerState((state) => state.shuffle);
-  const trackPlaying = props.trackPlaying;
+  const isLyricsActive = panelOpen && panelTab === 'lyrics';
+  const isQueueActive = panelOpen && panelTab === 'queue';
 
   return (
-    <div {...stylex.props(styles.playingBar)}>
-      <div {...stylex.props(styles.playingBarCover)}>
-        <Cover track={trackPlaying} noHorizontalBorder iconSize={16} />
+    <footer
+      aria-label={t`Now playing bar`}
+      {...stylex.props(styles.playingBar)}
+    >
+      <div {...stylex.props(styles.left)}>
+        <PlayingBarInfo trackPlaying={trackPlaying} />
       </div>
-      <PlayingBarInfos
-        trackPlaying={trackPlaying}
-        shuffle={shuffle}
-        repeat={repeat}
-      />
-      <div {...stylex.props(styles.playerOptions)}>
-        <ButtonRepeat />
-        <ButtonShuffle />
+
+      <div {...stylex.props(styles.center)}>
+        <PlayerControls disabled={trackPlaying == null} />
+        <TrackProgress trackPlaying={trackPlaying} />
       </div>
-    </div>
+
+      <div {...stylex.props(styles.right)}>
+        <button
+          type="button"
+          title={t`Lyrics`}
+          aria-label={t`Lyrics`}
+          aria-pressed={isLyricsActive}
+          onClick={() => openPanelTab('lyrics')}
+          {...stylex.props(
+            styles.utilityButton,
+            isLyricsActive && styles.utilityButtonActive,
+          )}
+        >
+          <Icon name="microphone" size={20} />
+        </button>
+
+        <button
+          type="button"
+          title={t`Queue`}
+          aria-label={t`Queue`}
+          aria-pressed={isQueueActive}
+          onClick={() => openPanelTab('queue')}
+          {...stylex.props(
+            styles.utilityButton,
+            isQueueActive && styles.utilityButtonActive,
+          )}
+        >
+          <Icon name="list" size={20} />
+        </button>
+
+        <VolumeControl />
+      </div>
+    </footer>
   );
 }
 
 const styles = stylex.create({
   playingBar: {
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns:
+      'minmax(160px, 1fr) minmax(280px, 2fr) minmax(160px, 1fr)',
     alignItems: 'center',
-    textAlign: 'center',
-    height: '100%',
-    backgroundColor: 'var(--header-bg-softer)',
-    borderRightWidth: '1px',
-    borderRightStyle: 'solid',
-    borderRightColor: 'var(--border-color-softer)',
-    borderBlockWidth: '0',
-    borderInlineWidth: '1px',
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
+    columnGap: '16px',
+    height: 'var(--shell-playingbar-height)',
+    paddingInline: '14px',
+    borderRadius: 'var(--radius-lg)',
+    backgroundColor: 'var(--tint-bar-bg)',
+    boxShadow: 'var(--elevation-1)',
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--md-sys-motion-duration-tint)',
+    transitionTimingFunction: 'linear',
+  },
+  left: {
     minWidth: 0,
   },
-  playingBarCover: {
-    flexShrink: 0,
-    height: '100%',
-    aspectRatio: '1',
-    overflow: 'hidden',
-    boxSizing: 'content-box',
-    fontSize: '28px',
+  center: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    rowGap: '4px',
+    minWidth: 0,
   },
-  playerOptions: {
-    flexShrink: 0,
+  right: {
     display: 'flex',
     alignItems: 'center',
-    flexDirection: 'column',
-    marginRight: '8px',
+    justifyContent: 'flex-end',
+    columnGap: '4px',
+    minWidth: 0,
+  },
+  utilityButton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '32px',
+    height: '32px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
+    },
+    color: 'var(--md-sys-color-on-surface-variant)',
+    cursor: 'pointer',
+    transitionProperty: 'background-color, color',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+  },
+  utilityButtonActive: {
+    color: 'var(--tint-accent)',
   },
 });

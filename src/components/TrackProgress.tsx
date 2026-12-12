@@ -1,24 +1,40 @@
 import { Slider } from '@base-ui/react/slider';
+import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
 import type { Track } from '../generated/typings';
 import useFormattedDuration from '../hooks/useFormattedDuration';
+import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import player from '../lib/player';
 
 type Props = {
-  trackPlaying: Track;
+  trackPlaying: Track | null;
 };
 
-export default function TrackProgress(props: Props) {
-  const { trackPlaying } = props;
-
+export default function TrackProgress({ trackPlaying }: Props) {
+  const { t } = useLingui();
+  const isPaused = usePlayerState((state) => state.isPaused);
   const elapsed = usePlayingTrackCurrentTime();
+  const patternId = useId();
 
-  const jumpAudioTo = useCallback((value: number) => {
-    player.setCurrentTime(value);
-  }, []);
+  const duration = trackPlaying?.duration ?? 0;
+  const clampedElapsed = trackPlaying ? Math.min(duration, elapsed) : 0;
+
+  const formattedElapsed = useFormattedDuration(
+    trackPlaying ? clampedElapsed : 0,
+  );
+  const formattedDuration = useFormattedDuration(trackPlaying ? duration : 0);
+
+  const jumpAudioTo = useCallback(
+    (value: number) => {
+      if (trackPlaying != null) {
+        player.setCurrentTime(value);
+      }
+    },
+    [trackPlaying],
+  );
 
   const [tooltipTargetTime, setTooltipTargetTime] = useState<null | number>(
     null,
@@ -27,11 +43,12 @@ export default function TrackProgress(props: Props) {
 
   const showTooltip = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      const { offsetX } = e.nativeEvent;
-      const barWidth = e.currentTarget.offsetWidth;
+      if (trackPlaying == null) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width <= 0) return;
 
-      const percent = (offsetX / barWidth) * 100;
-
+      const offsetX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const percent = (offsetX / rect.width) * 100;
       const time = (percent * trackPlaying.duration) / 100;
 
       setTooltipTargetTime(time);
@@ -46,107 +63,204 @@ export default function TrackProgress(props: Props) {
   }, []);
 
   const tooltipContent = useFormattedDuration(tooltipTargetTime);
+  const isWavy = trackPlaying != null && !isPaused;
 
   return (
-    <Slider.Root
-      min={0}
-      max={trackPlaying.duration}
-      step={1}
-      value={elapsed}
-      onValueChange={jumpAudioTo}
-    >
-      <Slider.Control
-        {...stylex.props(styles.trackRoot)}
-        onMouseMoveCapture={showTooltip}
-        onMouseLeave={hideTooltip}
+    <div {...stylex.props(styles.row)}>
+      <span {...stylex.props(styles.time)}>{formattedElapsed}</span>
+
+      <Slider.Root
+        min={0}
+        max={duration > 0 ? duration : 1}
+        step={1}
+        value={clampedElapsed}
+        disabled={trackPlaying == null}
+        onValueChange={jumpAudioTo}
+        aria-label={t`Track progress`}
+        {...stylex.props(styles.sliderRoot)}
       >
-        <Slider.Track {...stylex.props(styles.trackProgress)}>
-          <Slider.Indicator {...stylex.props(styles.trackRange)} />
-          <div
-            {...stylex.props(styles.progressTooltip)}
-            style={{
-              left: `${tooltipX}%`,
-              display: tooltipX == null ? 'none' : 'block',
-            }}
-          >
-            {tooltipContent}
-          </div>
-        </Slider.Track>
-        <Slider.Thumb />
-      </Slider.Control>
-    </Slider.Root>
+        <Slider.Control
+          {...stylex.props(
+            styles.trackControl,
+            trackPlaying == null && styles.disabled,
+          )}
+          onMouseMoveCapture={showTooltip}
+          onMouseLeave={hideTooltip}
+        >
+          <Slider.Track {...stylex.props(styles.trackProgress)}>
+            <div {...stylex.props(styles.trackLine)} />
+            <Slider.Indicator {...stylex.props(styles.trackIndicator)}>
+              {trackPlaying != null &&
+                (isWavy ? (
+                  <svg
+                    {...stylex.props(styles.waveSvg)}
+                    width="100%"
+                    height="12"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <pattern
+                        id={patternId}
+                        width="20"
+                        height="12"
+                        patternUnits="userSpaceOnUse"
+                      >
+                        <path
+                          d="M0 6 Q5 2 10 6 T20 6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+                      </pattern>
+                    </defs>
+                    <rect
+                      width="100%"
+                      height="12"
+                      fill={`url(#${patternId})`}
+                    />
+                  </svg>
+                ) : (
+                  <div {...stylex.props(styles.flatPlayed)} />
+                ))}
+            </Slider.Indicator>
+            {tooltipX != null && (
+              <div
+                {...stylex.props(styles.progressTooltip)}
+                style={{ left: `${tooltipX}%` }}
+              >
+                {tooltipContent}
+              </div>
+            )}
+          </Slider.Track>
+          <Slider.Thumb
+            {...stylex.props(
+              styles.thumb,
+              trackPlaying == null && styles.thumbHidden,
+            )}
+          />
+        </Slider.Control>
+      </Slider.Root>
+
+      <span {...stylex.props(styles.time)}>{formattedDuration}</span>
+    </div>
   );
 }
 
+const waveSlide = stylex.keyframes({
+  from: { transform: 'translateX(0px)' },
+  to: { transform: 'translateX(-20px)' },
+});
+
 const styles = stylex.create({
-  trackRoot: {
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '10px',
+    width: '100%',
+  },
+  time: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontVariantNumeric: 'tabular-nums',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    flexShrink: 0,
+    minWidth: '34px',
+  },
+  sliderRoot: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minWidth: 0,
+  },
+  trackControl: {
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
     userSelect: 'none',
     touchAction: 'none',
-    height: '7px',
-    transform: 'translateY(4px)',
-    outline: {
-      ':has(:focus-visible)': '2px solid var(--focus-color)',
-    },
+    height: '16px',
+    width: '100%',
+    cursor: 'pointer',
+  },
+  disabled: {
+    cursor: 'default',
+    opacity: 0.45,
   },
   trackProgress: {
-    display: 'block',
+    display: 'flex',
+    alignItems: 'center',
     position: 'relative',
     width: '100%',
     height: '100%',
-    backgroundColor: 'var(--header-bg)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--border-color)',
   },
-  trackRange: {
+  trackLine: {
     position: 'absolute',
+    left: 0,
+    right: 0,
+    height: '3px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent)',
+    pointerEvents: 'none',
+  },
+  trackIndicator: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
     height: '100%',
-    backgroundColor: 'var(--main-color)',
-    boxShadow: 'inset 0 0 0 1px rgba(0 0 0 / 0.2)',
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  },
+  flatPlayed: {
+    width: '100%',
+    height: '3px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--tint-accent)',
+  },
+  waveSvg: {
+    display: 'block',
+    flexShrink: 0,
+    width: 'calc(100% + 20px)',
+    height: '12px',
+    color: 'var(--tint-accent)',
+    animationName: {
+      default: waveSlide,
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    animationDuration: '1.4s',
+    animationTimingFunction: 'linear',
+    animationIterationCount: 'infinite',
+  },
+  thumb: {
+    width: '4px',
+    height: '14px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--tint-accent)',
+    borderWidth: 0,
+    cursor: 'pointer',
+    transitionProperty: 'transform',
+    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+  },
+  thumbHidden: {
+    opacity: 0,
+    pointerEvents: 'none',
   },
   progressTooltip: {
     position: 'absolute',
-    backgroundColor: 'var(--background)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--border-color)',
-    fontSize: '10px',
-    paddingTop: '2px',
-    paddingBottom: '2px',
-    paddingLeft: '5px',
-    paddingRight: '5px',
-    bottom: '10px',
-    zIndex: 1,
-    transform: 'translateX(-11px)',
+    bottom: '20px',
+    transform: 'translateX(-50%)',
+    paddingBlock: '2px',
+    paddingInline: '6px',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+    color: 'var(--md-sys-color-on-surface)',
+    boxShadow: 'var(--elevation-1)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontVariantNumeric: 'tabular-nums',
     pointerEvents: 'none',
-    '::before': {
-      content: '""',
-      position: 'absolute',
-      width: 0,
-      height: 0,
-      borderStyle: 'solid',
-      borderColor: 'transparent',
-      borderBottomWidth: 0,
-      top: '16px',
-      left: '5px',
-      borderTopColor: 'var(--border-color)',
-      borderWidth: '6px',
-    },
-    '::after': {
-      content: '""',
-      position: 'absolute',
-      width: 0,
-      height: 0,
-      borderStyle: 'solid',
-      borderColor: 'transparent',
-      borderBottomWidth: 0,
-      top: '15px',
-      left: '6px',
-      borderTopColor: 'var(--background)',
-      borderWidth: '5px',
-    },
+    zIndex: 10,
+    whiteSpace: 'nowrap',
   },
 });

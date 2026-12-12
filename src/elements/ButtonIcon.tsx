@@ -28,7 +28,7 @@ export default function ButtonIcon(props: Props) {
       <Icon
         name={icon}
         size={iconSize}
-        color={isActive ? 'var(--main-color)' : undefined}
+        color={isActive ? 'var(--tint-accent)' : undefined}
         {...stylex.props(styles.icon)}
       />
     </button>
