@@ -126,14 +126,16 @@ const styles = stylex.create({
   sliderRange: {
     position: 'absolute',
     height: '100%',
-    backgroundColor: 'var(--tint-accent)',
+    backgroundImage:
+      'linear-gradient(90deg, var(--md-sys-color-energy-start), var(--md-sys-color-energy-end))',
     borderRadius: 'var(--radius-pill)',
   },
   sliderThumb: {
     display: 'block',
     width: '4px',
     height: '14px',
-    backgroundColor: 'var(--tint-accent)',
+    backgroundColor: 'var(--md-sys-color-energy-intersection)',
+    boxShadow: '0 0 8px var(--md-sys-color-energy-wash)',
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     cursor: 'pointer',

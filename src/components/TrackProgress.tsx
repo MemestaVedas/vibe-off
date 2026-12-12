@@ -18,6 +18,7 @@ export default function TrackProgress({ trackPlaying }: Props) {
   const isPaused = usePlayerState((state) => state.isPaused);
   const elapsed = usePlayingTrackCurrentTime();
   const patternId = useId();
+  const gradientId = useId();
 
   const duration = trackPlaying?.duration ?? 0;
   const clampedElapsed = trackPlaying ? Math.min(duration, elapsed) : 0;
@@ -99,6 +100,22 @@ export default function TrackProgress({ trackPlaying }: Props) {
                     aria-hidden="true"
                   >
                     <defs>
+                      <linearGradient
+                        id={gradientId}
+                        x1="0%"
+                        y1="0%"
+                        x2="100%"
+                        y2="0%"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="var(--md-sys-color-energy-start)"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="var(--md-sys-color-energy-end)"
+                        />
+                      </linearGradient>
                       <pattern
                         id={patternId}
                         width="20"
@@ -108,7 +125,7 @@ export default function TrackProgress({ trackPlaying }: Props) {
                         <path
                           d="M0 6 Q5 2 10 6 T20 6"
                           fill="none"
-                          stroke="currentColor"
+                          stroke={`url(#${gradientId})`}
                           strokeWidth="2.5"
                           strokeLinecap="round"
                         />
@@ -216,14 +233,14 @@ const styles = stylex.create({
     width: '100%',
     height: '3px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--tint-accent)',
+    backgroundImage:
+      'linear-gradient(90deg, var(--md-sys-color-energy-start), var(--md-sys-color-energy-end))',
   },
   waveSvg: {
     display: 'block',
     flexShrink: 0,
     width: 'calc(100% + 20px)',
     height: '12px',
-    color: 'var(--tint-accent)',
     animationName: {
       default: waveSlide,
       '@media (prefers-reduced-motion: reduce)': 'none',
@@ -236,11 +253,12 @@ const styles = stylex.create({
     width: '4px',
     height: '14px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--tint-accent)',
+    backgroundColor: 'var(--md-sys-color-energy-intersection)',
+    boxShadow: '0 0 8px var(--md-sys-color-energy-wash)',
     borderWidth: 0,
     cursor: 'pointer',
     transitionProperty: 'transform',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
   },
   thumbHidden: {
     opacity: 0,
@@ -248,14 +266,15 @@ const styles = stylex.create({
   },
   progressTooltip: {
     position: 'absolute',
-    bottom: '20px',
+    bottom: '22px',
     transform: 'translateX(-50%)',
-    paddingBlock: '2px',
-    paddingInline: '6px',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+    paddingBlock: '3px',
+    paddingInline: '8px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--surface-glass-high)',
+    backdropFilter: 'blur(var(--surface-blur))',
     color: 'var(--md-sys-color-on-surface)',
-    boxShadow: 'var(--elevation-1)',
+    boxShadow: 'var(--elevation-2), inset 0 1px 0 var(--surface-sheen)',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
     fontVariantNumeric: 'tabular-nums',

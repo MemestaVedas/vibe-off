@@ -1,16 +1,18 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 
+import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import useUIStore from '../lib/ui-store';
-import Cover from './Cover';
 import Icon from './Icon';
 import Queue from './Queue';
 
 /**
- * Right column of the desktop shell: floating card with Info, Lyrics, and Queue tabs.
+ * Right column of the desktop shell: boundary-dissolved card with continuous
+ * blurred cover backdrop, floating frosted Info/Lyrics/Queue tabs, full-bleed
+ * feathered cover hero, live 2-3 line lyrics peek slot, and translucent About.
  */
 export default function NowPlayingPanel() {
   const { t } = useLingui();
@@ -20,6 +22,7 @@ export default function NowPlayingPanel() {
   const closePanel = useUIStore((state) => state.closePanel);
 
   const track = usePlayingTrack();
+  const coverUrl = useCover(track);
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const formattedDuration = useFormattedDuration(track?.duration ?? null);
@@ -30,7 +33,19 @@ export default function NowPlayingPanel() {
 
   return (
     <aside aria-label={t`Now playing`} {...stylex.props(styles.panel)}>
-      <div {...stylex.props(styles.header)}>
+      {coverUrl != null && (
+        <img
+          src={coverUrl}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          {...stylex.props(styles.backdropCover)}
+        />
+      )}
+      <div {...stylex.props(styles.backdropScrim)} aria-hidden="true" />
+      <div {...stylex.props(styles.noiseLayer)} aria-hidden="true" />
+
+      <div {...stylex.props(styles.floatingHeader)}>
         <div
           role="tablist"
           aria-label={t`Now playing tabs`}
@@ -99,105 +114,190 @@ export default function NowPlayingPanel() {
             </div>
           ) : (
             <div {...stylex.props(styles.infoContent)}>
-              <div {...stylex.props(styles.cover)}>
-                <Cover track={track} noHorizontalBorder iconSize={36} />
+              <div {...stylex.props(styles.dissolvedCoverHero)}>
+                {coverUrl != null ? (
+                  <img
+                    src={coverUrl}
+                    alt={t`Album cover`}
+                    draggable={false}
+                    {...stylex.props(styles.dissolvedCoverImg)}
+                  />
+                ) : (
+                  <div {...stylex.props(styles.dissolvedCoverPlaceholder)}>
+                    <Icon name="musicalNotes" size={36} />
+                  </div>
+                )}
               </div>
 
-              <div {...stylex.props(styles.aboutCard)}>
-                <h2 {...stylex.props(styles.aboutHeading)}>{t`About`}</h2>
-                <dl {...stylex.props(styles.aboutList)}>
-                  <div {...stylex.props(styles.aboutRow)}>
-                    <dt {...stylex.props(styles.aboutTerm)}>{t`Track name`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc)} title={track.title}>
-                      {track.title}
-                    </dd>
-                  </div>
-
-                  <div {...stylex.props(styles.aboutRow)}>
-                    <dt {...stylex.props(styles.aboutTerm)}>{t`Artist`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc)}>
-                      {track.artists.length > 0
-                        ? track.artists.join(', ')
-                        : t`Unknown artist`}
-                    </dd>
-                  </div>
-
-                  <div {...stylex.props(styles.aboutRow)}>
-                    <dt {...stylex.props(styles.aboutTerm)}>{t`Album`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc)} title={track.album}>
-                      {track.album}
-                    </dd>
-                  </div>
-
-                  {track.track_no != null && (
-                    <div {...stylex.props(styles.aboutRow)}>
-                      <dt {...stylex.props(styles.aboutTerm)}>
-                        {t`Track number`}
-                      </dt>
-                      <dd
-                        {...stylex.props(styles.aboutDesc, styles.tabularNums)}
-                      >
-                        {track.track_no}
-                      </dd>
-                    </div>
-                  )}
-
-                  {track.track_of != null && (
-                    <div {...stylex.props(styles.aboutRow)}>
-                      <dt {...stylex.props(styles.aboutTerm)}>
-                        {t`Total tracks`}
-                      </dt>
-                      <dd
-                        {...stylex.props(styles.aboutDesc, styles.tabularNums)}
-                      >
-                        {track.track_of}
-                      </dd>
-                    </div>
-                  )}
-
-                  {track.year != null && (
-                    <div {...stylex.props(styles.aboutRow)}>
-                      <dt {...stylex.props(styles.aboutTerm)}>{t`Year`}</dt>
-                      <dd
-                        {...stylex.props(styles.aboutDesc, styles.tabularNums)}
+              <div {...stylex.props(styles.infoBody)}>
+                <div {...stylex.props(styles.trackHeader)}>
+                  <h2 {...stylex.props(styles.trackTitle)} title={track.title}>
+                    {track.title}
+                  </h2>
+                  <p {...stylex.props(styles.trackArtist)}>
+                    {track.artists.length > 0
+                      ? track.artists.join(', ')
+                      : t`Unknown artist`}
+                  </p>
+                  <div {...stylex.props(styles.metaChips)}>
+                    <span
+                      {...stylex.props(styles.metaChip, styles.tabularNums)}
+                    >
+                      {formattedDuration}
+                    </span>
+                    {track.year != null && (
+                      <span
+                        {...stylex.props(styles.metaChip, styles.tabularNums)}
                       >
                         {track.year}
-                      </dd>
-                    </div>
-                  )}
-
-                  {track.genres.length > 0 && (
-                    <div {...stylex.props(styles.aboutRow)}>
-                      <dt {...stylex.props(styles.aboutTerm)}>{t`Genre`}</dt>
-                      <dd {...stylex.props(styles.aboutDesc)}>
-                        {track.genres.join(', ')}
-                      </dd>
-                    </div>
-                  )}
-
-                  <div {...stylex.props(styles.aboutRow)}>
-                    <dt {...stylex.props(styles.aboutTerm)}>{t`Duration`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc, styles.tabularNums)}>
-                      {formattedDuration}
-                    </dd>
+                      </span>
+                    )}
+                    {track.genres.length > 0 && (
+                      <span {...stylex.props(styles.metaChip)}>
+                        {track.genres[0]}
+                      </span>
+                    )}
                   </div>
-                </dl>
+                </div>
+
+                <div
+                  aria-label={t`Live lyrics peek`}
+                  {...stylex.props(styles.lyricsPeek)}
+                >
+                  <p {...stylex.props(styles.lyricsPeekTitle)}>
+                    {t`Synced lyrics`}
+                  </p>
+                  <p {...stylex.props(styles.lyricsPeekHint)}>
+                    {t`No lyrics loaded for this track yet.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPanelTab('lyrics')}
+                    {...stylex.props(styles.lyricsPeekButton)}
+                  >
+                    {t`Open Lyrics`}
+                  </button>
+                </div>
+
+                <div {...stylex.props(styles.aboutCard)}>
+                  <h3 {...stylex.props(styles.aboutHeading)}>{t`About`}</h3>
+                  <dl {...stylex.props(styles.aboutList)}>
+                    <div {...stylex.props(styles.aboutRow)}>
+                      <dt {...stylex.props(styles.aboutTerm)}>
+                        {t`Track name`}
+                      </dt>
+                      <dd
+                        {...stylex.props(styles.aboutDesc)}
+                        title={track.title}
+                      >
+                        {track.title}
+                      </dd>
+                    </div>
+
+                    <div {...stylex.props(styles.aboutRow)}>
+                      <dt {...stylex.props(styles.aboutTerm)}>{t`Artist`}</dt>
+                      <dd {...stylex.props(styles.aboutDesc)}>
+                        {track.artists.length > 0
+                          ? track.artists.join(', ')
+                          : t`Unknown artist`}
+                      </dd>
+                    </div>
+
+                    <div {...stylex.props(styles.aboutRow)}>
+                      <dt {...stylex.props(styles.aboutTerm)}>{t`Album`}</dt>
+                      <dd
+                        {...stylex.props(styles.aboutDesc)}
+                        title={track.album}
+                      >
+                        {track.album}
+                      </dd>
+                    </div>
+
+                    {track.track_no != null && (
+                      <div {...stylex.props(styles.aboutRow)}>
+                        <dt {...stylex.props(styles.aboutTerm)}>
+                          {t`Track number`}
+                        </dt>
+                        <dd
+                          {...stylex.props(
+                            styles.aboutDesc,
+                            styles.tabularNums,
+                          )}
+                        >
+                          {track.track_no}
+                        </dd>
+                      </div>
+                    )}
+
+                    {track.track_of != null && (
+                      <div {...stylex.props(styles.aboutRow)}>
+                        <dt {...stylex.props(styles.aboutTerm)}>
+                          {t`Total tracks`}
+                        </dt>
+                        <dd
+                          {...stylex.props(
+                            styles.aboutDesc,
+                            styles.tabularNums,
+                          )}
+                        >
+                          {track.track_of}
+                        </dd>
+                      </div>
+                    )}
+
+                    {track.year != null && (
+                      <div {...stylex.props(styles.aboutRow)}>
+                        <dt {...stylex.props(styles.aboutTerm)}>{t`Year`}</dt>
+                        <dd
+                          {...stylex.props(
+                            styles.aboutDesc,
+                            styles.tabularNums,
+                          )}
+                        >
+                          {track.year}
+                        </dd>
+                      </div>
+                    )}
+
+                    {track.genres.length > 0 && (
+                      <div {...stylex.props(styles.aboutRow)}>
+                        <dt {...stylex.props(styles.aboutTerm)}>{t`Genre`}</dt>
+                        <dd {...stylex.props(styles.aboutDesc)}>
+                          {track.genres.join(', ')}
+                        </dd>
+                      </div>
+                    )}
+
+                    <div {...stylex.props(styles.aboutRow)}>
+                      <dt {...stylex.props(styles.aboutTerm)}>{t`Duration`}</dt>
+                      <dd
+                        {...stylex.props(styles.aboutDesc, styles.tabularNums)}
+                      >
+                        {formattedDuration}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
               </div>
             </div>
           ))}
 
         {panelTab === 'lyrics' && (
-          <div {...stylex.props(styles.emptyState)}>
-            <Icon name="microphone" size={28} />
-            <p {...stylex.props(styles.emptyTitle)}>{t`No lyrics yet`}</p>
-            <p {...stylex.props(styles.emptyHint)}>
-              {t`Lyrics will appear here once lyrics support is added.`}
-            </p>
+          <div {...stylex.props(styles.tabScrollPad)}>
+            <div {...stylex.props(styles.emptyState)}>
+              <Icon name="microphone" size={28} />
+              <p {...stylex.props(styles.emptyTitle)}>{t`No lyrics yet`}</p>
+              <p {...stylex.props(styles.emptyHint)}>
+                {t`Lyrics will appear here once lyrics support is added.`}
+              </p>
+            </div>
           </div>
         )}
 
         {panelTab === 'queue' && (
-          <Queue queue={queue} queueCursor={queueCursor} />
+          <div {...stylex.props(styles.tabQueuePad)}>
+            <Queue queue={queue} queueCursor={queueCursor} />
+          </div>
         )}
       </div>
     </aside>
@@ -210,15 +310,13 @@ const styles = stylex.create({
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
-    rowGap: '12px',
     minHeight: 0,
-    paddingBlock: '14px',
-    paddingInline: '14px',
     borderRadius: 'var(--shell-radius)',
     backgroundColor: 'var(--md-sys-color-surface-container)',
     boxShadow: {
-      default: 'var(--elevation-1)',
-      '@media (max-width: 900px)': 'var(--elevation-2)',
+      default: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+      '@media (max-width: 900px)':
+        'var(--elevation-2), inset 0 1px 0 var(--surface-sheen)',
     },
     position: {
       default: 'relative',
@@ -242,34 +340,74 @@ const styles = stylex.create({
     },
     overflow: 'hidden',
   },
-  header: {
+  backdropCover: {
+    position: 'absolute',
+    inset: '-20%',
+    width: '140%',
+    height: '140%',
+    objectFit: 'cover',
+    filter: 'blur(var(--surface-blur-strong)) saturate(1.35)',
+    opacity: 0.48,
+    pointerEvents: 'none',
+    zIndex: 0,
+  },
+  backdropScrim: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    backgroundImage:
+      'linear-gradient(to bottom, color-mix(in srgb, var(--md-sys-color-surface-container) 28%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-surface-container) 80%, transparent) 52%, var(--md-sys-color-surface-container) 100%)',
+  },
+  noiseLayer: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    backgroundImage: 'var(--noise-svg-url)',
+    backgroundRepeat: 'repeat',
+    opacity: 'var(--noise-opacity)',
+  },
+  floatingHeader: {
+    position: 'absolute',
+    top: '12px',
+    left: '12px',
+    right: '12px',
+    zIndex: 5,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: '8px',
-    flexShrink: 0,
+    padding: '4px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
   },
   tabList: {
     display: 'flex',
     alignItems: 'center',
-    columnGap: '4px',
+    columnGap: '2px',
   },
   tab: {
-    height: '30px',
+    height: '28px',
     paddingInline: '12px',
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--md-sys-color-surface-container-high)',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
     },
     color: 'var(--md-sys-color-on-surface-variant)',
+    fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
-    fontWeight: 500,
+    fontWeight: 550,
     cursor: 'pointer',
-    transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transitionProperty: 'border-radius, background-color, color',
+    transitionDuration: 'var(--motion-duration-spatial-fast)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
   },
   tabActive: {
     backgroundColor: {
@@ -289,16 +427,19 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--md-sys-color-surface-container-high)',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent)',
     },
     color: 'var(--md-sys-color-on-surface-variant)',
     fontSize: '18px',
     lineHeight: 1,
     cursor: 'pointer',
     transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
   },
   body: {
+    position: 'relative',
+    zIndex: 1,
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
@@ -310,13 +451,121 @@ const styles = stylex.create({
   infoContent: {
     display: 'flex',
     flexDirection: 'column',
+  },
+  dissolvedCoverHero: {
+    position: 'relative',
+    width: '100%',
+    aspectRatio: '1',
+    flexShrink: 0,
+    overflow: 'hidden',
+    maskImage:
+      'linear-gradient(to bottom, #000 42%, rgba(0, 0, 0, 0.68) 72%, transparent 100%)',
+  },
+  dissolvedCoverImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  dissolvedCoverPlaceholder: {
+    width: '100%',
+    height: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'var(--md-sys-color-surface-container-high)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  infoBody: {
+    position: 'relative',
+    marginTop: '-34px',
+    paddingInline: '14px',
+    paddingBottom: '16px',
+    display: 'flex',
+    flexDirection: 'column',
     rowGap: '14px',
   },
-  cover: {
-    width: '100%',
-    borderRadius: 'var(--radius-lg)',
+  trackHeader: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '4px',
+  },
+  trackTitle: {
+    margin: 0,
+    fontFamily: 'var(--font-display)',
+    fontSize: 'var(--md-sys-typescale-headline-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-headline-medium-line-height)',
+    fontWeight: 650,
+    fontVariationSettings: '"ROND" 40, "opsz" 24',
+    color: 'var(--md-sys-color-on-surface)',
     overflow: 'hidden',
-    flexShrink: 0,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  trackArtist: {
+    margin: 0,
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  metaChips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: '6px',
+    rowGap: '6px',
+    marginTop: '4px',
+  },
+  metaChip: {
+    paddingBlock: '2px',
+    paddingInline: '8px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontWeight: 550,
+  },
+  lyricsPeek: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '6px',
+    paddingBlock: '10px',
+    paddingInline: '12px',
+    borderRadius: 'var(--radius-md)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
+  },
+  lyricsPeekTitle: {
+    margin: 0,
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    color: 'var(--md-sys-color-primary)',
+  },
+  lyricsPeekHint: {
+    margin: 0,
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  lyricsPeekButton: {
+    alignSelf: 'flex-start',
+    height: '26px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: 'var(--md-sys-color-secondary-container)',
+    color: 'var(--md-sys-color-on-secondary-container)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
   },
   aboutCard: {
     display: 'flex',
@@ -325,7 +574,8 @@ const styles = stylex.create({
     paddingBlock: '14px',
     paddingInline: '16px',
     borderRadius: 'var(--radius-md)',
-    backgroundColor: 'var(--md-sys-color-surface-container-high)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
   },
   aboutHeading: {
     margin: 0,
@@ -363,6 +613,23 @@ const styles = stylex.create({
   tabularNums: {
     fontVariantNumeric: 'tabular-nums',
   },
+  tabScrollPad: {
+    flexGrow: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    paddingTop: '60px',
+    paddingInline: '14px',
+    paddingBottom: '14px',
+  },
+  tabQueuePad: {
+    flexGrow: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+    paddingTop: '56px',
+    paddingInline: '12px',
+    paddingBottom: '12px',
+  },
   emptyState: {
     flexGrow: 1,
     display: 'flex',
@@ -371,6 +638,7 @@ const styles = stylex.create({
     justifyContent: 'center',
     textAlign: 'center',
     rowGap: '8px',
+    paddingTop: '56px',
     paddingInline: '16px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },

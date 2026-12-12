@@ -44,7 +44,11 @@ export default function PlayerControls({ disabled = false }: Props) {
         onClick={() => {
           void player.playPause();
         }}
-        {...stylex.props(styles.playPauseButton, disabled && styles.disabled)}
+        {...stylex.props(
+          styles.playPauseButton,
+          !isPaused && styles.playPauseButtonPlaying,
+          disabled && styles.disabled,
+        )}
       >
         <Icon name={isPaused ? 'play' : 'pause'} size={20} />
       </button>
@@ -98,28 +102,42 @@ const styles = stylex.create({
     },
     color: 'var(--md-sys-color-on-surface)',
     cursor: 'pointer',
-    transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    transform: {
+      default: 'scale(1)',
+      ':active': 'scale(0.92)',
+    },
+    transitionProperty: 'background-color, color, transform',
+    transitionDuration: 'var(--motion-duration-spatial-fast)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
   },
   playPauseButton: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '38px',
-    height: '38px',
-    borderRadius: 'var(--radius-pill)',
+    width: '40px',
+    height: '40px',
+    borderRadius: 'var(--radius-md)',
     borderWidth: 0,
-    backgroundColor: 'var(--tint-accent)',
-    color: 'var(--tint-on-accent)',
+    backgroundImage:
+      'linear-gradient(135deg, var(--md-sys-color-energy-start), var(--md-sys-color-primary))',
+    color: 'var(--md-sys-color-on-primary)',
+    boxShadow: {
+      default: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+      ':hover':
+        '0 0 18px var(--md-sys-color-energy-wash), var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+    },
     cursor: 'pointer',
-    transitionProperty: 'transform, opacity, background-color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
-    ':hover': {
-      transform: 'scale(1.04)',
+    transform: {
+      default: 'scale(1)',
+      ':hover': 'scale(1.06)',
+      ':active': 'scale(0.94)',
     },
-    ':active': {
-      transform: 'scale(0.97)',
-    },
+    transitionProperty: 'border-radius, transform, opacity, box-shadow',
+    transitionDuration: 'var(--motion-duration-spatial-fast)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
+  },
+  playPauseButtonPlaying: {
+    borderRadius: 'var(--radius-pill)',
   },
   disabled: {
     opacity: 0.38,

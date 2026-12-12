@@ -153,9 +153,9 @@ tasks below.
 - [x] T-811 Google Sans Flex (6 axes, self-hosted) + M3E spring, blur & noise tokens
 - [x] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window
       Controls pill (triangle / Very Sunny <-> Bun / Cookie) with hover ripple
-- [ ] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause,
+- [x] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause,
       hue-shifted wavy progress, optional 2-3 line lyrics whisper
-- [ ] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted
+- [x] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted
       tabs, embedded 2-3 line synced lyrics peek
 
 ## Cross-cutting
