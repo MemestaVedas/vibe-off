@@ -253,7 +253,10 @@ const styles = stylex.create({
       default: '14px',
       '@media (max-width: 1100px)': '0px',
     },
-    borderRadius: 'var(--radius-md)',
+    borderRadius: {
+      default: 'var(--radius-md)',
+      '[data-status="active"]': 'var(--radius-pill)',
+    },
     color: {
       default: 'var(--md-sys-color-on-surface-variant)',
       ':hover': 'var(--md-sys-color-on-surface)',
@@ -261,19 +264,32 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--md-sys-color-surface-container)',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-surface-container-high) 65%, transparent)',
       '[data-status="active"]': 'var(--md-sys-color-secondary-container)',
     },
-    fontWeight: 500,
+    boxShadow: {
+      default: 'none',
+      '[data-status="active"]': 'inset 0 1px 0 var(--surface-sheen)',
+    },
+    fontWeight: {
+      default: 500,
+      '[data-status="active"]': 600,
+    },
+    fontVariationSettings: {
+      default: '"ROND" 20, "GRAD" 0',
+      ':hover': '"ROND" 20, "GRAD" 35',
+      '[data-status="active"]': '"ROND" 30, "GRAD" 45',
+    },
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
     textDecorationLine: 'none',
     whiteSpace: 'nowrap',
     flexGrow: 1,
     minWidth: 0,
-    transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
-    transitionTimingFunction: 'var(--md-sys-motion-easing-standard)',
+    transitionProperty: 'border-radius, background-color, color',
+    transitionDuration: 'var(--motion-duration-spatial-fast)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
   },
   navLinkCollapsed: {
     justifyContent: 'center',

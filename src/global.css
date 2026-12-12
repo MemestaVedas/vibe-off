@@ -90,6 +90,6 @@ p {
 
 /* Active state of some elements that get de-emphasized, is not focused */
 [data-museeks-list]:focus-within {
-  --active-item-bg: var(--main-color);
-  --active-item-color: white;
+  --active-item-bg: var(--md-sys-color-primary-container);
+  --active-item-color: var(--md-sys-color-on-primary-container);
 }

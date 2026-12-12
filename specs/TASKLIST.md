@@ -143,7 +143,7 @@ tasks below.
 - [x] T-802 Floating shell: canvas, content card, title bar with search pill
 - [x] T-803 Playing bar card: cover tint, round play button, wavy progress
 - [x] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
-- [ ] T-805 Songs table restyle: tinted playing row, quality badge
+- [x] T-805 Songs table restyle: tinted playing row, quality badge
 - [ ] T-806 Album and artist pages: dissolved hero, row cards, in-page search
 - [ ] T-807 Settings dialog: left nav, settings search, grouped rows
 - [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember

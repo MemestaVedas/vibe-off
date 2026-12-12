@@ -18,7 +18,7 @@ export default function TrackListHeader({ sortable = true }: Props) {
     >
       <TrackListHeaderCell
         xstyle={styles.cellTrackPlaying}
-        title="&nbsp;"
+        title="#"
         sortBy={null}
       />
       <TrackListHeaderCell
@@ -54,17 +54,31 @@ const styles = stylex.create({
   trackListHeader: {
     borderBottomWidth: '1px',
     borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--border-color)',
-    color: 'var(--tracks-header-color)',
-    backgroundColor: 'var(--tracks-header-bg)',
+    borderBottomColor:
+      'color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
     display: 'flex',
+    alignItems: 'center',
     width: '100%',
+    paddingInline: '8px',
+    paddingBlock: '4px',
     position: 'sticky',
     top: 0,
     zIndex: 5,
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontWeight: 550,
+    fontVariationSettings: '"ROND" 60',
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
   },
   cellTrackPlaying: {
-    width: '30px',
+    width: '44px',
+    flexShrink: 0,
+    justifyContent: 'center',
+    textAlign: 'center',
   },
   cellTrack: {
     flexGrow: 1,
@@ -74,14 +88,18 @@ const styles = stylex.create({
   cellDuration: {
     width: '7%',
     minWidth: '70px',
+    flexShrink: 0,
   },
   cellArtist: {
     width: '20%',
+    flexShrink: 0,
   },
   cellAlbum: {
     width: '20%',
+    flexShrink: 0,
   },
   cellGenre: {
     width: '20%',
+    flexShrink: 0,
   },
 });

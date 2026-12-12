@@ -43,7 +43,7 @@ function ChromeButton({
 
 /**
  * Custom window title bar drawn over the living canvas as three balanced floating
- * frosted capsules: `[Museeks | < >]`, the Breathing Energy Search pill, and
+ * frosted capsules: `[vibe-off | < >]`, the Breathing Energy Search pill, and
  * `[Panel Toggle] + M3E Window Controls Pill` with full-pill hover energy ripple.
  */
 export default function TitleBar() {
@@ -115,7 +115,7 @@ export default function TitleBar() {
                 <path d="M5 7h14M5 17h14" />
               </svg>
             </span>
-            <span {...stylex.props(styles.brandText)}>Museeks</span>
+            <span {...stylex.props(styles.brandText)}>vibe-off</span>
           </button>
 
           <span {...stylex.props(styles.capsuleDivider)} aria-hidden="true" />

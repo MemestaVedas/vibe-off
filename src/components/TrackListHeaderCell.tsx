@@ -91,9 +91,15 @@ export default function TrackListHeaderCell(props: Props) {
 
 const styles = stylex.create({
   trackCellHeader: {
-    fontWeight: 'var(--bold)',
+    fontFamily: 'inherit',
+    fontSize: 'inherit',
+    lineHeight: 'inherit',
+    fontWeight: 'inherit',
+    letterSpacing: 'inherit',
+    textTransform: 'inherit',
     appearance: 'none',
     borderWidth: '0',
+    borderRadius: 'var(--radius-sm)',
     backgroundColor: 'transparent',
     textAlign: 'left',
     padding: 0,
@@ -101,22 +107,20 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     color: 'inherit',
-    borderLeftWidth: {
-      ':not(:first-child)': '1px',
-    },
-    borderLeftStyle: {
-      ':not(:first-child)': 'solid',
-    },
-    borderLeftColor: {
-      ':not(:first-child)': 'var(--border-color)',
-    },
   },
   sortable: {
+    cursor: 'pointer',
     backgroundColor: {
       default: 'transparent',
-      ':focus': 'rgba(0 0 0 / 0.025)',
-      ':active': 'rgba(0 0 0 / 0.04)',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent)',
+      ':focus-visible':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)',
+      ':active':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 11%, transparent)',
     },
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
   },
   icon: {
     marginBlock: '4px',

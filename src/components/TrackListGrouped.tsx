@@ -104,7 +104,9 @@ function TrackListGroup(props: TrackListGroupProps) {
     >
       <aside {...stylex.props(styles.aside)}>
         {/** Instead of the first one, maybe get the first track within the album to hold a cover? */}
-        <Cover track={tracks[0]} iconSize={36} />
+        <div {...stylex.props(styles.coverWrap)}>
+          <Cover track={tracks[0]} iconSize={36} />
+        </div>
         <h3 {...stylex.props(styles.label)}>{label}</h3>
         <div {...stylex.props(styles.metadata)}>
           <div>
@@ -166,13 +168,24 @@ const styles = stylex.create({
     columnGap: '8px',
     flexShrink: 0,
   },
+  coverWrap: {
+    borderRadius: 'var(--radius-md)',
+    overflow: 'hidden',
+    boxShadow: 'var(--elevation-1)',
+  },
   label: {
-    fontSize: '1.4rem',
-    fontWeight: 'bold',
+    fontFamily: 'var(--font-display)',
+    fontSize: 'var(--md-sys-typescale-headline-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-headline-medium-line-height)',
+    fontWeight: 700,
+    fontVariationSettings: '"wdth" 112, "ROND" 45, "opsz" 24',
+    color: 'var(--md-sys-color-on-surface)',
     margin: 0,
   },
   metadata: {
-    color: 'var(--text-muted)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
     display: 'flex',
     flexDirection: 'column',
     rowGap: '4px',
