@@ -13,8 +13,17 @@
  * defined. `dark.json` sets nothing but `--color-scheme`, and `light.json` only
  * overrides the color roles it needs to be light.
  */
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("./assets/fonts/unbounded-latin-800-normal.woff2") format("woff2");
+}
+
 :root {
   --color-scheme: dark;
+  --canvas: #0b0a0e;
 
   /* ------------------------------------------------------------------------
    * Color roles (Material 3, dark expressive fallback)
@@ -51,9 +60,26 @@
   --md-sys-color-outline: #938f99;
   --md-sys-color-outline-variant: #49454f;
 
+  --elevation-1: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --elevation-2: 0 8px 28px rgba(0, 0, 0, 0.44);
+
+  --tint-accent: var(--md-sys-color-primary);
+  --tint-on-accent: var(--md-sys-color-on-primary);
+  --tint-bar-bg: var(--md-sys-color-surface-container-high);
+  --tint-row-playing-bg: var(--md-sys-color-secondary-container);
+  --tint-row-playing-fg: var(--md-sys-color-on-secondary-container);
+
   /* ------------------------------------------------------------------------
    * Type scale
    * ---------------------------------------------------------------------- */
+
+  --font-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto,
+    Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+
+  --md-sys-typescale-hero-size: 56px;
+  --md-sys-typescale-hero-line-height: 56px;
 
   --md-sys-typescale-display-large-size: 44px;
   --md-sys-typescale-display-large-line-height: 52px;
@@ -79,9 +105,15 @@
   --md-sys-shape-corner-extra-small: 4px;
   --md-sys-shape-corner-small: 8px;
   --md-sys-shape-corner-medium: 12px;
-  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large: 20px;
   --md-sys-shape-corner-extra-large: 28px;
   --md-sys-shape-corner-full: 9999px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
 
   /* ------------------------------------------------------------------------
    * Motion
@@ -89,21 +121,24 @@
 
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized: cubic-bezier(0.4, 0, 0.2, 1);
+  --md-sys-motion-duration-hover: 90ms;
   --md-sys-motion-duration-short: 150ms;
-  --md-sys-motion-duration-medium: 250ms;
-  --md-sys-motion-duration-long: 500ms;
+  --md-sys-motion-duration-medium: 180ms;
+  --md-sys-motion-duration-tint: 200ms;
+  --md-sys-motion-duration-long: 300ms;
 
   /* ------------------------------------------------------------------------
    * Desktop shell geometry
    * ---------------------------------------------------------------------- */
 
-  --shell-gutter: 10px;
+  --shell-gutter: 8px;
   --shell-titlebar-height: 40px;
-  --shell-radius: 28px;
-  --shell-gap: 10px;
-  --shell-sidebar-width: 232px;
-  --shell-sidebar-collapsed-width: 76px;
-  --shell-panel-width: 300px;
+  --shell-radius: var(--radius-xl);
+  --shell-gap: 8px;
+  --shell-sidebar-width: 220px;
+  --shell-sidebar-collapsed-width: 64px;
+  --shell-panel-width: 320px;
+  --shell-playingbar-height: 72px;
 
   /* ------------------------------------------------------------------------
    * Legacy aliases (old variable names, mapped to Material 3 roles)

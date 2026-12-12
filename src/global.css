@@ -22,9 +22,8 @@ html {
 
 body {
   margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto,
-    Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--canvas);
   color: var(--text);
   user-select: none;
   height: 100%;
@@ -37,8 +36,8 @@ body {
 }
 
 :focus-visible {
-  --focus-offset: 1px;
-  outline: 2px solid var(--focus-color);
+  --focus-offset: 2px;
+  outline: 2px solid var(--md-sys-color-primary);
   outline-offset: var(--focus-offset);
   border-radius: calc(
     var(--border-radius) + var(--focus-offset)
@@ -72,6 +71,17 @@ p {
 
 [data-museeks-action]:active {
   transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-museeks-action] {
+    transition: none;
+  }
+
+  [data-museeks-action]:hover,
+  [data-museeks-action]:active {
+    transform: none;
+  }
 }
 
 /* Active state of some elements that get de-emphasized, is not focused */
