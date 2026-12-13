@@ -177,7 +177,8 @@ const styles = stylex.create({
   },
   barWrap: {
     flexShrink: 0,
-    paddingBlock: 'var(--shell-gutter)',
-    paddingInline: 'var(--shell-gutter)',
+    marginTop: 'var(--shell-gutter)',
+    paddingBlock: 0,
+    paddingInline: 0,
   },
 });
