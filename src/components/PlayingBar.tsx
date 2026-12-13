@@ -109,10 +109,10 @@ const styles = stylex.create({
     alignItems: 'center',
     columnGap: '16px',
     width: '100%',
-    height: '78px',
+    height: '84px',
     paddingInline: '18px',
-    paddingTop: '10px',
-    paddingBottom: '8px',
+    paddingTop: '12px',
+    paddingBottom: '10px',
     borderRadius: 0,
     backgroundColor: 'transparent',
     backdropFilter: 'blur(var(--surface-blur))',
@@ -123,7 +123,7 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 0,
     backgroundImage:
-      'linear-gradient(to top, var(--md-sys-color-primary) 0%, color-mix(in srgb, var(--md-sys-color-primary) 58%, var(--md-sys-color-primary-container)) 24%, color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent) 60%, color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent) 100%)',
+      'linear-gradient(to top, var(--md-sys-color-primary) 0%, color-mix(in srgb, var(--md-sys-color-primary) 55%, var(--md-sys-color-primary-container)) 22%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent) 55%, color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent) 85%, color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent) 100%)',
   },
   breathingBloom: {
     position: 'absolute',
@@ -161,7 +161,7 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 0,
     backgroundImage:
-      'linear-gradient(to top, color-mix(in srgb, var(--md-sys-color-surface) 44%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-surface) 28%, transparent) 55%, transparent 100%)',
+      'linear-gradient(to top, color-mix(in srgb, var(--md-sys-color-surface) 44%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-surface) 24%, transparent) 48%, transparent 85%)',
   },
   noiseLayer: {
     position: 'absolute',

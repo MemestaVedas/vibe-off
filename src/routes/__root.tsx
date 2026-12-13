@@ -157,6 +157,7 @@ const styles = stylex.create({
     minHeight: 0,
     position: 'relative',
     paddingInline: 'var(--shell-gutter)',
+    paddingBottom: '4px',
     columnGap: 'var(--shell-gap)',
   },
   mainContent: {
@@ -177,7 +178,6 @@ const styles = stylex.create({
   },
   barWrap: {
     flexShrink: 0,
-    marginTop: 'var(--shell-gutter)',
     paddingBlock: 0,
     paddingInline: 0,
   },
