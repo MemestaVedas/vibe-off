@@ -103,11 +103,11 @@
   );
   --noise-svg-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 
-  /* Fixed M3E window-control energy hues (independent of album palette) */
-  --win-ctrl-min: #4ade80;
-  --win-ctrl-max: #fbbf24;
-  --win-ctrl-restore: #d97757;
-  --win-ctrl-close: #f87171;
+  /* Window-control M3E roles (Minimize=tertiary, Max/Restore=secondary, Close=error) */
+  --win-ctrl-min: var(--md-sys-color-tertiary);
+  --win-ctrl-max: var(--md-sys-color-secondary);
+  --win-ctrl-restore: var(--md-sys-color-secondary);
+  --win-ctrl-close: var(--md-sys-color-error);
 
   --elevation-1: 0 2px 10px rgba(0, 0, 0, 0.28);
   --elevation-2: 0 8px 28px rgba(0, 0, 0, 0.44);

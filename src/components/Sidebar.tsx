@@ -34,6 +34,32 @@ function NavItem({ to, label, icon, collapsed }: NavItemProps) {
   );
 }
 
+function WavyDivider({ collapsed }: { collapsed: boolean }) {
+  if (collapsed) {
+    return null;
+  }
+
+  return (
+    <div {...stylex.props(styles.wavyDividerWrap)} aria-hidden="true">
+      <svg
+        viewBox="0 0 180 8"
+        width="100%"
+        height="8"
+        preserveAspectRatio="none"
+        {...stylex.props(styles.wavyDividerSvg)}
+      >
+        <path
+          d="M0 4 Q7.5 1 15 4 T30 4 T45 4 T60 4 T75 4 T90 4 T105 4 T120 4 T135 4 T150 4 T165 4 T180 4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 /**
  * Left column of the desktop shell: sits flat on the canvas.
  */
@@ -93,6 +119,7 @@ export default function Sidebar() {
       </nav>
 
       <div {...stylex.props(styles.sidebarFooter)}>
+        <WavyDivider collapsed={collapsed} />
         <SidebarStatus collapsed={collapsed} />
         <ul {...stylex.props(styles.navList)}>
           <NavItem
@@ -311,6 +338,22 @@ const styles = stylex.create({
     rowGap: '8px',
     paddingBlock: '8px',
     paddingInline: '6px',
+  },
+  wavyDividerWrap: {
+    display: {
+      default: 'flex',
+      '@media (max-width: 1100px)': 'none',
+    },
+    alignItems: 'center',
+    paddingInline: '10px',
+    paddingBlock: '2px',
+    color:
+      'color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
+  },
+  wavyDividerSvg: {
+    display: 'block',
+    width: '100%',
+    height: '8px',
   },
   status: {
     display: {

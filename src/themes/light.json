@@ -46,11 +46,6 @@
     "--surface-glass-bg": "color-mix(in srgb, var(--md-sys-color-surface-container) 78%, transparent)",
     "--surface-glass-high": "color-mix(in srgb, var(--md-sys-color-surface-container-high) 84%, transparent)",
     "--surface-sheen": "color-mix(in srgb, #ffffff 65%, transparent)",
-    "--noise-opacity": "0.025",
-
-    "--win-ctrl-min": "#15803d",
-    "--win-ctrl-max": "#d97706",
-    "--win-ctrl-restore": "#9a5233",
-    "--win-ctrl-close": "#dc2626"
+    "--noise-opacity": "0.025"
   }
 }
