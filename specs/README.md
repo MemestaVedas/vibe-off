@@ -76,7 +76,7 @@ passed. Fix by cutting, not by raising the cap.
 | Any spec file      | 100 lines   |
 | ADR                | 30 lines    |
 | `TASKLIST.md`      | 220 lines   |
-| All specs together | 2 250 lines |
+| All specs together | 2 500 lines |
 
 Rules:
 

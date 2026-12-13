@@ -134,6 +134,17 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-626 Global hotkeys, user editable
 - [ ] T-627 Taskbar thumbnail buttons (play, next)
 
+## M7 — Vocal stage & cast (F11)
+
+- [ ] T-701 SQLite cast/roster, timeline and voice_profiles schema + `bridge-cast`
+- [~] T-702 Fullscreen Stage overlay: member icon strip with live active highlights
+- [~] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges
+- [~] T-704 Clickable member roster and member profile sheet (solo + group tracks)
+- [~] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export
+- [ ] T-706 Phase 2: External local AI worker protocol (JSON-stdio, progress, cancel)
+- [ ] T-707 Phase 2: Voiceprint matrix storage (`model_id`-versioned) and solo enrollment
+- [ ] T-708 Phase 2: AI confidence badges and human-correction voiceprint learning loop
+
 ## UI restyle (ADR-0006, `ui/design-direction.md`)
 
 Order matters. T-324/T-325 (whole-UI M3 + Energy palette, F05) feed the UI

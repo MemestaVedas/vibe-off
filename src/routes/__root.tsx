@@ -18,6 +18,7 @@ import PlayingBar from '../components/PlayingBar';
 import Sidebar from '../components/Sidebar';
 import TitleBar from '../components/TitleBar';
 import Toasts from '../components/Toasts';
+import VocalStageOverlay from '../components/VocalStageOverlay';
 import useDynamicTheme from '../hooks/useDynamicTheme';
 import useInvalidate from '../hooks/useInvalidate';
 import { configQuery } from '../lib/queries';
@@ -102,6 +103,7 @@ function ViewRoot() {
       </div>
 
       {/** Out-of-the-flow UI bits */}
+      <VocalStageOverlay />
       <Toasts />
       <DropzoneImport />
     </div>

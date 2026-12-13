@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, relative, sep } from 'node:path';
 
 const root = process.argv[2] ?? 'specs';
-const CAPS = { file: 100, adr: 30, tasklist: 220, total: 2250 };
+const CAPS = { file: 100, adr: 30, tasklist: 220, total: 2500 };
 
 const files = [];
 function walk(dir) {

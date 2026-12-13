@@ -14,6 +14,7 @@ One file per feature. Copy `../templates/feature.md` to add one.
 | F08 | [Lyrics](F08-lyrics.md)                        | M5        | planned     |
 | F09 | [Settings and backup](F09-settings-backup.md)  | M6        | partial     |
 | F10 | [Windows shell](F10-windows-shell.md)          | M6        | partial     |
+| F11 | [Vocal stage and cast](F11-vocal-stage.md)     | M7        | in-progress |
 
 ## Rules for a feature file
 

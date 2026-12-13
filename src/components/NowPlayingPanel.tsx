@@ -37,6 +37,7 @@ export default function NowPlayingPanel() {
   const setPanelTab = useUIStore((state) => state.setPanelTab);
   const setPanelWidth = useUIStore((state) => state.setPanelWidth);
   const closePanel = useUIStore((state) => state.closePanel);
+  const openStage = useUIStore((state) => state.openStage);
 
   const panelRef = useRef<HTMLElement>(null);
   const [artworkHovered, setArtworkHovered] = useState(false);
@@ -420,6 +421,13 @@ export default function NowPlayingPanel() {
                       >
                         {t`Open Lyrics`}
                       </button>
+                      <button
+                        type="button"
+                        onClick={openStage}
+                        {...stylex.props(styles.miniPillButton)}
+                      >
+                        {t`Stage`}
+                      </button>
                     </div>
                   </div>
                   <div {...stylex.props(styles.lyricsBox)}>
@@ -541,6 +549,13 @@ export default function NowPlayingPanel() {
               <p {...stylex.props(styles.emptyHint)}>
                 {t`Lyrics will appear here once lyrics support is added.`}
               </p>
+              <button
+                type="button"
+                onClick={openStage}
+                {...stylex.props(styles.miniPillButton)}
+              >
+                {t`Open Vocal Stage`}
+              </button>
             </div>
           </div>
         )}

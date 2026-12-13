@@ -60,6 +60,12 @@ F09 settings and backup · F10 shell extras.
 Exit: backup and restore round-trip, mini player, tray, sleep timer, global
 hotkeys, and a settings page for every option.
 
+## M7 — Vocal stage & cast `in-progress`
+
+F11 vocal stage and cast: Phase 1 (Cast/Roster, Fullscreen Stage, Editor, `.cast.json` v1); Phase 2 (local AI companion worker + voiceprint learning).
+
+Exit: fullscreen stage highlights active singers in sync, member views link solo + group tracks, `.cast.json` round-trips, and Phase 2 learns from edits locally.
+
 ## After M6
 
 - Sosu extras we have not planned: Spots (shared listening), Friends, Recast,

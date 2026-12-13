@@ -17,6 +17,8 @@ export default function PlayingBar() {
   const panelOpen = useUIStore((state) => state.panelOpen);
   const panelTab = useUIStore((state) => state.panelTab);
   const openPanelTab = useUIStore((state) => state.openPanelTab);
+  const stageOpen = useUIStore((state) => state.stageOpen);
+  const toggleStage = useUIStore((state) => state.toggleStage);
 
   const isLyricsActive = panelOpen && panelTab === 'lyrics';
   const isQueueActive = panelOpen && panelTab === 'queue';
@@ -48,6 +50,32 @@ export default function PlayingBar() {
       </div>
 
       <div {...stylex.props(styles.right)}>
+        <button
+          type="button"
+          title={t`Vocal Stage`}
+          aria-label={t`Fullscreen Stage`}
+          aria-pressed={stageOpen}
+          onClick={toggleStage}
+          {...stylex.props(
+            styles.utilityButton,
+            stageOpen && styles.utilityButtonActive,
+          )}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
+
         <button
           type="button"
           title={t`Lyrics`}

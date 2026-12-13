@@ -23,19 +23,25 @@ isrc, cover_path, format_label.
 
 ### New
 
-| Table             | Columns                                                               | Feature |
-| ----------------- | --------------------------------------------------------------------- | ------- |
-| `tracks_fts`      | virtual FTS5 over title, artists, album                               | F01     |
-| `scan_cache`      | path, mtime, size, scanned_at                                         | F01     |
-| `track_meta`      | path_key, hash, favourite, rating, updated_at                         | F06     |
-| `smart_playlists` | id, name, rules (JSON), sort, limit                                   | F06     |
-| `track_gain`      | track_id, gain_db, peak, album_gain_db, album_peak, scanned_at        | F04     |
-| `cover_palette`   | cover_key, dominant, muted, accent, computed_at                       | F05     |
-| `engagement`      | track_id, play_count, seconds_heard, last_played                      | F07     |
-| `listen_segments` | id, track_id, start_at, from_sec, to_sec, seconds                     | F07     |
-| `play_events`     | id, track_id, played_at, seconds, completed, skipped                  | F07     |
-| `lyrics`          | track_id, source (embedded/lrc/lrclib/user), text, synced, updated_at | F08     |
-| `settings_backup` | created_at, path, size, kind                                          | F09     |
+| Table              | Columns                                                                                           | Feature |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ------- |
+| `tracks_fts`       | virtual FTS5 over title, artists, album                                                           | F01     |
+| `scan_cache`       | path, mtime, size, scanned_at                                                                     | F01     |
+| `track_meta`       | path_key, hash, favourite, rating, updated_at                                                     | F06     |
+| `smart_playlists`  | id, name, rules (JSON), sort, limit                                                               | F06     |
+| `track_gain`       | track_id, gain_db, peak, album_gain_db, album_peak, scanned_at                                    | F04     |
+| `cover_palette`    | cover_key, dominant, muted, accent, computed_at                                                   | F05     |
+| `engagement`       | track_id, play_count, seconds_heard, last_played                                                  | F07     |
+| `listen_segments`  | id, track_id, start_at, from_sec, to_sec, seconds                                                 | F07     |
+| `play_events`      | id, track_id, played_at, seconds, completed, skipped                                              | F07     |
+| `lyrics`           | track_id, source (embedded/lrc/lrclib/user), text, synced, updated_at                             | F08     |
+| `settings_backup`  | created_at, path, size, kind                                                                      | F09     |
+| `members`          | id, name, display_name, color_hex, avatar_path, aliases_json                                      | F11     |
+| `ensembles`        | id, name, parent_id, color_hex, avatar_path                                                       | F11     |
+| `ensemble_members` | ensemble_id, member_id, sort_order, active_from, active_to                                        | F11     |
+| `track_cast`       | track_id, ensemble_id, custom_member_ids_json, updated_at                                         | F11     |
+| `singer_segments`  | id, track_id, line_index, start_ms, end_ms, member_ids_json, is_all, source, confidence, verified | F11     |
+| `voice_profiles`   | id, member_id, model_id, vector_blob, source_track_id                                             | F11     |
 
 ## Indices
 
