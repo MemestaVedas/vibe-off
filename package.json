@@ -14,7 +14,6 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
     "preview": "vp preview",
     "tauri": "tauri",
     "gen:types": "bash scripts/gen.sh",

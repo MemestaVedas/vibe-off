@@ -61,6 +61,10 @@ walkdir = "2.5.0"
 
 [profile.dev]
 incremental = true # Compile your binary in smaller steps.
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0 # Skip debug symbols for third-party crates to cut Windows linker RAM and rebuild time.
 
 [profile.release]
 codegen-units = 1 # Allows LLVM to perform better optimization.

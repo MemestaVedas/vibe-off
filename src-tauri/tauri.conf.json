@@ -5,7 +5,7 @@
   "version": "0.23.4",
   "identifier": "io.museeks.app",
   "build": {
-    "beforeDevCommand": "vp run dev",
+    "beforeDevCommand": "vp dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "vp run build",
     "frontendDist": "../dist"

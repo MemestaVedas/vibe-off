@@ -83,6 +83,16 @@ export default defineConfig({
   },
 
   // Vite+ config
+  run: {
+    tasks: {
+      build: {
+        command: 'vp build',
+        cache: true,
+        output: ['dist/**'],
+        untrackedEnv: ['NODE_OPTIONS'],
+      },
+    },
+  },
   fmt: {
     printWidth: 80,
     singleQuote: true,
