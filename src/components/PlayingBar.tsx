@@ -26,6 +26,7 @@ export default function PlayingBar() {
       aria-label={t`Now playing bar`}
       {...stylex.props(styles.playingBar)}
     >
+      <div {...stylex.props(styles.blurFeather)} aria-hidden="true" />
       <div {...stylex.props(styles.primaryFade)} aria-hidden="true" />
       <div {...stylex.props(styles.breathingBloom)} aria-hidden="true" />
       {coverUrl != null && (
@@ -109,13 +110,21 @@ const styles = stylex.create({
     alignItems: 'center',
     columnGap: '16px',
     width: '100%',
-    height: '84px',
+    height: '92px',
     paddingInline: '18px',
-    paddingTop: '12px',
+    paddingTop: '20px',
     paddingBottom: '10px',
     borderRadius: 0,
     backgroundColor: 'transparent',
+  },
+  blurFeather: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
     backdropFilter: 'blur(var(--surface-blur))',
+    maskImage:
+      'linear-gradient(to top, #000 0%, #000 45%, rgba(0, 0, 0, 0.58) 74%, transparent 100%)',
   },
   primaryFade: {
     position: 'absolute',
@@ -123,7 +132,7 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 0,
     backgroundImage:
-      'linear-gradient(to top, var(--md-sys-color-primary) 0%, color-mix(in srgb, var(--md-sys-color-primary) 55%, var(--md-sys-color-primary-container)) 22%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent) 55%, color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent) 85%, color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent) 100%)',
+      'linear-gradient(to top, var(--md-sys-color-primary) 0%, color-mix(in srgb, var(--md-sys-color-primary) 52%, var(--md-sys-color-primary-container)) 24%, color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) 56%, color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent) 84%, transparent 100%)',
   },
   breathingBloom: {
     position: 'absolute',
@@ -144,14 +153,14 @@ const styles = stylex.create({
   },
   coverBleed: {
     position: 'absolute',
-    left: '-20px',
-    top: '-48px',
-    width: '320px',
+    left: '-24px',
+    top: '-36px',
+    width: '340px',
     height: '180px',
     objectFit: 'cover',
     filter: 'blur(36px) saturate(1.4)',
     maskImage:
-      'linear-gradient(90deg, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.2) 48%, transparent 82%)',
+      'radial-gradient(ellipse 85% 95% at 14% 68%, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.2) 52%, transparent 86%)',
     pointerEvents: 'none',
     zIndex: 0,
   },
@@ -161,7 +170,7 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 0,
     backgroundImage:
-      'linear-gradient(to top, color-mix(in srgb, var(--md-sys-color-surface) 44%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-surface) 24%, transparent) 48%, transparent 85%)',
+      'linear-gradient(to top, color-mix(in srgb, var(--md-sys-color-surface) 44%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-surface) 22%, transparent) 50%, transparent 88%)',
   },
   noiseLayer: {
     position: 'absolute',
@@ -171,6 +180,7 @@ const styles = stylex.create({
     backgroundImage: 'var(--noise-svg-url)',
     backgroundRepeat: 'repeat',
     opacity: 'var(--noise-opacity)',
+    maskImage: 'linear-gradient(to top, #000 0%, #000 55%, transparent 100%)',
   },
   left: {
     position: 'relative',

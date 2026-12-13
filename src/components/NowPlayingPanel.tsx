@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
@@ -11,6 +11,10 @@ import useUIStore from '../lib/ui-store';
 import Icon from './Icon';
 import Queue from './Queue';
 
+const MIN_PANEL_WIDTH = 260;
+const DEFAULT_PANEL_WIDTH = 320;
+const ARTWORK_VERTICAL_CLEARANCE = 150;
+
 function getFormatLabel(path: string): string {
   const dot = path.lastIndexOf('.');
   if (dot === -1 || dot === path.length - 1) {
@@ -20,21 +24,26 @@ function getFormatLabel(path: string): string {
 }
 
 /**
- * Right column of the desktop shell: continuous blurred cover backdrop,
- * floating frosted Info/Lyrics/Queue tabs, boundary-less Apple Music
- * progressive-blur artwork hero with hover details & click-to-enlarge
- * lightbox, inline slim progress + format badge, lyrics card, and About.
+ * Right column of the desktop shell: resizable width (clamped so the square
+ * album artwork remains fully visible), dedicated frosted top header above the
+ * content, boundary-less progressive-blur artwork hero with hover details and
+ * click-to-enlarge lightbox, slim progress + format badge, lyrics card, About.
  */
 export default function NowPlayingPanel() {
   const { t } = useLingui();
   const panelOpen = useUIStore((state) => state.panelOpen);
   const panelTab = useUIStore((state) => state.panelTab);
+  const panelWidth = useUIStore((state) => state.panelWidth);
   const setPanelTab = useUIStore((state) => state.setPanelTab);
+  const setPanelWidth = useUIStore((state) => state.setPanelWidth);
   const closePanel = useUIStore((state) => state.closePanel);
 
+  const panelRef = useRef<HTMLElement>(null);
   const [artworkHovered, setArtworkHovered] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [romanized, setRomanized] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
+  const [maxPanelWidth, setMaxPanelWidth] = useState(460);
 
   const track = usePlayingTrack();
   const coverUrl = useCover(track);
@@ -42,6 +51,35 @@ export default function NowPlayingPanel() {
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const formattedDuration = useFormattedDuration(track?.duration ?? null);
+
+  const computeMaxWidth = useCallback(() => {
+    const panelHeight =
+      panelRef.current?.clientHeight ?? Math.max(420, window.innerHeight - 140);
+    const squareLimit = panelHeight - ARTWORK_VERTICAL_CLEARANCE;
+    const viewportLimit = Math.floor(window.innerWidth * 0.45);
+    return Math.max(MIN_PANEL_WIDTH, Math.min(squareLimit, viewportLimit));
+  }, []);
+
+  useEffect(() => {
+    if (!panelOpen) {
+      return;
+    }
+
+    const syncLimits = () => {
+      const nextMax = computeMaxWidth();
+      setMaxPanelWidth(nextMax);
+      const current = useUIStore.getState().panelWidth;
+      if (current > nextMax) {
+        setPanelWidth(nextMax);
+      } else if (current < MIN_PANEL_WIDTH) {
+        setPanelWidth(MIN_PANEL_WIDTH);
+      }
+    };
+
+    syncLimits();
+    window.addEventListener('resize', syncLimits);
+    return () => window.removeEventListener('resize', syncLimits);
+  }, [panelOpen, computeMaxWidth, setPanelWidth]);
 
   useEffect(() => {
     if (!lightboxOpen) {
@@ -64,10 +102,62 @@ export default function NowPlayingPanel() {
     }
   }, [track, coverUrl]);
 
+  const handleResizePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+
+      const startX = event.clientX;
+      const startWidth = panelWidth;
+      const limit = computeMaxWidth();
+      setMaxPanelWidth(limit);
+      setIsResizing(true);
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        const delta = startX - moveEvent.clientX;
+        const clamped = Math.max(
+          MIN_PANEL_WIDTH,
+          Math.min(limit, startWidth + delta),
+        );
+        setPanelWidth(clamped);
+      };
+
+      const onPointerUp = () => {
+        setIsResizing(false);
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    },
+    [panelWidth, computeMaxWidth, setPanelWidth],
+  );
+
+  const handleResizeKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const limit = computeMaxWidth();
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setPanelWidth(Math.min(limit, panelWidth + 16));
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setPanelWidth(Math.max(MIN_PANEL_WIDTH, panelWidth - 16));
+      }
+    },
+    [panelWidth, computeMaxWidth, setPanelWidth],
+  );
+
   if (!panelOpen) {
     return null;
   }
 
+  const clampedWidth = Math.max(
+    MIN_PANEL_WIDTH,
+    Math.min(maxPanelWidth, panelWidth),
+  );
   const progressPct =
     track != null && track.duration > 0
       ? Math.min(100, Math.max(0, (elapsed / track.duration) * 100))
@@ -75,7 +165,45 @@ export default function NowPlayingPanel() {
   const formatBadge = track != null ? getFormatLabel(track.path) : '';
 
   return (
-    <aside aria-label={t`Now playing`} {...stylex.props(styles.panel)}>
+    <aside
+      ref={panelRef}
+      aria-label={t`Now playing`}
+      {...stylex.props(styles.panel)}
+      style={
+        {
+          '--panel-dynamic-width': `${clampedWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      {/* Resizable left edge handle */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t`Resize now playing panel`}
+        aria-valuemin={MIN_PANEL_WIDTH}
+        aria-valuemax={maxPanelWidth}
+        aria-valuenow={clampedWidth}
+        tabIndex={0}
+        onPointerDown={handleResizePointerDown}
+        onKeyDown={handleResizeKeyDown}
+        onDoubleClick={() =>
+          setPanelWidth(Math.min(maxPanelWidth, DEFAULT_PANEL_WIDTH))
+        }
+        title={t`Drag to resize panel`}
+        {...stylex.props(
+          styles.resizeHandle,
+          isResizing && styles.resizeHandleActive,
+        )}
+      >
+        <span
+          aria-hidden="true"
+          {...stylex.props(
+            styles.resizeGrabPill,
+            isResizing && styles.resizeGrabPillActive,
+          )}
+        />
+      </div>
+
       {coverUrl != null && (
         <img
           src={coverUrl}
@@ -88,7 +216,8 @@ export default function NowPlayingPanel() {
       <div {...stylex.props(styles.backdropScrim)} aria-hidden="true" />
       <div {...stylex.props(styles.noiseLayer)} aria-hidden="true" />
 
-      <div {...stylex.props(styles.floatingHeader)}>
+      {/* Dedicated top header separated above the artwork and content */}
+      <div {...stylex.props(styles.panelHeader)}>
         <div
           role="tablist"
           aria-label={t`Now playing tabs`}
@@ -157,7 +286,7 @@ export default function NowPlayingPanel() {
             </div>
           ) : (
             <div {...stylex.props(styles.infoContent)}>
-              {/* Boundary-less Apple Music progressive-blur artwork hero */}
+              {/* Square boundary-less Apple Music progressive-blur artwork hero */}
               <button
                 type="button"
                 aria-label={t`Enlarge album cover`}
@@ -482,7 +611,10 @@ export default function NowPlayingPanel() {
 
 const styles = stylex.create({
   panel: {
-    width: 'var(--shell-panel-width)',
+    width: {
+      default: 'var(--panel-dynamic-width, var(--shell-panel-width))',
+      '@media (max-width: 900px)': 'var(--shell-panel-width)',
+    },
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
@@ -516,6 +648,44 @@ const styles = stylex.create({
     },
     overflow: 'hidden',
   },
+  resizeHandle: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: '10px',
+    zIndex: 8,
+    display: {
+      default: 'flex',
+      '@media (max-width: 900px)': 'none',
+    },
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'ew-resize',
+    touchAction: 'none',
+  },
+  resizeHandleActive: {
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent)',
+  },
+  resizeGrabPill: {
+    width: '3px',
+    height: '32px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface-variant) 35%, transparent)',
+    opacity: {
+      default: 0.35,
+      ':hover': 1,
+    },
+    transitionProperty: 'opacity, background-color, height',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
+  },
+  resizeGrabPillActive: {
+    opacity: 1,
+    height: '48px',
+    backgroundColor: 'var(--md-sys-color-primary)',
+  },
   backdropCover: {
     position: 'absolute',
     inset: '-20%',
@@ -533,7 +703,7 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 0,
     backgroundImage:
-      'linear-gradient(to bottom, transparent 0%, transparent 28%, color-mix(in srgb, var(--md-sys-color-surface-container) 72%, transparent) 55%, var(--md-sys-color-surface-container) 88%)',
+      'linear-gradient(to bottom, transparent 0%, transparent 28%, color-mix(in srgb, var(--md-sys-color-surface-container) 72%, transparent) 58%, var(--md-sys-color-surface-container) 90%)',
   },
   noiseLayer: {
     position: 'absolute',
@@ -544,26 +714,26 @@ const styles = stylex.create({
     backgroundRepeat: 'repeat',
     opacity: 'var(--noise-opacity)',
   },
-  floatingHeader: {
-    position: 'absolute',
-    top: '12px',
-    left: '12px',
-    right: '12px',
+  panelHeader: {
+    position: 'relative',
     zIndex: 5,
+    flexShrink: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: '8px',
-    padding: '4px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+    paddingBlock: '10px',
+    paddingInline: '12px',
   },
   tabList: {
     display: 'flex',
     alignItems: 'center',
     columnGap: '2px',
+    padding: '3px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
   },
   tab: {
     height: '28px',
@@ -596,16 +766,17 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '28px',
-    height: '28px',
+    width: '30px',
+    height: '30px',
     flexShrink: 0,
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
-      default: 'transparent',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent)',
+      default: 'var(--surface-glass-bg)',
+      ':hover': 'var(--surface-glass-high)',
     },
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
     color: 'var(--md-sys-color-on-surface-variant)',
     fontSize: '18px',
     lineHeight: 1,
@@ -632,7 +803,7 @@ const styles = stylex.create({
     position: 'relative',
     display: 'block',
     width: '100%',
-    height: '380px',
+    aspectRatio: '1',
     padding: 0,
     borderWidth: 0,
     borderRadius: 0,
@@ -655,7 +826,7 @@ const styles = stylex.create({
     transform: 'scale(1.08)',
     filter: 'blur(16px) saturate(1.3)',
     maskImage:
-      'linear-gradient(to bottom, transparent 28%, rgba(0, 0, 0, 0.85) 56%, rgba(0, 0, 0, 0.45) 80%, transparent 98%)',
+      'linear-gradient(to bottom, transparent 20%, rgba(0, 0, 0, 0.85) 56%, rgba(0, 0, 0, 0.45) 82%, transparent 98%)',
     pointerEvents: 'none',
   },
   artworkSharp: {
@@ -665,17 +836,17 @@ const styles = stylex.create({
     height: '100%',
     objectFit: 'cover',
     display: 'block',
-    transform: 'scale(1.06)',
+    transform: 'scale(1.05)',
     maskImage:
-      'radial-gradient(125% 108% at 50% 34%, #000 40%, rgba(0, 0, 0, 0.72) 64%, rgba(0, 0, 0, 0.2) 82%, transparent 95%)',
+      'radial-gradient(118% 106% at 50% 42%, #000 44%, rgba(0, 0, 0, 0.75) 68%, rgba(0, 0, 0, 0.22) 86%, transparent 98%)',
     transitionProperty: 'transform',
     transitionDuration: 'var(--motion-duration-spatial-default)',
     transitionTimingFunction: 'var(--motion-spring-spatial-default)',
   },
   artworkSharpHover: {
     transform: {
-      default: 'scale(1.09)',
-      '@media (prefers-reduced-motion: reduce)': 'scale(1.06)',
+      default: 'scale(1.08)',
+      '@media (prefers-reduced-motion: reduce)': 'scale(1.05)',
     },
   },
   artworkPlaceholder: {
@@ -688,7 +859,7 @@ const styles = stylex.create({
   },
   artworkHoverOverlay: {
     position: 'absolute',
-    top: '56px',
+    top: '12px',
     left: '12px',
     right: '12px',
     display: 'flex',
@@ -740,7 +911,7 @@ const styles = stylex.create({
   infoBody: {
     position: 'relative',
     zIndex: 2,
-    marginTop: '-84px',
+    marginTop: '-64px',
     paddingInline: '14px',
     paddingBottom: '16px',
     display: 'flex',
@@ -946,18 +1117,14 @@ const styles = stylex.create({
     flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
-    paddingTop: '60px',
-    paddingInline: '14px',
-    paddingBottom: '14px',
+    padding: '14px',
   },
   tabQueuePad: {
     flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    paddingTop: '56px',
-    paddingInline: '12px',
-    paddingBottom: '12px',
+    padding: '12px',
   },
   emptyState: {
     flexGrow: 1,
@@ -967,8 +1134,7 @@ const styles = stylex.create({
     justifyContent: 'center',
     textAlign: 'center',
     rowGap: '8px',
-    paddingTop: '56px',
-    paddingInline: '16px',
+    padding: '16px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   emptyTitle: {

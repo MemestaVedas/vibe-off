@@ -26,14 +26,15 @@ Related: F10 windows shell, ADR-0002, ADR-0006.
   (`Minimize` tertiary / `Maximize` <-> `Restore` secondary / `Close` error).
 - **Sidebar**: 220 px, flat directly on the living canvas with M3E wavy dividers
   between groups; collapses to 64 px below 1100 px.
-- **Right Panel**: 320 px, closed by default, overlay below 900 px. Frosted tabs
-  (`Info | Lyrics | Queue`) over continuous blurred cover backdrop. `Info` holds
-  an Android Auto–style art card (title/artist overlay, hover details, click to
-  open full cover lightbox), slim progress + format badge, inline lyrics, About.
+- **Right Panel**: 320 px default, resizable via left handle (clamped so square
+  art stays visible), closed by default, overlay below 900 px. Dedicated
+  frosted top header (`Info | Lyrics | Queue`) sits above the content. `Info`
+  holds a progressive-blur square art hero (hover details, click for cover
+  lightbox), slim progress + format badge, inline lyrics, About.
 - **Grounded Playing Bar**: flush to the bottom edge (always visible and
-  directly clickable, no hover-only mini-pill). Seamless vertical gradient from
-  100 % `primary` at the bottom edge to 5 % at the top with breathing blur and
-  micro-noise, morphing Play/Pause, and hue-shifted wavy progress.
+  directly clickable, no hover-only mini-pill). Seamless progressive-blur top
+  fade from 100 % `primary` at the floor to 0-5 % at the top with breathing
+  glow and micro-noise, morphing Play/Pause, and hue-shifted wavy progress.
 - **Scrolling & Sizing**: content card is the main scroller; sidebar/panel
   scroll inside themselves. Min `780 x 520`. Tokens live in `src/m3-tokens.css`.
 

@@ -5,6 +5,7 @@ export type NowPlayingPanelTab = 'info' | 'lyrics' | 'queue';
 type UIState = {
   panelOpen: boolean;
   panelTab: NowPlayingPanelTab;
+  panelWidth: number;
   lyricsWhisperOpen: boolean;
   themeMode: 'dark' | 'light';
   appSeedColor: string;
@@ -12,6 +13,7 @@ type UIState = {
   setPanelTab: (tab: NowPlayingPanelTab) => void;
   openPanelTab: (tab: NowPlayingPanelTab) => void;
   closePanel: () => void;
+  setPanelWidth: (width: number) => void;
   toggleLyricsWhisper: () => void;
   setThemeMode: (mode: 'dark' | 'light') => void;
   setAppSeedColor: (color: string) => void;
@@ -23,6 +25,7 @@ type UIState = {
 const useUIStore = create<UIState>()((set) => ({
   panelOpen: false,
   panelTab: 'info',
+  panelWidth: 320,
   lyricsWhisperOpen: false,
   themeMode: 'dark',
   appSeedColor: '#459ce7',
@@ -37,6 +40,7 @@ const useUIStore = create<UIState>()((set) => ({
       return { panelOpen: true, panelTab: tab };
     }),
   closePanel: () => set({ panelOpen: false }),
+  setPanelWidth: (panelWidth) => set({ panelWidth }),
   toggleLyricsWhisper: () =>
     set((state) => ({ lyricsWhisperOpen: !state.lyricsWhisperOpen })),
   setThemeMode: (themeMode) => set({ themeMode }),
