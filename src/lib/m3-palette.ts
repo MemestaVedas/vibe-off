@@ -248,43 +248,43 @@ export function generateM3Scheme(
   const isLight = mode === 'light';
   const isAmoled = mode === 'amoled';
 
-  const neutralC = isAmoled ? 0.006 : isLight ? 0.016 : 0.014;
+  const neutralC = isAmoled ? 0.006 : isLight ? 0.016 : 0.025;
   const canvas = isAmoled
     ? '#000000'
     : isLight
       ? oklchToHex(0.93, neutralC * 1.1, seedHue)
-      : oklchToHex(0.135, neutralC, seedHue);
+      : oklchToHex(0.145, neutralC, seedHue);
 
   const surfaceLowest = isAmoled
     ? '#000000'
     : isLight
       ? '#ffffff'
-      : oklchToHex(0.13, neutralC, seedHue);
+      : oklchToHex(0.145, neutralC, seedHue);
   const surface = isAmoled
     ? '#050507'
     : isLight
       ? oklchToHex(0.98, neutralC * 0.6, seedHue)
-      : oklchToHex(0.165, neutralC, seedHue);
+      : oklchToHex(0.165, neutralC * 1.05, seedHue);
   const surfaceLow = isAmoled
     ? '#0b0b0f'
     : isLight
       ? oklchToHex(0.96, neutralC * 0.9, seedHue)
-      : oklchToHex(0.19, neutralC, seedHue);
+      : oklchToHex(0.19, neutralC * 1.1, seedHue);
   const surfaceContainer = isAmoled
     ? '#111116'
     : isLight
       ? oklchToHex(0.94, neutralC, seedHue)
-      : oklchToHex(0.22, neutralC * 1.1, seedHue);
+      : oklchToHex(0.225, neutralC * 1.15, seedHue);
   const surfaceHigh = isAmoled
     ? '#191920'
     : isLight
       ? oklchToHex(0.915, neutralC * 1.15, seedHue)
-      : oklchToHex(0.26, neutralC * 1.2, seedHue);
+      : oklchToHex(0.265, neutralC * 1.2, seedHue);
   const surfaceHighest = isAmoled
     ? '#22222b'
     : isLight
       ? oklchToHex(0.89, neutralC * 1.2, seedHue)
-      : oklchToHex(0.305, neutralC * 1.3, seedHue);
+      : oklchToHex(0.31, neutralC * 1.25, seedHue);
 
   const panelBase = isAmoled
     ? oklchToHex(0.125, clamp(seedChroma * 0.22, 0.018, 0.032), seedHue)
@@ -436,8 +436,8 @@ export function generateM3Scheme(
     '--tint-accent': primary,
     '--tint-on-accent': onPrimary,
     '--tint-bar-bg': `color-mix(in srgb, ${surfaceHigh} 78%, transparent)`,
-    '--tint-row-playing-bg': secondaryContainer,
-    '--tint-row-playing-fg': onSecondaryContainer,
+    '--tint-row-playing-bg': primaryContainer,
+    '--tint-row-playing-fg': onPrimaryContainer,
   };
 }
 

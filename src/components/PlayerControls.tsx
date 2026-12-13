@@ -118,9 +118,8 @@ const styles = stylex.create({
     height: '40px',
     borderRadius: 'var(--radius-md)',
     borderWidth: 0,
-    backgroundImage:
-      'linear-gradient(135deg, var(--md-sys-color-energy-start), var(--md-sys-color-primary))',
-    color: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--md-sys-color-primary-container)',
+    color: 'var(--md-sys-color-on-primary-container)',
     boxShadow: {
       default: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
       ':hover':

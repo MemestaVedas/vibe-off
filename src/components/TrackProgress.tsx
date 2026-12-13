@@ -96,7 +96,7 @@ export default function TrackProgress({ trackPlaying }: Props) {
                   <svg
                     {...stylex.props(styles.waveSvg)}
                     width="100%"
-                    height="12"
+                    height="14"
                     aria-hidden="true"
                   >
                     <defs>
@@ -119,21 +119,21 @@ export default function TrackProgress({ trackPlaying }: Props) {
                       <pattern
                         id={patternId}
                         width="20"
-                        height="12"
+                        height="14"
                         patternUnits="userSpaceOnUse"
                       >
                         <path
-                          d="M0 6 Q5 2 10 6 T20 6"
+                          d="M0 7 Q5 2.5 10 7 T20 7"
                           fill="none"
                           stroke={`url(#${gradientId})`}
-                          strokeWidth="2.5"
+                          strokeWidth="3"
                           strokeLinecap="round"
                         />
                       </pattern>
                     </defs>
                     <rect
                       width="100%"
-                      height="12"
+                      height="14"
                       fill={`url(#${patternId})`}
                     />
                   </svg>
@@ -240,7 +240,7 @@ const styles = stylex.create({
     display: 'block',
     flexShrink: 0,
     width: 'calc(100% + 20px)',
-    height: '12px',
+    height: '14px',
     animationName: {
       default: waveSlide,
       '@media (prefers-reduced-motion: reduce)': 'none',
@@ -251,9 +251,9 @@ const styles = stylex.create({
   },
   thumb: {
     width: '4px',
-    height: '14px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-energy-intersection)',
+    height: '16px',
+    borderRadius: '2px',
+    backgroundColor: 'var(--md-sys-color-primary)',
     boxShadow: '0 0 8px var(--md-sys-color-energy-wash)',
     borderWidth: 0,
     cursor: 'pointer',

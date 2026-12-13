@@ -116,8 +116,8 @@
   --tint-accent: var(--md-sys-color-primary);
   --tint-on-accent: var(--md-sys-color-on-primary);
   --tint-bar-bg: var(--surface-glass-high);
-  --tint-row-playing-bg: var(--md-sys-color-secondary-container);
-  --tint-row-playing-fg: var(--md-sys-color-on-secondary-container);
+  --tint-row-playing-bg: var(--md-sys-color-primary-container);
+  --tint-row-playing-fg: var(--md-sys-color-on-primary-container);
 
   /* ------------------------------------------------------------------------
    * Type scale (Google Sans Flex)
