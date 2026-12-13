@@ -27,6 +27,14 @@ function makeTrack(overrides: Partial<Track>): Track {
     disk_no: 1,
     disk_of: 1,
     is_compilation: false,
+    sample_rate: null,
+    bit_depth: null,
+    bitrate: null,
+    format_label: '',
+    is_lossless: false,
+    is_hires: false,
+    isrc: null,
+    lyrics: null,
     ...overrides,
   };
 }

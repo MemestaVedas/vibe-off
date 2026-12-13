@@ -111,6 +111,9 @@ export function getFileExtension(path: string): string {
 }
 
 export function isTrackHiRes(track: Track): boolean {
+  if (track.format_label.length > 0) {
+    return track.is_hires || track.is_lossless;
+  }
   const ext = getFileExtension(track.path);
   if (LOSSLESS_EXTENSIONS.has(ext)) {
     return true;
@@ -119,6 +122,15 @@ export function isTrackHiRes(track: Track): boolean {
 }
 
 export function getTrackFormatBadge(track: Track): string | null {
+  if (track.is_hires) {
+    return 'HI-RES';
+  }
+  if (track.is_lossless) {
+    return track.format_label.startsWith('FLAC') ? 'FLAC' : 'LOSSLESS';
+  }
+  if (track.format_label.length > 0) {
+    return null;
+  }
   if (HIRES_PATTERN.test(track.album) || HIRES_PATTERN.test(track.title)) {
     return 'HI-RES';
   }

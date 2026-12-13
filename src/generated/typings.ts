@@ -29,7 +29,7 @@ export type SortOrder = "Asc" | "Dsc";
  * Track
  * represent a single track, id and path should be unique
  */
-export type Track = { id: string, path: string, title: string, album: string, album_artist: string, artists: Array<string>, genres: Array<string>, year: number | null, duration: number, track_no: number | null, track_of: number | null, disk_no: number | null, disk_of: number | null, is_compilation: boolean, };
+export type Track = { id: string, path: string, title: string, album: string, album_artist: string, artists: Array<string>, genres: Array<string>, year: number | null, duration: number, track_no: number | null, track_of: number | null, disk_no: number | null, disk_of: number | null, is_compilation: boolean, sample_rate: number | null, bit_depth: number | null, bitrate: number | null, format_label: string, is_lossless: boolean, is_hires: boolean, isrc: string | null, lyrics: string | null, };
 
 /**
  * Represents a group of tracks, grouped by "something", lib artist name, or

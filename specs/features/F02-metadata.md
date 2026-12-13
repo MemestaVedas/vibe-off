@@ -30,14 +30,14 @@ Out: writing tags back to files, MusicBrainz lookup, acoustic fingerprinting.
 | disc_no / disc_of   | int?      | tag         | done  |
 | is_compilation      | bool      | tag         | done  |
 | duration            | seconds   | decoded     | done  |
-| sample_rate         | int? Hz   | stream info | open  |
-| bit_depth           | int?      | stream info | open  |
-| bitrate             | int? kbps | stream info | open  |
-| format_label        | text      | derived     | open  |
-| is_lossless         | bool      | codec       | open  |
-| is_hires            | bool      | derived     | open  |
-| isrc                | text?     | tag         | open  |
-| lyrics              | text?     | tag         | open  |
+| sample_rate         | int? Hz   | stream info | done  |
+| bit_depth           | int?      | stream info | done  |
+| bitrate             | int? kbps | stream info | done  |
+| format_label        | text      | derived     | done  |
+| is_lossless         | bool      | codec       | done  |
+| is_hires            | bool      | derived     | done  |
+| isrc                | text?     | tag         | done  |
+| lyrics              | text?     | tag         | done  |
 | cover_path          | text?     | cache       | open  |
 | cover_palette       | json?     | F05         | open  |
 
@@ -77,11 +77,11 @@ Out: writing tags back to files, MusicBrainz lookup, acoustic fingerprinting.
 
 ## Tasks
 
-- T-124 sample rate, bit depth, bitrate — open
-- T-125 format label — open
-- T-126 lossless, hi-res — open
-- T-127 ISRC — open
-- T-128 embedded lyrics — open
+- T-124 sample rate, bit depth, bitrate — done
+- T-125 format label — done
+- T-126 lossless, hi-res — done
+- T-127 ISRC — done
+- T-128 embedded lyrics — done
 - T-129 cover cache path — open
 - T-130 new track-list columns — open
 

@@ -25,6 +25,14 @@ fn sample_track_1() -> Track {
         disk_no: Some(1),
         disk_of: Some(1),
         is_compilation: false,
+        sample_rate: Some(48_000),
+        bit_depth: Some(24),
+        bitrate: None,
+        format_label: "FLAC · 24-bit / 48.0 kHz".to_string(),
+        is_lossless: true,
+        is_hires: true,
+        isrc: Some("JPXX02400001".to_string()),
+        lyrics: Some("[00:01.00]Hello world".to_string()),
     }
 }
 
@@ -44,6 +52,14 @@ fn sample_track_2() -> Track {
         disk_no: None,
         disk_of: None,
         is_compilation: false,
+        sample_rate: Some(44_100),
+        bit_depth: None,
+        bitrate: Some(320),
+        format_label: "MP3 · 320 kbps".to_string(),
+        is_lossless: false,
+        is_hires: false,
+        isrc: None,
+        lyrics: None,
     }
 }
 
@@ -63,6 +79,14 @@ fn sample_track_3() -> Track {
         disk_no: Some(1),
         disk_of: Some(2),
         is_compilation: false,
+        sample_rate: Some(44_100),
+        bit_depth: None,
+        bitrate: Some(192),
+        format_label: "MP3 · 192 kbps".to_string(),
+        is_lossless: false,
+        is_hires: false,
+        isrc: None,
+        lyrics: None,
     }
 }
 
@@ -132,6 +156,14 @@ async fn test_tracks_db() {
             disk_no: None,
             disk_of: None,
             is_compilation: false,
+            sample_rate: Some(44_100),
+            bit_depth: None,
+            bitrate: Some(320),
+            format_label: "MP3 · 320 kbps".to_string(),
+            is_lossless: false,
+            is_hires: false,
+            isrc: None,
+            lyrics: None,
         }]
     );
 

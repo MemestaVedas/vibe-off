@@ -186,7 +186,15 @@ impl DB {
                 track_of = ?,
                 disk_no = ?,
                 disk_of = ?,
-                is_compilation = ?
+                is_compilation = ?,
+                sample_rate = ?,
+                bit_depth = ?,
+                bitrate = ?,
+                format_label = ?,
+                is_lossless = ?,
+                is_hires = ?,
+                isrc = ?,
+                lyrics = ?
             WHERE id = ?
             "#,
         )
@@ -203,6 +211,14 @@ impl DB {
         .bind(track.disk_no)
         .bind(track.disk_of)
         .bind(track.is_compilation)
+        .bind(track.sample_rate)
+        .bind(track.bit_depth)
+        .bind(track.bitrate)
+        .bind(&track.format_label)
+        .bind(track.is_lossless)
+        .bind(track.is_hires)
+        .bind(&track.isrc)
+        .bind(&track.lyrics)
         .bind(&track.id)
         .execute(&mut self.connection)
         .await?;
@@ -238,8 +254,10 @@ impl DB {
                 r#"
                 INSERT INTO tracks (
                     id, path, title, album, album_artist, artists, genres, year,
-                    duration, track_no, track_of, disk_no, disk_of, is_compilation
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    duration, track_no, track_of, disk_no, disk_of, is_compilation,
+                    sample_rate, bit_depth, bitrate, format_label, is_lossless,
+                    is_hires, isrc, lyrics
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 "#,
             )
             .bind(&track.id)
@@ -256,6 +274,14 @@ impl DB {
             .bind(track.disk_no)
             .bind(track.disk_of)
             .bind(track.is_compilation)
+            .bind(track.sample_rate)
+            .bind(track.bit_depth)
+            .bind(track.bitrate)
+            .bind(&track.format_label)
+            .bind(track.is_lossless)
+            .bind(track.is_hires)
+            .bind(&track.isrc)
+            .bind(&track.lyrics)
             .execute(&mut *tx)
             .await?;
         }
@@ -286,7 +312,15 @@ impl DB {
                     track_of = ?,
                     disk_no = ?,
                     disk_of = ?,
-                    is_compilation = ?
+                    is_compilation = ?,
+                    sample_rate = ?,
+                    bit_depth = ?,
+                    bitrate = ?,
+                    format_label = ?,
+                    is_lossless = ?,
+                    is_hires = ?,
+                    isrc = ?,
+                    lyrics = ?
                 WHERE id = ?
                 "#,
             )
@@ -303,6 +337,14 @@ impl DB {
             .bind(track.disk_no)
             .bind(track.disk_of)
             .bind(track.is_compilation)
+            .bind(track.sample_rate)
+            .bind(track.bit_depth)
+            .bind(track.bitrate)
+            .bind(&track.format_label)
+            .bind(track.is_lossless)
+            .bind(track.is_hires)
+            .bind(&track.isrc)
+            .bind(&track.lyrics)
             .bind(&track.id)
             .execute(&mut *tx)
             .await?;

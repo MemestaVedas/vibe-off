@@ -1,4 +1,5 @@
 import { useSortable } from '@dnd-kit/sortable';
+import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import type React from 'react';
 
@@ -65,7 +66,13 @@ export default function TrackRow(props: Props) {
     onPlaybackStart,
   } = props;
 
+  const { t } = useLingui();
   const duration = useFormattedDuration(track.duration);
+  const qualityBadge = track.is_hires
+    ? t`HI-RES`
+    : track.is_lossless
+      ? t`LOSSLESS`
+      : null;
 
   // Drag-and-Drop for playlists
   const {
@@ -149,6 +156,17 @@ export default function TrackRow(props: Props) {
         >
           {track.title}
         </span>
+        {qualityBadge != null && (
+          <span
+            title={track.format_label || undefined}
+            {...stylex.props(
+              cellStyles.qualityBadge,
+              isPlaying && cellStyles.qualityBadgePlaying,
+            )}
+          >
+            {qualityBadge}
+          </span>
+        )}
         {props.showArtistInTitle === true && track.artists.length > 0 && (
           <span {...stylex.props(cellStyles.artistInTitle)}>
             {'— '}
@@ -171,7 +189,7 @@ export default function TrackRow(props: Props) {
             {track.artists.join(', ')}
           </div>
           <div {...stylex.props(cellStyles.cell, cellStyles.album)}>
-            {track.album}
+            {track.album || '—'}
           </div>
           <div {...stylex.props(cellStyles.cell, cellStyles.genre)}>
             {track.genres.join(', ')}
@@ -323,6 +341,24 @@ const cellStyles = stylex.create({
   titleTextPlaying: {
     color: 'var(--tint-row-playing-fg)',
     fontWeight: 620,
+  },
+  qualityBadge: {
+    flexShrink: 0,
+    paddingBlock: '1px',
+    paddingInline: '6px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent)',
+    color: 'var(--md-sys-color-primary)',
+    fontSize: '10px',
+    lineHeight: '14px',
+    fontWeight: 700,
+    letterSpacing: '0.04em',
+  },
+  qualityBadgePlaying: {
+    backgroundColor:
+      'color-mix(in srgb, var(--tint-row-playing-fg) 18%, transparent)',
+    color: 'var(--tint-row-playing-fg)',
   },
   artistInTitle: {
     color: 'var(--md-sys-color-on-surface-variant)',

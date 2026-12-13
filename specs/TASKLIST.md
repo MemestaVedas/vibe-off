@@ -28,8 +28,8 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-105 Search route ranked by relevance
 - [ ] T-106 Scan progress with a cancel button
 - [ ] T-107 Watch folders and rescan on change
-- [ ] T-108 Songs table: number, cover, quality badge, title, artist, album,
-      duration (`ui/library-views.md`)
+- [~] T-108 Songs table: number, cover, quality badge, title, artist, album,
+  duration (`ui/library-views.md`)
 - [x] T-109 Albums, Artists and Folders browse grids
 - [x] T-110 Sidebar counts per library section
 
@@ -38,11 +38,11 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-121 Title, artists, album, album artist, genres, year
 - [x] T-122 Disc number, track number, disc total, track total
 - [x] T-123 Duration
-- [ ] T-124 Sample rate, bit depth, bitrate
-- [ ] T-125 Format label ("FLAC · 24-bit / 48.0 kHz")
-- [ ] T-126 Lossless and hi-res flags
-- [ ] T-127 ISRC
-- [ ] T-128 Embedded lyrics capture
+- [x] T-124 Sample rate, bit depth, bitrate
+- [x] T-125 Format label ("FLAC · 24-bit / 48.0 kHz")
+- [x] T-126 Lossless and hi-res flags
+- [x] T-127 ISRC
+- [x] T-128 Embedded lyrics capture
 - [ ] T-129 Cover cache path, stored per album
 - [ ] T-130 Column set for the new fields in the track list
 
@@ -57,7 +57,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-207 Crossfade with a 0-12 s setting
 - [ ] T-208 AutoMix: tempo and key aware transition
 - [ ] T-209 Restore queue and position on start
-- [ ] T-210 Now-playing panel: art, title, artist, album, format badge
+- [~] T-210 Now-playing panel: art, title, artist, album, format badge
 
 ## M3 — Sound (F04, F05)
 

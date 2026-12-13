@@ -163,7 +163,8 @@ export default function NowPlayingPanel() {
     track != null && track.duration > 0
       ? Math.min(100, Math.max(0, (elapsed / track.duration) * 100))
       : 0;
-  const formatBadge = track != null ? getFormatLabel(track.path) : '';
+  const formatBadge =
+    track != null ? track.format_label || getFormatLabel(track.path) : '';
 
   return (
     <aside
@@ -523,6 +524,20 @@ export default function NowPlayingPanel() {
                         <dt {...stylex.props(styles.aboutTerm)}>{t`Genre`}</dt>
                         <dd {...stylex.props(styles.aboutDesc)}>
                           {track.genres.join(', ')}
+                        </dd>
+                      </div>
+                    )}
+
+                    {track.isrc != null && track.isrc !== '' && (
+                      <div {...stylex.props(styles.aboutRow)}>
+                        <dt {...stylex.props(styles.aboutTerm)}>{t`ISRC`}</dt>
+                        <dd
+                          {...stylex.props(
+                            styles.aboutDesc,
+                            styles.tabularNums,
+                          )}
+                        >
+                          {track.isrc}
                         </dd>
                       </div>
                     )}

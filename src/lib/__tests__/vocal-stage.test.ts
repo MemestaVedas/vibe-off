@@ -32,6 +32,14 @@ function makeTrack(overrides: Partial<Track>): Track {
     disk_no: 1,
     disk_of: 1,
     is_compilation: false,
+    sample_rate: 48000,
+    bit_depth: 24,
+    bitrate: null,
+    format_label: 'FLAC · 24-bit / 48.0 kHz',
+    is_lossless: true,
+    is_hires: true,
+    isrc: null,
+    lyrics: null,
     ...overrides,
   };
 }
