@@ -73,6 +73,16 @@ export function getMemberInitials(name: string): string {
 }
 
 /**
+ * Splits plain unsynced lyrics text into non-empty trimmed lines.
+ */
+export function splitPlainLyrics(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
  * Parses standard synced LRC text into chronological VocalSegments.
  */
 export function parseLrcToSegments(

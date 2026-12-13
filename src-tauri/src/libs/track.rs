@@ -152,7 +152,6 @@ pub fn build_format_label(
  */
 pub fn get_track_from_file(path: &PathBuf) -> AnyResult<Track> {
     match Probe::open(path)
-        .map_err(lofty::error::LoftyError::from)
         .and_then(|p| p.options(ParseOptions::new().read_cover_art(false)).read())
     {
         Ok(tagged_file) => {
@@ -194,7 +193,7 @@ pub fn get_track_from_file(path: &PathBuf) -> AnyResult<Track> {
 
             let is_compilation = tag
                 .get_string(ItemKey::FlagCompilation)
-                .map_or(false, |v| v == "1" || v.eq_ignore_ascii_case("true"));
+                .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
 
             let props = tagged_file.properties();
             let sample_rate = props.sample_rate().filter(|&v| v > 0);

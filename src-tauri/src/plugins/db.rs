@@ -88,9 +88,9 @@ pub struct ScanResult {
     playlist_failures: usize,
 }
 
-/** ----------------------------------------------------------------------------
- * Commands
- * -------------------------------------------------------------------------- */
+// ----------------------------------------------------------------------------
+// Commands
+// ----------------------------------------------------------------------------
 
 /**
  * Scan the selected folders, extract all ID3 tags from it, and update the DB
@@ -168,7 +168,7 @@ async fn scan_library<R: Runtime>(
 
             let p_current = progress.fetch_add(1, Ordering::SeqCst);
 
-            if p_current % 200 == 0 || p_current == total {
+            if p_current.is_multiple_of(200) || p_current == total {
                 info!("Processing tracks {:?}/{:?}", p_current, total);
                 webview_window
                     .emit(

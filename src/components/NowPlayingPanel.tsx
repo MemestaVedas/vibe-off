@@ -11,7 +11,7 @@ import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import player from '../lib/player';
 import { trackLyricsQuery } from '../lib/queries';
 import useUIStore from '../lib/ui-store';
-import { parseLrcToSegments } from '../lib/vocal-stage';
+import { parseLrcToSegments, splitPlainLyrics } from '../lib/vocal-stage';
 import Icon from './Icon';
 import Queue from './Queue';
 
@@ -71,10 +71,7 @@ export default function NowPlayingPanel() {
   const plainLines = useMemo(
     () =>
       trackLyrics != null && !trackLyrics.synced
-        ? trackLyrics.text
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean)
+        ? splitPlainLyrics(trackLyrics.text)
         : [],
     [trackLyrics],
   );

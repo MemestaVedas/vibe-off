@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
+import { parseDuration } from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
@@ -30,18 +31,12 @@ import {
   parseLrcToSegments,
   saveStoredTimeline,
   serializeCastJson,
+  splitPlainLyrics,
   type TrackCastTimeline,
   type VocalSegment,
 } from '../lib/vocal-stage';
 import Icon from './Icon';
 import VocalStageEditor from './VocalStageEditor';
-
-function formatClock(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${mins}:${String(secs).padStart(2, '0')}`;
-}
 
 function buildLineAccentGradient(
   lineSegments: VocalSegment[],
@@ -123,20 +118,16 @@ export default function VocalStageOverlay() {
         ? []
         : liveTrackLyrics.synced
           ? parseLrcToSegments(liveTrackLyrics.text, track.duration * 1000)
-          : liveTrackLyrics.text
-              .split(/\r?\n/)
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((text, index) => ({
-                id: `plain-${index}`,
-                lineIndex: index,
-                startMs: index * 4_000,
-                endMs: (index + 1) * 4_000,
-                text,
-                memberIds: [],
-                source: 'sidecar' as const,
-                verified: false,
-              }));
+          : splitPlainLyrics(liveTrackLyrics.text).map((text, index) => ({
+              id: `plain-${index}`,
+              lineIndex: index,
+              startMs: index * 4_000,
+              endMs: (index + 1) * 4_000,
+              text,
+              memberIds: [],
+              source: 'sidecar' as const,
+              verified: false,
+            }));
 
     setLiveTimeline({
       schemaVersion: 1,
@@ -840,7 +831,7 @@ export default function VocalStageOverlay() {
 
           <div {...stylex.props(styles.scrubberWrap)}>
             <span {...stylex.props(styles.timeLabel)}>
-              {formatClock(currentTimeMs)}
+              {parseDuration(Math.floor(currentTimeMs / 1000))}
             </span>
             <Slider.Root
               min={0}
@@ -862,7 +853,7 @@ export default function VocalStageOverlay() {
               </Slider.Control>
             </Slider.Root>
             <span {...stylex.props(styles.timeLabel)}>
-              {formatClock(totalDurationMs)}
+              {parseDuration(Math.floor(totalDurationMs / 1000))}
             </span>
           </div>
         </footer>

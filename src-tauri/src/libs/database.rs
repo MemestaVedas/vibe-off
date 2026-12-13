@@ -57,10 +57,9 @@ fn build_fts_query(query: &str) -> Option<String> {
     }
 }
 
-/** ----------------------------------------------------------------------------
- * Databases
- * exposes databases for tracks and playlists
- * * -------------------------------------------------------------------------- */
+// ----------------------------------------------------------------------------
+// Databases - exposes databases for tracks and playlists
+// ----------------------------------------------------------------------------
 
 pub struct DB {
     pub connection: SqliteConnection,
