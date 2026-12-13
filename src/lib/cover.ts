@@ -1,13 +1,53 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 
-export async function getCover(path: string): Promise<string | null> {
-  const cover = await invoke<string | null>('plugin:cover|get_cover', {
-    path,
-  });
+const COVER_CACHE_LIMIT = 600;
+const coverCache = new Map<string, string | null>();
+const inflightCovers = new Map<string, Promise<string | null>>();
 
-  if (cover === null) {
-    return null;
+function setCoverCache(path: string, value: string | null): void {
+  if (coverCache.size >= COVER_CACHE_LIMIT) {
+    const oldest = coverCache.keys().next().value;
+    if (oldest !== undefined) {
+      coverCache.delete(oldest);
+    }
+  }
+  coverCache.set(path, value);
+}
+
+export function getCachedCover(path: string): string | null | undefined {
+  return coverCache.get(path);
+}
+
+export async function getCover(path: string): Promise<string | null> {
+  if (coverCache.has(path)) {
+    return coverCache.get(path) ?? null;
   }
 
-  return cover.startsWith('data:') ? cover : convertFileSrc(cover);
+  const inflight = inflightCovers.get(path);
+  if (inflight) {
+    return inflight;
+  }
+
+  const promise = (async () => {
+    try {
+      const cover = await invoke<string | null>('plugin:cover|get_cover', {
+        path,
+      });
+
+      const resolved =
+        cover === null
+          ? null
+          : cover.startsWith('data:')
+            ? cover
+            : convertFileSrc(cover);
+
+      setCoverCache(path, resolved);
+      return resolved;
+    } finally {
+      inflightCovers.delete(path);
+    }
+  })();
+
+  inflightCovers.set(path, promise);
+  return promise;
 }

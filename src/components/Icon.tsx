@@ -1,11 +1,18 @@
 import * as stylex from '@stylexjs/stylex';
 import { error } from '@tauri-apps/plugin-log';
 
+import arrowLeft from '../assets/icons/arrow-left.svg?react';
 import chevronDown from '../assets/icons/chevron-down.svg?react';
 import chevronUp from '../assets/icons/chevron-up.svg?react';
+import clock from '../assets/icons/clock.svg?react';
+import disc from '../assets/icons/disc.svg?react';
+import edit from '../assets/icons/edit.svg?react';
+import filter from '../assets/icons/filter.svg?react';
+import folder from '../assets/icons/folder.svg?react';
 import globe from '../assets/icons/globe.svg?react';
 import list from '../assets/icons/list.svg?react';
 import microphone from '../assets/icons/microphone.svg?react';
+import moreHorizontal from '../assets/icons/more-horizontal.svg?react';
 import musicalNotes from '../assets/icons/musical-notes.svg?react';
 import pause from '../assets/icons/pause.svg?react';
 import play from '../assets/icons/play.svg?react';
@@ -18,6 +25,8 @@ import settings from '../assets/icons/settings.svg?react';
 import shuffle from '../assets/icons/shuffle.svg?react';
 import skipBack from '../assets/icons/skip-back.svg?react';
 import skipForward from '../assets/icons/skip-forward.svg?react';
+import sort from '../assets/icons/sort.svg?react';
+import trash from '../assets/icons/trash.svg?react';
 import volumeHigh from '../assets/icons/volume-high.svg?react';
 import volumeLow from '../assets/icons/volume-low.svg?react';
 import volumeMedium from '../assets/icons/volume-medium.svg?react';
@@ -28,11 +37,18 @@ const icons: Record<
   string,
   React.FunctionComponent<React.SVGProps<SVGSVGElement>>
 > = {
+  arrowLeft,
   chevronDown,
   chevronUp,
+  clock,
+  disc,
+  edit,
+  filter,
+  folder,
   globe,
   list,
   microphone,
+  moreHorizontal,
   musicalNotes,
   pause,
   play,
@@ -45,6 +61,8 @@ const icons: Record<
   shuffle,
   skipBack,
   skipForward,
+  sort,
+  trash,
   volumeHigh,
   volumeLow,
   volumeMedium,

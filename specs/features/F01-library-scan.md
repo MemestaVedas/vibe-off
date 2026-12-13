@@ -79,8 +79,8 @@ normal path, cover download.
 - T-106 Progress and cancel — open
 - T-107 Folder watch — open
 - T-108 Songs table: number, cover, badge, title, artist, album, duration — open
-- T-109 Albums, Artists and Folders browse grids — open
-- T-110 Sidebar counts per library section — open
+- T-109 Albums, Artists and Folders browse grids — done
+- T-110 Sidebar counts per library section — done
 
 ## Open questions
 

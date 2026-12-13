@@ -9,6 +9,14 @@ export const allTracksQuery = {
   refetchOnReconnect: false,
 };
 
+export const allPlaylistsQuery = {
+  queryKey: ['all_playlists'],
+  queryFn: () => DatabaseBridge.getAllPlaylists(),
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};
+
 export const searchTracksQuery = (query: string) => ({
   queryKey: ['search_tracks', query],
   queryFn: () => DatabaseBridge.searchTracks(query),

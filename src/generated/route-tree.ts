@@ -13,14 +13,22 @@ import { Route as SettingsRouteImport } from './../routes/settings'
 import { Route as SearchRouteImport } from './../routes/search'
 import { Route as PlaylistsRouteImport } from './../routes/playlists'
 import { Route as LibraryRouteImport } from './../routes/library'
+import { Route as FoldersRouteImport } from './../routes/folders'
 import { Route as ArtistsRouteImport } from './../routes/artists'
+import { Route as AlbumsRouteImport } from './../routes/albums'
+import { Route as PlaylistsIndexRouteImport } from './../routes/playlists.index'
+import { Route as FoldersIndexRouteImport } from './../routes/folders.index'
+import { Route as ArtistsIndexRouteImport } from './../routes/artists.index'
+import { Route as AlbumsIndexRouteImport } from './../routes/albums.index'
 import { Route as TracksTrackIDRouteImport } from './../routes/tracks.$trackID'
 import { Route as SettingsUiRouteImport } from './../routes/settings.ui'
 import { Route as SettingsLibraryRouteImport } from './../routes/settings.library'
 import { Route as SettingsAudioRouteImport } from './../routes/settings.audio'
 import { Route as SettingsAboutRouteImport } from './../routes/settings.about'
 import { Route as PlaylistsPlaylistIDRouteImport } from './../routes/playlists.$playlistID'
+import { Route as FoldersFolderIDRouteImport } from './../routes/folders.$folderID'
 import { Route as ArtistsArtistIDRouteImport } from './../routes/artists.$artistID'
+import { Route as AlbumsAlbumIDRouteImport } from './../routes/albums.$albumID'
 import { Route as ArtistsPresetsCompilationsRouteImport } from './../routes/artists.presets.compilations'
 
 const SettingsRoute = SettingsRouteImport.update({
@@ -43,10 +51,40 @@ const LibraryRoute = LibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FoldersRoute = FoldersRouteImport.update({
+  id: '/folders',
+  path: '/folders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtistsRoute = ArtistsRouteImport.update({
   id: '/artists',
   path: '/artists',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AlbumsRoute = AlbumsRouteImport.update({
+  id: '/albums',
+  path: '/albums',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaylistsIndexRoute = PlaylistsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PlaylistsRoute,
+} as any)
+const FoldersIndexRoute = FoldersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FoldersRoute,
+} as any)
+const ArtistsIndexRoute = ArtistsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ArtistsRoute,
+} as any)
+const AlbumsIndexRoute = AlbumsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AlbumsRoute,
 } as any)
 const TracksTrackIDRoute = TracksTrackIDRouteImport.update({
   id: '/tracks/$trackID',
@@ -78,10 +116,20 @@ const PlaylistsPlaylistIDRoute = PlaylistsPlaylistIDRouteImport.update({
   path: '/$playlistID',
   getParentRoute: () => PlaylistsRoute,
 } as any)
+const FoldersFolderIDRoute = FoldersFolderIDRouteImport.update({
+  id: '/$folderID',
+  path: '/$folderID',
+  getParentRoute: () => FoldersRoute,
+} as any)
 const ArtistsArtistIDRoute = ArtistsArtistIDRouteImport.update({
   id: '/$artistID',
   path: '/$artistID',
   getParentRoute: () => ArtistsRoute,
+} as any)
+const AlbumsAlbumIDRoute = AlbumsAlbumIDRouteImport.update({
+  id: '/$albumID',
+  path: '/$albumID',
+  getParentRoute: () => AlbumsRoute,
 } as any)
 const ArtistsPresetsCompilationsRoute =
   ArtistsPresetsCompilationsRouteImport.update({
@@ -91,101 +139,143 @@ const ArtistsPresetsCompilationsRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/albums': typeof AlbumsRouteWithChildren
   '/artists': typeof ArtistsRouteWithChildren
+  '/folders': typeof FoldersRouteWithChildren
   '/library': typeof LibraryRoute
   '/playlists': typeof PlaylistsRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/albums/$albumID': typeof AlbumsAlbumIDRoute
   '/artists/$artistID': typeof ArtistsArtistIDRoute
+  '/folders/$folderID': typeof FoldersFolderIDRoute
   '/playlists/$playlistID': typeof PlaylistsPlaylistIDRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/audio': typeof SettingsAudioRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/ui': typeof SettingsUiRoute
   '/tracks/$trackID': typeof TracksTrackIDRoute
+  '/albums/': typeof AlbumsIndexRoute
+  '/artists/': typeof ArtistsIndexRoute
+  '/folders/': typeof FoldersIndexRoute
+  '/playlists/': typeof PlaylistsIndexRoute
   '/artists/presets/compilations': typeof ArtistsPresetsCompilationsRoute
 }
 export interface FileRoutesByTo {
-  '/artists': typeof ArtistsRouteWithChildren
   '/library': typeof LibraryRoute
-  '/playlists': typeof PlaylistsRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/albums/$albumID': typeof AlbumsAlbumIDRoute
   '/artists/$artistID': typeof ArtistsArtistIDRoute
+  '/folders/$folderID': typeof FoldersFolderIDRoute
   '/playlists/$playlistID': typeof PlaylistsPlaylistIDRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/audio': typeof SettingsAudioRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/ui': typeof SettingsUiRoute
   '/tracks/$trackID': typeof TracksTrackIDRoute
+  '/albums': typeof AlbumsIndexRoute
+  '/artists': typeof ArtistsIndexRoute
+  '/folders': typeof FoldersIndexRoute
+  '/playlists': typeof PlaylistsIndexRoute
   '/artists/presets/compilations': typeof ArtistsPresetsCompilationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/albums': typeof AlbumsRouteWithChildren
   '/artists': typeof ArtistsRouteWithChildren
+  '/folders': typeof FoldersRouteWithChildren
   '/library': typeof LibraryRoute
   '/playlists': typeof PlaylistsRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/albums/$albumID': typeof AlbumsAlbumIDRoute
   '/artists/$artistID': typeof ArtistsArtistIDRoute
+  '/folders/$folderID': typeof FoldersFolderIDRoute
   '/playlists/$playlistID': typeof PlaylistsPlaylistIDRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/audio': typeof SettingsAudioRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/ui': typeof SettingsUiRoute
   '/tracks/$trackID': typeof TracksTrackIDRoute
+  '/albums/': typeof AlbumsIndexRoute
+  '/artists/': typeof ArtistsIndexRoute
+  '/folders/': typeof FoldersIndexRoute
+  '/playlists/': typeof PlaylistsIndexRoute
   '/artists/presets/compilations': typeof ArtistsPresetsCompilationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/albums'
     | '/artists'
+    | '/folders'
     | '/library'
     | '/playlists'
     | '/search'
     | '/settings'
+    | '/albums/$albumID'
     | '/artists/$artistID'
+    | '/folders/$folderID'
     | '/playlists/$playlistID'
     | '/settings/about'
     | '/settings/audio'
     | '/settings/library'
     | '/settings/ui'
     | '/tracks/$trackID'
+    | '/albums/'
+    | '/artists/'
+    | '/folders/'
+    | '/playlists/'
     | '/artists/presets/compilations'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/artists'
     | '/library'
-    | '/playlists'
     | '/search'
     | '/settings'
+    | '/albums/$albumID'
     | '/artists/$artistID'
+    | '/folders/$folderID'
     | '/playlists/$playlistID'
     | '/settings/about'
     | '/settings/audio'
     | '/settings/library'
     | '/settings/ui'
     | '/tracks/$trackID'
+    | '/albums'
+    | '/artists'
+    | '/folders'
+    | '/playlists'
     | '/artists/presets/compilations'
   id:
     | '__root__'
+    | '/albums'
     | '/artists'
+    | '/folders'
     | '/library'
     | '/playlists'
     | '/search'
     | '/settings'
+    | '/albums/$albumID'
     | '/artists/$artistID'
+    | '/folders/$folderID'
     | '/playlists/$playlistID'
     | '/settings/about'
     | '/settings/audio'
     | '/settings/library'
     | '/settings/ui'
     | '/tracks/$trackID'
+    | '/albums/'
+    | '/artists/'
+    | '/folders/'
+    | '/playlists/'
     | '/artists/presets/compilations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AlbumsRoute: typeof AlbumsRouteWithChildren
   ArtistsRoute: typeof ArtistsRouteWithChildren
+  FoldersRoute: typeof FoldersRouteWithChildren
   LibraryRoute: typeof LibraryRoute
   PlaylistsRoute: typeof PlaylistsRouteWithChildren
   SearchRoute: typeof SearchRoute
@@ -223,12 +313,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/folders': {
+      id: '/folders'
+      path: '/folders'
+      fullPath: '/folders'
+      preLoaderRoute: typeof FoldersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artists': {
       id: '/artists'
       path: '/artists'
       fullPath: '/artists'
       preLoaderRoute: typeof ArtistsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/albums': {
+      id: '/albums'
+      path: '/albums'
+      fullPath: '/albums'
+      preLoaderRoute: typeof AlbumsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playlists/': {
+      id: '/playlists/'
+      path: '/'
+      fullPath: '/playlists/'
+      preLoaderRoute: typeof PlaylistsIndexRouteImport
+      parentRoute: typeof PlaylistsRoute
+    }
+    '/folders/': {
+      id: '/folders/'
+      path: '/'
+      fullPath: '/folders/'
+      preLoaderRoute: typeof FoldersIndexRouteImport
+      parentRoute: typeof FoldersRoute
+    }
+    '/artists/': {
+      id: '/artists/'
+      path: '/'
+      fullPath: '/artists/'
+      preLoaderRoute: typeof ArtistsIndexRouteImport
+      parentRoute: typeof ArtistsRoute
+    }
+    '/albums/': {
+      id: '/albums/'
+      path: '/'
+      fullPath: '/albums/'
+      preLoaderRoute: typeof AlbumsIndexRouteImport
+      parentRoute: typeof AlbumsRoute
     }
     '/tracks/$trackID': {
       id: '/tracks/$trackID'
@@ -272,12 +404,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaylistsPlaylistIDRouteImport
       parentRoute: typeof PlaylistsRoute
     }
+    '/folders/$folderID': {
+      id: '/folders/$folderID'
+      path: '/$folderID'
+      fullPath: '/folders/$folderID'
+      preLoaderRoute: typeof FoldersFolderIDRouteImport
+      parentRoute: typeof FoldersRoute
+    }
     '/artists/$artistID': {
       id: '/artists/$artistID'
       path: '/$artistID'
       fullPath: '/artists/$artistID'
       preLoaderRoute: typeof ArtistsArtistIDRouteImport
       parentRoute: typeof ArtistsRoute
+    }
+    '/albums/$albumID': {
+      id: '/albums/$albumID'
+      path: '/$albumID'
+      fullPath: '/albums/$albumID'
+      preLoaderRoute: typeof AlbumsAlbumIDRouteImport
+      parentRoute: typeof AlbumsRoute
     }
     '/artists/presets/compilations': {
       id: '/artists/presets/compilations'
@@ -289,25 +435,55 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AlbumsRouteChildren {
+  AlbumsAlbumIDRoute: typeof AlbumsAlbumIDRoute
+  AlbumsIndexRoute: typeof AlbumsIndexRoute
+}
+
+const AlbumsRouteChildren: AlbumsRouteChildren = {
+  AlbumsAlbumIDRoute: AlbumsAlbumIDRoute,
+  AlbumsIndexRoute: AlbumsIndexRoute,
+}
+
+const AlbumsRouteWithChildren =
+  AlbumsRoute._addFileChildren(AlbumsRouteChildren)
+
 interface ArtistsRouteChildren {
   ArtistsArtistIDRoute: typeof ArtistsArtistIDRoute
+  ArtistsIndexRoute: typeof ArtistsIndexRoute
   ArtistsPresetsCompilationsRoute: typeof ArtistsPresetsCompilationsRoute
 }
 
 const ArtistsRouteChildren: ArtistsRouteChildren = {
   ArtistsArtistIDRoute: ArtistsArtistIDRoute,
+  ArtistsIndexRoute: ArtistsIndexRoute,
   ArtistsPresetsCompilationsRoute: ArtistsPresetsCompilationsRoute,
 }
 
 const ArtistsRouteWithChildren =
   ArtistsRoute._addFileChildren(ArtistsRouteChildren)
 
+interface FoldersRouteChildren {
+  FoldersFolderIDRoute: typeof FoldersFolderIDRoute
+  FoldersIndexRoute: typeof FoldersIndexRoute
+}
+
+const FoldersRouteChildren: FoldersRouteChildren = {
+  FoldersFolderIDRoute: FoldersFolderIDRoute,
+  FoldersIndexRoute: FoldersIndexRoute,
+}
+
+const FoldersRouteWithChildren =
+  FoldersRoute._addFileChildren(FoldersRouteChildren)
+
 interface PlaylistsRouteChildren {
   PlaylistsPlaylistIDRoute: typeof PlaylistsPlaylistIDRoute
+  PlaylistsIndexRoute: typeof PlaylistsIndexRoute
 }
 
 const PlaylistsRouteChildren: PlaylistsRouteChildren = {
   PlaylistsPlaylistIDRoute: PlaylistsPlaylistIDRoute,
+  PlaylistsIndexRoute: PlaylistsIndexRoute,
 }
 
 const PlaylistsRouteWithChildren = PlaylistsRoute._addFileChildren(
@@ -333,7 +509,9 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  AlbumsRoute: AlbumsRouteWithChildren,
   ArtistsRoute: ArtistsRouteWithChildren,
+  FoldersRoute: FoldersRouteWithChildren,
   LibraryRoute: LibraryRoute,
   PlaylistsRoute: PlaylistsRouteWithChildren,
   SearchRoute: SearchRoute,

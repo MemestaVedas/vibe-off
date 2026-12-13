@@ -30,8 +30,8 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-107 Watch folders and rescan on change
 - [ ] T-108 Songs table: number, cover, quality badge, title, artist, album,
       duration (`ui/library-views.md`)
-- [ ] T-109 Albums, Artists and Folders browse grids
-- [ ] T-110 Sidebar counts per library section
+- [x] T-109 Albums, Artists and Folders browse grids
+- [x] T-110 Sidebar counts per library section
 
 ### F02 Metadata
 
@@ -144,7 +144,7 @@ tasks below.
 - [x] T-803 Playing bar card: cover tint, round play button, wavy progress
 - [x] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
 - [x] T-805 Songs table restyle: tinted playing row, quality badge
-- [ ] T-806 Album and artist pages: dissolved hero, row cards, in-page search
+- [x] T-806 Album and artist pages: dissolved hero, row cards, in-page search
 - [ ] T-807 Settings dialog: left nav, settings search, grouped rows
 - [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember
       position

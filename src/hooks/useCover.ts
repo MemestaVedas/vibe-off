@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react';
 
 import type { Track } from '../generated/typings';
-import { getCover } from '../lib/cover';
+import { getCachedCover, getCover } from '../lib/cover';
 
 /**
  * Given a track (or null), get its associated cover as an Image src.
+ * Pass `enabled = false` to defer IPC until a card enters the viewport.
  */
-export default function useCover(track: Track | null): string | null {
-  const [coverPath, setCoverPath] = useState<string | null>(null);
+export default function useCover(
+  track: Track | null,
+  enabled = true,
+): string | null {
   const trackPath = track?.path ?? null;
+  const cached = trackPath != null ? getCachedCover(trackPath) : null;
+  const [coverPath, setCoverPath] = useState<string | null>(cached ?? null);
 
   useEffect(() => {
     if (trackPath == null) {
       setCoverPath(null);
+      return;
+    }
+
+    const syncCached = getCachedCover(trackPath);
+    if (syncCached !== undefined) {
+      setCoverPath(syncCached);
+      return;
+    }
+
+    if (!enabled) {
       return;
     }
 
@@ -28,7 +43,7 @@ export default function useCover(track: Track | null): string | null {
     return () => {
       cancelled = true;
     };
-  }, [trackPath]);
+  }, [trackPath, enabled]);
 
   return coverPath;
 }

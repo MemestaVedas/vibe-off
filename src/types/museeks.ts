@@ -57,6 +57,8 @@ export type TrackMutation = Pick<
  */
 export type QueueOrigin =
   | { type: 'library' }
+  | { type: 'album'; albumID: string }
+  | { type: 'folder'; folderID: string }
   | { type: 'playlist'; playlistID: string }
   | { type: 'artist'; artistID: string }
   | { type: 'compilations' }

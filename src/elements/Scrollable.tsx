@@ -3,7 +3,7 @@ import type React from 'react';
 
 type Props = {
   children: React.ReactNode;
-  ref: React.Ref<HTMLDivElement>;
+  ref?: React.Ref<HTMLDivElement>;
 } & React.HTMLAttributes<HTMLDivElement>;
 
 export default function Scrollable(props: Props) {
@@ -18,6 +18,8 @@ export default function Scrollable(props: Props) {
 
 const styles = stylex.create({
   scrollable: {
+    flexGrow: 1,
+    minHeight: 0,
     overflowY: 'auto',
   },
 });

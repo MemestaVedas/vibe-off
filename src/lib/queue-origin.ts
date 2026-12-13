@@ -19,6 +19,22 @@ export function goToPlayingTrack(
       });
       break;
     }
+    case 'album': {
+      void navigate({
+        to: '/albums/$albumID',
+        params: { albumID: queueOrigin.albumID },
+        replace: true,
+      });
+      break;
+    }
+    case 'folder': {
+      void navigate({
+        to: '/folders/$folderID',
+        params: { folderID: queueOrigin.folderID },
+        replace: true,
+      });
+      break;
+    }
     case 'playlist': {
       void navigate({
         to: '/playlists/$playlistID',

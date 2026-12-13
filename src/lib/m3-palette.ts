@@ -543,3 +543,216 @@ export function clearDynamicPalette(): void {
   }
   appliedDynamicKeys = [];
 }
+
+export type TilePalette = {
+  tileBg: string;
+  tileHoverBg: string;
+  overlayBottom: string;
+  fg: string;
+  fgMuted: string;
+  overlayFg: string;
+  overlayFgMuted: string;
+  accent: string;
+  onAccent: string;
+};
+
+/**
+ * Generates Sosu-style jewel-toned card surfaces & scrim overlays from a cover seed.
+ */
+export function generateTilePalette(
+  seedHex: string,
+  mode: ThemeMode,
+): TilePalette {
+  const parsed = hexToOklch(seedHex);
+  const hue = parsed.c < 0.02 ? 230 : parsed.h;
+  const chroma = clamp(parsed.c, 0.08, 0.17);
+  const isLight = mode === 'light';
+
+  const tileBg = isLight
+    ? oklchToHex(0.9, chroma * 0.45, hue)
+    : oklchToHex(0.27, chroma * 0.92, hue);
+  const tileHoverBg = isLight
+    ? oklchToHex(0.86, chroma * 0.52, hue)
+    : oklchToHex(0.32, chroma * 0.95, hue);
+  const overlayBottom = oklchToHex(0.22, chroma * 0.95, hue);
+
+  const fg = ensureContrast(
+    { l: isLight ? 0.18 : 0.96, c: 0.014, h: hue },
+    tileBg,
+    7.0,
+  );
+  const fgMuted = ensureContrast(
+    { l: isLight ? 0.36 : 0.84, c: 0.024, h: hue },
+    tileBg,
+    4.6,
+  );
+
+  const overlayFg = ensureContrast(
+    { l: 0.97, c: 0.012, h: hue },
+    overlayBottom,
+    7.0,
+  );
+  const overlayFgMuted = ensureContrast(
+    { l: 0.84, c: 0.025, h: hue },
+    overlayBottom,
+    4.6,
+  );
+
+  const accent = ensureContrast(
+    { l: isLight ? 0.52 : 0.83, c: clamp(chroma * 1.15, 0.12, 0.22), h: hue },
+    overlayBottom,
+    4.5,
+  );
+  const onAccent = ensureContrast(
+    { l: isLight ? 0.99 : 0.18, c: 0.03, h: hue },
+    accent,
+    4.6,
+  );
+
+  return {
+    tileBg,
+    tileHoverBg,
+    overlayBottom,
+    fg,
+    fgMuted,
+    overlayFg,
+    overlayFgMuted,
+    accent,
+    onAccent,
+  };
+}
+
+export type HeroPalette = {
+  pageBg: string;
+  heroGradientTop: string;
+  heroAccent: string;
+  chipBg: string;
+  chipFg: string;
+  playBg: string;
+  playFg: string;
+  actionBg: string;
+  actionHoverBg: string;
+  actionFg: string;
+  rowBg: string;
+  rowHoverBg: string;
+  rowPlayingBg: string;
+  rowPlayingFg: string;
+  fg: string;
+  fgMuted: string;
+  searchBg: string;
+};
+
+/**
+ * Generates Sosu-style dissolved hero & row card surfaces for Album, Artist,
+ * Playlist, and Folder detail views with >= 4.5:1 text contrast.
+ */
+export function generateHeroPalette(
+  seedHex: string,
+  mode: ThemeMode,
+): HeroPalette {
+  const parsed = hexToOklch(seedHex);
+  const hue = parsed.c < 0.02 ? 230 : parsed.h;
+  const chroma = clamp(parsed.c, 0.08, 0.16);
+  const isLight = mode === 'light';
+  const isAmoled = mode === 'amoled';
+
+  const pageBg = isLight
+    ? oklchToHex(0.95, chroma * 0.24, hue)
+    : isAmoled
+      ? oklchToHex(0.14, chroma * 0.58, hue)
+      : oklchToHex(0.22, chroma * 0.72, hue);
+
+  const heroGradientTop = isLight
+    ? oklchToHex(0.86, chroma * 0.45, hue)
+    : oklchToHex(0.36, chroma * 0.85, hue);
+
+  const heroAccent = ensureContrast(
+    { l: isLight ? 0.34 : 0.88, c: clamp(chroma * 0.85, 0.08, 0.18), h: hue },
+    heroGradientTop,
+    4.6,
+  );
+
+  const fg = ensureContrast(
+    { l: isLight ? 0.18 : 0.96, c: 0.012, h: hue },
+    pageBg,
+    7.0,
+  );
+  const fgMuted = ensureContrast(
+    { l: isLight ? 0.4 : 0.82, c: 0.024, h: hue },
+    pageBg,
+    4.6,
+  );
+
+  const chipBg = isLight
+    ? oklchToHex(0.89, chroma * 0.32, hue)
+    : oklchToHex(0.31, chroma * 0.65, hue);
+  const chipFg = ensureContrast(
+    { l: isLight ? 0.22 : 0.94, c: 0.02, h: hue },
+    chipBg,
+    4.6,
+  );
+
+  const playBg = ensureContrast(
+    { l: isLight ? 0.46 : 0.84, c: clamp(chroma * 1.05, 0.1, 0.2), h: hue },
+    pageBg,
+    3.2,
+  );
+  const playFg = ensureContrast(
+    { l: isLight ? 0.99 : 0.18, c: 0.03, h: hue },
+    playBg,
+    4.6,
+  );
+
+  const actionBg = isLight
+    ? oklchToHex(0.88, chroma * 0.36, hue)
+    : oklchToHex(0.33, chroma * 0.7, hue);
+  const actionHoverBg = isLight
+    ? oklchToHex(0.83, chroma * 0.42, hue)
+    : oklchToHex(0.38, chroma * 0.74, hue);
+  const actionFg = ensureContrast(
+    { l: isLight ? 0.2 : 0.95, c: 0.018, h: hue },
+    actionBg,
+    4.6,
+  );
+
+  const rowBg = isLight
+    ? oklchToHex(0.975, chroma * 0.18, hue)
+    : isAmoled
+      ? oklchToHex(0.18, chroma * 0.55, hue)
+      : oklchToHex(0.25, chroma * 0.68, hue);
+  const rowHoverBg = isLight
+    ? oklchToHex(0.935, chroma * 0.26, hue)
+    : oklchToHex(0.3, chroma * 0.74, hue);
+  const rowPlayingBg = isLight
+    ? oklchToHex(0.895, chroma * 0.36, hue)
+    : oklchToHex(0.34, chroma * 0.82, hue);
+  const rowPlayingFg = ensureContrast(
+    { l: isLight ? 0.18 : 0.97, c: 0.014, h: hue },
+    rowPlayingBg,
+    7.0,
+  );
+
+  const searchBg = isLight
+    ? oklchToHex(0.92, chroma * 0.25, hue)
+    : oklchToHex(0.29, chroma * 0.65, hue);
+
+  return {
+    pageBg,
+    heroGradientTop,
+    heroAccent,
+    chipBg,
+    chipFg,
+    playBg,
+    playFg,
+    actionBg,
+    actionHoverBg,
+    actionFg,
+    rowBg,
+    rowHoverBg,
+    rowPlayingBg,
+    rowPlayingFg,
+    fg,
+    fgMuted,
+    searchBg,
+  };
+}
