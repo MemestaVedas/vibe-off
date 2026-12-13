@@ -26,22 +26,22 @@ tokens in the same change.
   and `--md-sys-color-energy-*` tokens across the whole window (F05) by default.
   Settings lets the user lock to one of 8 App seed colours instead. Nothing
   playing or greyscale covers route through the App seed via the same generator.
-- **Hue-shifting & Guard**: high-luminance stops rotate into neighboring hues to
-  prevent chalky tints; text/surface pairs enforce `>= 4.5:1` (`>= 3:1` large
-  text/icons), including text over dissolved cover melts. Semantic colours and
-  fixed window-control hover hues never take the album palette.
+- **Window Controls & Guard**: Minimize (`tertiary`) and Maximize/Restore
+  (`secondary`) follow the live M3 cover scheme; Close (`error`) and semantic
+  warnings stay fixed. Text/surface pairs enforce `>= 4.5:1` (`>= 3:1` large).
 
 ## M3E Motion Physics
 
-| Action                          | Token / Curve             | Duration |
-| ------------------------------- | ------------------------- | -------- |
-| Hover, `GRAD` optical lift      | Effects fast (no bounce)  | 100 ms   |
-| Shape morph, Play/Pause toggle  | Spatial fast (overshoot)  | ~220 ms  |
-| Window-pill hover energy ripple | Effects default (radial)  | ~240 ms  |
-| Panel / dialog open-close       | Spatial default           | ~300 ms  |
-| Route change                    | Ease-out opacity fade     | 160 ms   |
-| Whole-UI M3 & aura cross-fade   | Non-blocking ambient fade | 450 ms   |
+| Action                         | Token / Curve             | Duration |
+| ------------------------------ | ------------------------- | -------- |
+| Hover, `GRAD` optical lift     | Effects fast (no bounce)  | 100 ms   |
+| Shape morph, Play/Pause toggle | Spatial fast (overshoot)  | ~220 ms  |
+| Window-pill hover energy ripple| Effects default (radial)  | ~240 ms  |
+| Panel / lightbox open-close    | Spatial default           | ~300 ms  |
+| Route change                   | Ease-out opacity fade     | 160 ms   |
+| Whole-UI M3 & aura cross-fade  | Non-blocking ambient fade | 450 ms   |
+| Grounded bar breathing glow    | Non-blocking ambient loop | 6 s      |
 
 Rules: interactive transitions <= 400 ms, ambient fades <= 600 ms.
-`prefers-reduced-motion` disables transforms, spring overshoot, wave motion, and
-ripples, keeping only a 60 ms opacity fade. Animation never blocks input.
+`prefers-reduced-motion` disables transforms, spring overshoot, wave motion,
+breathing loops, and ripples, keeping only a 60 ms fade. Never block input.
