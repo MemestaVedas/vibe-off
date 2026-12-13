@@ -1,13 +1,17 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
+import player from '../lib/player';
+import { trackLyricsQuery } from '../lib/queries';
 import useUIStore from '../lib/ui-store';
+import { parseLrcToSegments } from '../lib/vocal-stage';
 import Icon from './Icon';
 import Queue from './Queue';
 
@@ -40,6 +44,8 @@ export default function NowPlayingPanel() {
   const openStage = useUIStore((state) => state.openStage);
 
   const panelRef = useRef<HTMLElement>(null);
+  const activeTabLineRef = useRef<HTMLButtonElement>(null);
+  const lyricsManualScrollUntilRef = useRef(0);
   const [artworkHovered, setArtworkHovered] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [romanized, setRomanized] = useState(false);
@@ -52,6 +58,45 @@ export default function NowPlayingPanel() {
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const formattedDuration = useFormattedDuration(track?.duration ?? null);
+  const { data: trackLyrics } = useQuery(trackLyricsQuery(track?.id ?? null));
+
+  const syncedSegments = useMemo(
+    () =>
+      trackLyrics?.synced
+        ? parseLrcToSegments(trackLyrics.text, (track?.duration ?? 0) * 1000)
+        : [],
+    [trackLyrics, track?.duration],
+  );
+
+  const plainLines = useMemo(
+    () =>
+      trackLyrics != null && !trackLyrics.synced
+        ? trackLyrics.text
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+        : [],
+    [trackLyrics],
+  );
+
+  const activeLyricIndex = useMemo(() => {
+    const ms = elapsed * 1000;
+    return syncedSegments.findIndex(
+      (seg) => ms >= seg.startMs && ms < seg.endMs,
+    );
+  }, [syncedSegments, elapsed]);
+
+  useEffect(() => {
+    if (panelTab !== 'lyrics' || activeLyricIndex < 0) return;
+    if (Date.now() < lyricsManualScrollUntilRef.current) return;
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    activeTabLineRef.current?.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  }, [panelTab, activeLyricIndex]);
 
   const computeMaxWidth = useCallback(() => {
     const panelHeight =
@@ -432,9 +477,45 @@ export default function NowPlayingPanel() {
                     </div>
                   </div>
                   <div {...stylex.props(styles.lyricsBox)}>
-                    <p {...stylex.props(styles.lyricsEmptyLine)}>
-                      {t`No lyrics loaded for this track yet.`}
-                    </p>
+                    {syncedSegments.length > 0 ? (
+                      <div {...stylex.props(styles.lyricsPeekStack)}>
+                        {(() => {
+                          const base = Math.max(0, activeLyricIndex);
+                          const start = Math.max(0, base - 1);
+                          const slice = syncedSegments.slice(start, start + 3);
+                          return slice.map((seg, offset) => {
+                            const isCurrent =
+                              start + offset === activeLyricIndex;
+                            return (
+                              <p
+                                key={seg.id}
+                                {...stylex.props(
+                                  styles.lyricsPeekLine,
+                                  isCurrent && styles.lyricsPeekLineActive,
+                                )}
+                              >
+                                {seg.text}
+                              </p>
+                            );
+                          });
+                        })()}
+                      </div>
+                    ) : plainLines.length > 0 ? (
+                      <div {...stylex.props(styles.lyricsPeekStack)}>
+                        {plainLines.slice(0, 3).map((line, index) => (
+                          <p
+                            key={`${index}-${line}`}
+                            {...stylex.props(styles.lyricsPeekLine)}
+                          >
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      <p {...stylex.props(styles.lyricsEmptyLine)}>
+                        {t`No lyrics loaded for this track yet.`}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -557,21 +638,91 @@ export default function NowPlayingPanel() {
           ))}
 
         {panelTab === 'lyrics' && (
-          <div {...stylex.props(styles.tabScrollPad)}>
-            <div {...stylex.props(styles.emptyState)}>
-              <Icon name="microphone" size={28} />
-              <p {...stylex.props(styles.emptyTitle)}>{t`No lyrics yet`}</p>
-              <p {...stylex.props(styles.emptyHint)}>
-                {t`Lyrics will appear here once lyrics support is added.`}
-              </p>
-              <button
-                type="button"
-                onClick={openStage}
-                {...stylex.props(styles.miniPillButton)}
-              >
-                {t`Open Vocal Stage`}
-              </button>
-            </div>
+          <div
+            onWheel={() => {
+              lyricsManualScrollUntilRef.current = Date.now() + 5_000;
+            }}
+            {...stylex.props(styles.tabScrollPad)}
+          >
+            {syncedSegments.length > 0 ? (
+              <div {...stylex.props(styles.lyricsTabBody)}>
+                <div {...stylex.props(styles.lyricsTabHeader)}>
+                  <span {...stylex.props(styles.lyricsSourceLabel)}>
+                    {trackLyrics?.source === 'embedded'
+                      ? t`Embedded LRC`
+                      : t`Sidecar .lrc`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openStage}
+                    {...stylex.props(styles.miniPillButton)}
+                  >
+                    {t`Open Vocal Stage`}
+                  </button>
+                </div>
+                <div {...stylex.props(styles.lyricsTabList)}>
+                  {syncedSegments.map((seg, index) => {
+                    const isActive = index === activeLyricIndex;
+                    return (
+                      <button
+                        key={seg.id}
+                        ref={isActive ? activeTabLineRef : undefined}
+                        type="button"
+                        onClick={() =>
+                          player.setCurrentTime(seg.startMs / 1000)
+                        }
+                        {...stylex.props(
+                          styles.lyricsTabLine,
+                          isActive && styles.lyricsTabLineActive,
+                        )}
+                      >
+                        {seg.text}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : plainLines.length > 0 ? (
+              <div {...stylex.props(styles.lyricsTabBody)}>
+                <div {...stylex.props(styles.lyricsTabHeader)}>
+                  <span {...stylex.props(styles.lyricsSourceLabel)}>
+                    {t`Embedded lyrics`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openStage}
+                    {...stylex.props(styles.miniPillButton)}
+                  >
+                    {t`Open Vocal Stage`}
+                  </button>
+                </div>
+                <div {...stylex.props(styles.lyricsTabList)}>
+                  {plainLines.map((line, index) => (
+                    <p
+                      key={`${index}-${line}`}
+                      {...stylex.props(styles.lyricsPlainLine)}
+                    >
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div {...stylex.props(styles.emptyState)}>
+                <Icon name="microphone" size={28} />
+                <p {...stylex.props(styles.emptyTitle)}>{t`No lyrics found`}</p>
+                <p {...stylex.props(styles.emptyHint)}>
+                  {t`Add embedded lyrics or a sidecar .lrc file next to the track.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={openStage}
+                  {...stylex.props(styles.miniPillButton)}
+                >
+                  {t`Open Vocal Stage`}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1078,6 +1229,85 @@ const styles = stylex.create({
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
     color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  lyricsPeekStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '3px',
+    width: '100%',
+  },
+  lyricsPeekLine: {
+    margin: 0,
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    lineHeight: '18px',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    opacity: 0.72,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  lyricsPeekLineActive: {
+    color: 'var(--md-sys-color-on-surface)',
+    fontWeight: 650,
+    opacity: 1,
+  },
+  lyricsTabBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '12px',
+  },
+  lyricsTabHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: '8px',
+  },
+  lyricsSourceLabel: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontWeight: 600,
+  },
+  lyricsTabList: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '4px',
+  },
+  lyricsTabLine: {
+    width: '100%',
+    minHeight: '32px',
+    paddingBlock: '6px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-md)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)',
+    },
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: '14px',
+    lineHeight: '20px',
+    textAlign: 'left',
+    cursor: 'pointer',
+    transitionProperty: 'background-color, color',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
+  },
+  lyricsTabLineActive: {
+    backgroundColor: {
+      default: 'var(--md-sys-color-primary-container)',
+      ':hover': 'var(--md-sys-color-primary-container)',
+    },
+    color: 'var(--md-sys-color-on-primary-container)',
+    fontWeight: 700,
+  },
+  lyricsPlainLine: {
+    margin: 0,
+    paddingBlock: '3px',
+    paddingInline: '6px',
+    fontSize: '14px',
+    lineHeight: '22px',
+    color: 'var(--md-sys-color-on-surface)',
   },
   aboutCard: {
     display: 'flex',

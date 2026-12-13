@@ -12,7 +12,7 @@ import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
-import { allTracksQuery } from '../lib/queries';
+import { allTracksQuery, trackLyricsQuery } from '../lib/queries';
 import useUIStore from '../lib/ui-store';
 import {
   clearStoredTimeline,
@@ -27,6 +27,7 @@ import {
   loadStoredTimeline,
   matchMemberTracks,
   parseCastJson,
+  parseLrcToSegments,
   saveStoredTimeline,
   serializeCastJson,
   type TrackCastTimeline,
@@ -78,6 +79,9 @@ export default function VocalStageOverlay() {
   const liveTimeSec = usePlayingTrackCurrentTime();
   const coverUrl = useCover(track);
   const { data: allTracks = [] } = useQuery(allTracksQuery);
+  const { data: liveTrackLyrics } = useQuery(
+    trackLyricsQuery(track?.id ?? null),
+  );
 
   const [demoMode, setDemoMode] = useState(false);
   const [demoTimeMs, setDemoTimeMs] = useState(0);
@@ -109,18 +113,42 @@ export default function VocalStageOverlay() {
       return;
     }
     const stored = loadStoredTimeline(track.id);
-    setLiveTimeline(
-      stored ?? {
-        schemaVersion: 1,
-        trackKey: track.id,
-        title: track.title,
-        groupName: track.album_artist || track.artists[0] || '',
-        members: [],
-        subUnits: [],
-        segments: [],
-      },
-    );
-  }, [stageOpen, track]);
+    if (stored != null && stored.segments.length > 0) {
+      setLiveTimeline(stored);
+      return;
+    }
+
+    const seededSegments: VocalSegment[] =
+      liveTrackLyrics == null
+        ? []
+        : liveTrackLyrics.synced
+          ? parseLrcToSegments(liveTrackLyrics.text, track.duration * 1000)
+          : liveTrackLyrics.text
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((text, index) => ({
+                id: `plain-${index}`,
+                lineIndex: index,
+                startMs: index * 4_000,
+                endMs: (index + 1) * 4_000,
+                text,
+                memberIds: [],
+                source: 'sidecar' as const,
+                verified: false,
+              }));
+
+    setLiveTimeline({
+      schemaVersion: 1,
+      trackKey: track.id,
+      title: stored?.title ?? track.title,
+      groupName:
+        stored?.groupName ?? (track.album_artist || track.artists[0] || ''),
+      members: stored?.members ?? [],
+      subUnits: stored?.subUnits ?? [],
+      segments: seededSegments,
+    });
+  }, [stageOpen, track, liveTrackLyrics]);
 
   useEffect(() => {
     if (!stageOpen || !isUsingDemo || !demoPlaying) {

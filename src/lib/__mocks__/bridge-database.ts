@@ -3,6 +3,7 @@ import type {
   ScanResult,
   Track,
   TrackGroup,
+  TrackLyrics,
 } from '../../generated/typings';
 import type { DatabaseBridgeInterface } from '../bridge-database';
 
@@ -128,6 +129,14 @@ class DatabaseBridge implements DatabaseBridgeInterface {
       playlist_failures: 0,
       track_failures: 0,
     };
+  }
+
+  async cancelScan(): Promise<void> {
+    return;
+  }
+
+  async getTrackLyrics(_trackID: string): Promise<TrackLyrics | null> {
+    return null;
   }
 
   async getAllArtists(): Promise<Array<string>> {

@@ -110,6 +110,11 @@ function ViewSettingsLibrary() {
           >
             <Trans>Refresh</Trans>
           </Button>
+          {isLibraryRefreshing && (
+            <Button onClick={() => void LibraryAPI.cancelScan()}>
+              <Trans>Cancel</Trans>
+            </Button>
+          )}
         </Flexbox>
         <Setting.Description>
           <Trans>

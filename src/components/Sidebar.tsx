@@ -6,6 +6,7 @@ import type { LinkProps } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import { useCallback, useMemo, useState } from 'react';
 
+import LibraryAPI from '../api/LibraryAPI';
 import PlaylistsAPI from '../api/PlaylistsAPI';
 import useInvalidate from '../hooks/useInvalidate';
 import DatabaseBridge from '../lib/bridge-database';
@@ -311,16 +312,27 @@ function SidebarStatus({ collapsed }: { collapsed: boolean }) {
 
     return (
       <div {...stylex.props(styles.status)}>
-        {isScanning ? (
-          <span
-            {...stylex.props(styles.statusText)}
-          >{t`scanning tracks...`}</span>
-        ) : (
-          <ProgressBar
-            progress={progress}
-            label={total > 0 ? `${current} / ${total}` : ''}
-          />
-        )}
+        <div {...stylex.props(styles.scanRow)}>
+          <div {...stylex.props(styles.scanProgressWrap)}>
+            {isScanning ? (
+              <span
+                {...stylex.props(styles.statusText)}
+              >{t`scanning tracks...`}</span>
+            ) : (
+              <ProgressBar
+                progress={progress}
+                label={total > 0 ? `${current} / ${total}` : ''}
+              />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => void LibraryAPI.cancelScan()}
+            {...stylex.props(styles.cancelScanBtn)}
+          >
+            {t`Cancel`}
+          </button>
+        </div>
       </div>
     );
   }
@@ -599,5 +611,30 @@ const styles = stylex.create({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  scanRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: '8px',
+  },
+  scanProgressWrap: {
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  cancelScanBtn: {
+    flexShrink: 0,
+    minHeight: '28px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'var(--md-sys-color-secondary-container)',
+      ':hover': 'var(--md-sys-color-primary-container)',
+    },
+    color: 'var(--md-sys-color-on-secondary-container)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
   },
 });

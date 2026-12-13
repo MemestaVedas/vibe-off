@@ -1,6 +1,6 @@
 # F08 — Lyrics
 
-Status: `planned` · Milestone M5 · Owner: frontend + Rust
+Status: `in-progress` · Milestone M5 · Owner: frontend + Rust
 Related: F02 metadata, F03 playback.
 
 ## Problem
@@ -55,10 +55,10 @@ Out: karaoke mode, translation, generating lyrics with a model, sharing.
 
 ## Tasks
 
-- T-521 embedded — open
-- T-522 sidecar `.lrc` — open
+- T-521 embedded — in-progress
+- T-522 sidecar `.lrc` — in-progress
 - T-523 LRCLIB — open
-- T-524 synced highlight — open
+- T-524 synced highlight — in-progress
 - T-525 edit and save — open
 - T-526 lyrics pane — open
 

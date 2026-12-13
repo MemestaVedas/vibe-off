@@ -25,6 +25,18 @@ export const searchTracksQuery = (query: string) => ({
   refetchOnReconnect: false,
 });
 
+export const trackLyricsQuery = (trackID: string | null) => ({
+  queryKey: ['track_lyrics', trackID],
+  queryFn: () =>
+    trackID != null
+      ? DatabaseBridge.getTrackLyrics(trackID)
+      : Promise.resolve(null),
+  enabled: trackID != null,
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});
+
 export const configQuery = {
   queryKey: ['config'],
   queryFn: () => ConfigBridge.getAll(),

@@ -24,11 +24,13 @@ fn main() {
                 "database",
                 tauri_build::InlinedPlugin::new().commands(&[
                     "scan_library",
+                    "cancel_scan",
                     "get_all_tracks",
                     "remove_tracks",
                     "get_tracks",
                     "search_tracks",
                     "get_track",
+                    "get_track_lyrics",
                     "update_track",
                     "get_artists",
                     "get_artist_tracks",

@@ -48,6 +48,14 @@ pub struct Track {
     pub lyrics: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct TrackLyrics {
+    pub source: String,
+    pub text: String,
+    pub synced: bool,
+}
+
 /**
  * Represents a group of tracks, grouped by "something", lib artist name, or
  * album name
@@ -288,6 +296,67 @@ pub fn get_tracks_from_paths(mut files: Vec<PathBuf>) -> Vec<AnyResult<Track>> {
         .collect::<Vec<_>>()
 }
 
+/**
+ * Returns true if the text contains at least one synced LRC timestamp like [00:12.34].
+ */
+pub fn is_synced_lrc(text: &str) -> bool {
+    text.lines().any(|line| {
+        let trimmed = line.trim_start();
+        let Some(rest) = trimmed.strip_prefix('[') else {
+            return false;
+        };
+        let Some((tag, _)) = rest.split_once(']') else {
+            return false;
+        };
+        let Some((mins, secs_part)) = tag.split_once(':') else {
+            return false;
+        };
+        !mins.is_empty()
+            && mins.chars().all(|c| c.is_ascii_digit())
+            && secs_part.len() >= 2
+            && secs_part.as_bytes()[0].is_ascii_digit()
+            && secs_part.as_bytes()[1].is_ascii_digit()
+    })
+}
+
+/**
+ * Reads a UTF-8 sidecar `<track>.lrc` file beside `track_path`, if present and non-empty.
+ */
+pub fn read_sidecar_lrc(track_path: &Path) -> Option<String> {
+    let lrc_path = track_path.with_extension("lrc");
+    let raw = std::fs::read_to_string(lrc_path).ok()?;
+    let cleaned = raw.trim_start_matches('\u{feff}');
+    if cleaned.trim().is_empty() {
+        None
+    } else {
+        Some(cleaned.to_string())
+    }
+}
+
+/**
+ * Resolves lyrics for a track using F08 priority: embedded tag first, then sidecar `.lrc`.
+ */
+pub fn resolve_track_lyrics(track: &Track) -> Option<TrackLyrics> {
+    if let Some(embedded) = track.lyrics.as_deref().filter(|s| !s.trim().is_empty()) {
+        return Some(TrackLyrics {
+            source: "embedded".to_string(),
+            text: embedded.to_string(),
+            synced: is_synced_lrc(embedded),
+        });
+    }
+
+    if let Some(sidecar) = read_sidecar_lrc(Path::new(&track.path)) {
+        let synced = is_synced_lrc(&sidecar);
+        return Some(TrackLyrics {
+            source: "lrc".to_string(),
+            text: sidecar,
+            synced,
+        });
+    }
+
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,5 +388,60 @@ mod tests {
         assert!(compute_is_hires(true, Some(24), Some(48_000)));
         assert!(compute_is_hires(true, Some(16), Some(96_000)));
         assert!(!compute_is_hires(false, Some(24), Some(96_000)));
+    }
+
+    #[test]
+    fn detects_synced_lrc_timestamps() {
+        assert!(is_synced_lrc("[00:12.40] Kaze ga fui te"));
+        assert!(is_synced_lrc("[ar:Liella!]\n[01:05.2] Chorus"));
+        assert!(!is_synced_lrc("Plain unsynced lyrics\nSecond line"));
+    }
+
+    #[test]
+    fn resolves_embedded_then_sidecar_lrc_lyrics() {
+        let dir = std::env::temp_dir().join("vibe_off_lyrics_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let audio_path = dir.join("song.flac");
+        let lrc_path = dir.join("song.lrc");
+        std::fs::write(&lrc_path, "\u{feff}[00:05.00] Sidecar line").unwrap();
+
+        let track_sidecar_only = Track {
+            id: "l1".into(),
+            path: audio_path.to_string_lossy().into_owned(),
+            title: "Song".into(),
+            album: "Album".into(),
+            album_artist: "Artist".into(),
+            artists: vec!["Artist".into()],
+            genres: vec![],
+            year: None,
+            duration: 120,
+            track_no: None,
+            track_of: None,
+            disk_no: None,
+            disk_of: None,
+            is_compilation: false,
+            sample_rate: None,
+            bit_depth: None,
+            bitrate: None,
+            format_label: String::new(),
+            is_lossless: true,
+            is_hires: false,
+            isrc: None,
+            lyrics: None,
+        };
+
+        let resolved_sidecar = resolve_track_lyrics(&track_sidecar_only).unwrap();
+        assert_eq!(resolved_sidecar.source, "lrc");
+        assert!(resolved_sidecar.synced);
+        assert_eq!(resolved_sidecar.text, "[00:05.00] Sidecar line");
+
+        let mut track_with_embedded = track_sidecar_only;
+        track_with_embedded.lyrics = Some("Embedded plain text".into());
+        let resolved_embedded = resolve_track_lyrics(&track_with_embedded).unwrap();
+        assert_eq!(resolved_embedded.source, "embedded");
+        assert!(!resolved_embedded.synced);
+        assert_eq!(resolved_embedded.text, "Embedded plain text");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

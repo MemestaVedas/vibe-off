@@ -26,7 +26,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-103 SQLite library with one row per track
 - [x] T-104 FTS5 index over title, artist, album
 - [x] T-105 Search route ranked by relevance
-- [ ] T-106 Scan progress with a cancel button
+- [~] T-106 Scan progress with a cancel button
 - [ ] T-107 Watch folders and rescan on change
 - [~] T-108 Songs table: number, cover, quality badge, title, artist, album,
   duration (`ui/library-views.md`)
@@ -107,10 +107,10 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 
 ### F08 Lyrics
 
-- [ ] T-521 Show embedded lyrics
-- [ ] T-522 Read a sidecar `.lrc` file
+- [~] T-521 Show embedded lyrics
+- [~] T-522 Read a sidecar `.lrc` file
 - [ ] T-523 Fetch lyrics from LRCLIB
-- [ ] T-524 Synced lyrics highlight with playback
+- [~] T-524 Synced lyrics highlight with playback
 - [ ] T-525 Edit and save lyrics
 - [ ] T-526 Lyrics pane in the now-playing panel
 

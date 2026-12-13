@@ -57,6 +57,14 @@ async function scan(
   }
 }
 
+async function cancelScan(): Promise<void> {
+  try {
+    await DatabaseBridge.cancelScan();
+  } catch (err) {
+    logAndNotifyError(err);
+  }
+}
+
 async function addLibraryFolders(paths: Array<string>): Promise<void> {
   try {
     const musicFolders = await ConfigBridge.get('library_folders');
@@ -143,6 +151,7 @@ function setTracksStatus(status?: TrackListStatusInfo): void {
 const LibraryAPI = {
   search,
   scan,
+  cancelScan,
   addLibraryFolders,
   removeLibraryFolder,
   setRefresh,

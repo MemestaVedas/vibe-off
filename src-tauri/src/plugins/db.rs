@@ -6,7 +6,7 @@ use sqlx::{Connection, SqliteConnection};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tauri::Emitter;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime, State};
@@ -18,7 +18,10 @@ use crate::libs::database::{DB, SUPPORTED_PLAYLISTS_EXTENSIONS, SUPPORTED_TRACKS
 use crate::libs::error::{AnyResult, MuseeksError, handle_fatal_error};
 use crate::libs::events::IPCEvent;
 use crate::libs::playlist::Playlist;
-use crate::libs::track::{Track, TrackGroup, get_track_from_file, get_track_id_for_path};
+use crate::libs::track::{
+    Track, TrackGroup, TrackLyrics, get_track_from_file, get_track_id_for_path,
+    resolve_track_lyrics,
+};
 use crate::libs::utils::{TimeLogger, scan_dirs};
 
 use super::config::get_storage_dir;
@@ -32,6 +35,8 @@ impl DBState {
         self.0.lock().await
     }
 }
+
+pub struct ScanCancelState(Arc<AtomicBool>);
 
 /**
  * Database setup
@@ -96,9 +101,12 @@ pub struct ScanResult {
 async fn scan_library<R: Runtime>(
     window: tauri::Window<R>,
     db_state: State<'_, DBState>,
+    cancel_state: State<'_, ScanCancelState>,
     import_paths: Vec<PathBuf>,
     refresh: bool,
 ) -> AnyResult<ScanResult> {
+    cancel_state.0.store(false, Ordering::SeqCst);
+    let cancel_flag = Arc::clone(&cancel_state.0);
     let mut db = db_state.get_lock().await;
 
     let webview_window = window.get_webview_window("main").unwrap();
@@ -154,6 +162,10 @@ async fn scan_library<R: Runtime>(
     let tracks = track_paths
         .par_iter()
         .map(|path| -> AnyResult<Track> {
+            if cancel_flag.load(Ordering::Relaxed) {
+                return Err(MuseeksError::LibraryScanCancelled);
+            }
+
             let p_current = progress.fetch_add(1, Ordering::SeqCst);
 
             if p_current % 200 == 0 || p_current == total {
@@ -174,7 +186,12 @@ async fn scan_library<R: Runtime>(
         .filter_map(Result::ok)
         .collect::<Vec<Track>>();
 
-    let track_failures = track_paths.len() - tracks.len();
+    let was_cancelled = cancel_flag.load(Ordering::Relaxed);
+    let track_failures = if was_cancelled {
+        0
+    } else {
+        track_paths.len() - tracks.len()
+    };
     scan_result.track_count = tracks.len();
     scan_result.track_failures = track_failures;
     info!("{} tracks successfully scanned", tracks.len());
@@ -193,6 +210,11 @@ async fn scan_library<R: Runtime>(
     }
 
     db_insert_logger.complete();
+
+    if was_cancelled {
+        info!("Library scan cancelled by user; partial results preserved");
+        return Ok(scan_result);
+    }
 
     // Now that all tracks are inserted, let's scan for playlists, and import them
     let mut playlist_paths = scan_dirs(&import_paths, &SUPPORTED_PLAYLISTS_EXTENSIONS);
@@ -281,6 +303,12 @@ async fn scan_library<R: Runtime>(
 }
 
 #[tauri::command]
+async fn cancel_scan(cancel_state: State<'_, ScanCancelState>) -> AnyResult<()> {
+    cancel_state.0.store(true, Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
 async fn get_all_tracks(db_state: State<'_, DBState>) -> AnyResult<Vec<Track>> {
     db_state.get_lock().await.get_all_tracks().await
 }
@@ -303,6 +331,15 @@ async fn search_tracks(
 #[tauri::command]
 async fn get_track(db_state: State<'_, DBState>, id: String) -> AnyResult<Option<Track>> {
     db_state.get_lock().await.get_track(&id).await
+}
+
+#[tauri::command]
+async fn get_track_lyrics(
+    db_state: State<'_, DBState>,
+    track_id: String,
+) -> AnyResult<Option<TrackLyrics>> {
+    let track = db_state.get_lock().await.get_track(&track_id).await?;
+    Ok(track.as_ref().and_then(resolve_track_lyrics))
 }
 
 #[tauri::command]
@@ -466,6 +503,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             get_tracks,
             search_tracks,
             get_track,
+            get_track_lyrics,
             remove_tracks,
             update_track,
             get_artists,
@@ -474,7 +512,6 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             has_compilations,
             get_all_playlists,
             get_playlist,
-            get_playlist,
             create_playlist,
             rename_playlist,
             set_playlist_tracks,
@@ -482,9 +519,11 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             delete_playlist,
             reset,
             scan_library,
+            cancel_scan,
         ])
         .setup(|app_handle, _api| {
             let app_handle = app_handle.clone();
+            app_handle.manage(ScanCancelState(Arc::new(AtomicBool::new(false))));
 
             tauri::async_runtime::spawn(async move {
                 let db = match setup().await {

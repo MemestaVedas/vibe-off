@@ -6,6 +6,7 @@ import type {
   ScanResult,
   Track,
   TrackGroup,
+  TrackLyrics,
 } from '../generated/typings';
 
 export interface DatabaseBridgeInterface {
@@ -18,6 +19,8 @@ export interface DatabaseBridgeInterface {
     importPaths: Array<string>,
     refresh?: boolean,
   ): Promise<ScanResult>;
+  cancelScan(): Promise<void>;
+  getTrackLyrics(trackID: string): Promise<TrackLyrics | null>;
   getAllArtists(): Promise<Array<string>>;
   getArtistTracks(artist: string): Promise<Array<TrackGroup>>;
   hasCompilations(): Promise<boolean>;
@@ -83,6 +86,18 @@ class DatabaseBridge implements DatabaseBridgeInterface {
     return invoke('plugin:database|scan_library', {
       importPaths,
       refresh,
+    });
+  }
+
+  @LogExecutionTime
+  async cancelScan(): Promise<void> {
+    return invoke('plugin:database|cancel_scan');
+  }
+
+  @LogExecutionTime
+  async getTrackLyrics(trackID: string): Promise<TrackLyrics | null> {
+    return invoke('plugin:database|get_track_lyrics', {
+      trackId: trackID,
     });
   }
 

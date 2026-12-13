@@ -76,7 +76,7 @@ normal path, cover download.
 
 - T-104 FTS5 index — done
 - T-105 Search route — done
-- T-106 Progress and cancel — open
+- T-106 Progress and cancel — in-progress
 - T-107 Folder watch — open
 - T-108 Songs table: number, cover, badge, title, artist, album, duration — open
 - T-109 Albums, Artists and Folders browse grids — done
