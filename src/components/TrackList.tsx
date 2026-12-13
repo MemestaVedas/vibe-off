@@ -64,7 +64,7 @@ interface TrackListGroupedLayoutProps extends TrackListProps {
 
 type Props = TrackListDefaultLayoutProps | TrackListGroupedLayoutProps;
 
-const ROW_HEIGHT = 40;
+const ROW_HEIGHT = 44;
 const ROW_HEIGHT_COMPACT = 32;
 
 export default function TrackList(props: Props) {

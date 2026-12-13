@@ -3,7 +3,9 @@ import * as stylex from '@stylexjs/stylex';
 import type React from 'react';
 
 import type { Track } from '../generated/typings';
+import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
+import Icon from './Icon';
 import PlayingIndicator from './PlayingIndicator';
 
 export type TrackRowEvents = {
@@ -28,9 +30,28 @@ type Props = {
   isPlaying?: boolean;
   draggable?: boolean;
   simplified?: boolean;
+  compact?: boolean;
   showArtistInTitle?: boolean;
   style?: React.CSSProperties;
 } & TrackRowEvents;
+
+function RowThumbnail({ track }: { track: Track }) {
+  const coverUrl = useCover(track);
+  return (
+    <span {...stylex.props(cellStyles.thumbWrap)} aria-hidden="true">
+      {coverUrl != null ? (
+        <img
+          src={coverUrl}
+          alt=""
+          draggable={false}
+          {...stylex.props(cellStyles.thumbImg)}
+        />
+      ) : (
+        <Icon name="musicalNotes" size={16} />
+      )}
+    </span>
+  );
+}
 
 export default function TrackRow(props: Props) {
   const {
@@ -90,6 +111,9 @@ export default function TrackRow(props: Props) {
       // styles (opaque/tonal rows only — no backdrop-filter or noise for 60 fps scrolling)
       {...stylex.props(
         trackStyles.track,
+        props.simplified === true
+          ? trackStyles.trackSimplified
+          : trackStyles.trackGrid,
         isPlaying && trackStyles.trackPlaying,
         selected && trackStyles.trackSelected,
         isSelectedWithSelectedAbove && trackStyles.selectedWithSelectedAbove,
@@ -114,6 +138,9 @@ export default function TrackRow(props: Props) {
         )}
       </div>
       <div {...stylex.props(cellStyles.cell, cellStyles.title)}>
+        {props.simplified !== true && props.compact !== true && (
+          <RowThumbnail track={track} />
+        )}
         <span
           {...stylex.props(
             cellStyles.titleText,
@@ -158,7 +185,7 @@ export default function TrackRow(props: Props) {
 const trackStyles = stylex.create({
   track: {
     position: 'relative',
-    display: 'flex',
+    display: 'grid',
     alignItems: 'center',
     maxWidth: '100%',
     borderRadius: 'var(--radius-md)',
@@ -180,6 +207,17 @@ const trackStyles = stylex.create({
     transitionProperty: 'background-color, color',
     transitionDuration: 'var(--motion-duration-effects-fast)',
     transitionTimingFunction: 'var(--motion-spring-effects-fast)',
+  },
+  trackGrid: {
+    gridTemplateColumns: {
+      default:
+        '44px minmax(220px, 2fr) 72px minmax(140px, 1.15fr) minmax(150px, 1.25fr) minmax(90px, 0.85fr)',
+      '@media (max-width: 1020px)':
+        '44px minmax(180px, 2fr) 64px minmax(120px, 1.1fr) minmax(120px, 1.2fr)',
+    },
+  },
+  trackSimplified: {
+    gridTemplateColumns: '44px minmax(0, 1fr) 72px',
   },
   trackPlaying: {
     backgroundColor: {
@@ -238,29 +276,42 @@ const cellStyles = stylex.create({
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
   },
   trackPlaying: {
-    width: '44px',
-    flexShrink: 0,
+    minWidth: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   trackIndexPlaying: {
-    color: 'var(--md-sys-color-primary)',
+    color: 'var(--tint-row-playing-fg)',
   },
   trackIndex: {
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontVariantNumeric: 'tabular-nums',
   },
   title: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
     minWidth: 0,
     display: 'flex',
-    alignItems: 'baseline',
-    rowGap: '4px',
-    columnGap: '6px',
+    alignItems: 'center',
+    columnGap: '10px',
+  },
+  thumbWrap: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '6px',
+    overflow: 'hidden',
+    flexShrink: 0,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'var(--md-sys-color-surface-container-high)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
   },
   titleText: {
     minWidth: 0,
@@ -270,7 +321,7 @@ const cellStyles = stylex.create({
     fontWeight: 500,
   },
   titleTextPlaying: {
-    color: 'var(--md-sys-color-primary)',
+    color: 'var(--tint-row-playing-fg)',
     fontWeight: 620,
   },
   artistInTitle: {
@@ -283,26 +334,25 @@ const cellStyles = stylex.create({
     whiteSpace: 'nowrap',
   },
   duration: {
-    width: '7%',
-    minWidth: '70px',
-    flexShrink: 0,
+    minWidth: 0,
     fontVariantNumeric: 'tabular-nums',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   artist: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   album: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   genre: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
     color: 'var(--md-sys-color-on-surface-variant)',
+    display: {
+      default: 'block',
+      '@media (max-width: 1020px)': 'none',
+    },
   },
   rightAligned: {
     textAlign: 'right',

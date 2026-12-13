@@ -141,6 +141,7 @@ export default function TrackListDefault(props: Props) {
                   track={track}
                   isPlaying={trackPlayingID === track.id}
                   index={virtualItem.index}
+                  compact={rowHeight <= 34}
                   onTrackSelect={onTrackSelect}
                   onContextMenu={onContextMenu}
                   onPlaybackStart={onPlaybackStart}

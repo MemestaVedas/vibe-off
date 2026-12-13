@@ -58,7 +58,13 @@ const styles = stylex.create({
       'color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent)',
     color: 'var(--md-sys-color-on-surface-variant)',
     backgroundColor: 'var(--md-sys-color-surface-container-low)',
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns: {
+      default:
+        '44px minmax(220px, 2fr) 72px minmax(140px, 1.15fr) minmax(150px, 1.25fr) minmax(90px, 0.85fr)',
+      '@media (max-width: 1020px)':
+        '44px minmax(180px, 2fr) 64px minmax(120px, 1.1fr) minmax(120px, 1.2fr)',
+    },
     alignItems: 'center',
     width: '100%',
     paddingInline: '8px',
@@ -75,31 +81,27 @@ const styles = stylex.create({
     textTransform: 'uppercase',
   },
   cellTrackPlaying: {
-    width: '44px',
-    flexShrink: 0,
+    minWidth: 0,
     justifyContent: 'center',
     textAlign: 'center',
   },
   cellTrack: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: '0%',
+    minWidth: 0,
   },
   cellDuration: {
-    width: '7%',
-    minWidth: '70px',
-    flexShrink: 0,
+    minWidth: 0,
   },
   cellArtist: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
   },
   cellAlbum: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
   },
   cellGenre: {
-    width: '20%',
-    flexShrink: 0,
+    minWidth: 0,
+    display: {
+      default: 'flex',
+      '@media (max-width: 1020px)': 'none',
+    },
   },
 });
