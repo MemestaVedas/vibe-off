@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "packId": "lovelive-superstar-starter",
+  "name": "Love Live! Superstar!! Starter Pack",
+  "version": "1.1.0",
+  "franchiseId": "love-live",
+  "attribution": [
+    "Structured credits inspired by MusicBrainz; canonical member colors via Love Live! Wiki (CC-BY-SA)"
+  ],
+  "containsLyrics": false,
+  "containsOfficialArt": false,
+  "members": [
+    {
+      "id": "ll-kanon",
+      "mbid": "11111111-0001-4000-8000-000000000001",
+      "franchiseId": "love-live",
+      "name": "Shibuya Kanon",
+      "displayName": "Kanon",
+      "aliases": ["澁谷かのん", "Kanon Shibuya"],
+      "voiceActor": {
+        "id": "va-date-sayuri",
+        "mbid": "11111111-0002-4000-8000-000000000001",
+        "name": "Date Sayuri",
+        "aliases": ["伊達さゆり", "Sayuri Date"]
+      },
+      "colors": { "canonical": "#FF7E24" }
+    },
+    {
+      "id": "ll-keke",
+      "mbid": "11111111-0001-4000-8000-000000000002",
+      "franchiseId": "love-live",
+      "name": "Tang Keke",
+      "displayName": "Keke",
+      "aliases": ["唐可可", "Keke Tang"],
+      "voiceActor": {
+        "id": "va-liyuu",
+        "mbid": "11111111-0002-4000-8000-000000000002",
+        "name": "Liyuu",
+        "aliases": ["黎獄"]
+      },
+      "colors": { "canonical": "#A0FFF6" }
+    },
+    {
+      "id": "ll-chisato",
+      "mbid": "11111111-0001-4000-8000-000000000003",
+      "franchiseId": "love-live",
+      "name": "Arashi Chisato",
+      "displayName": "Chisato",
+      "aliases": ["嵐千砂都", "Chisato Arashi"],
+      "voiceActor": {
+        "id": "va-misaki-nako",
+        "mbid": "11111111-0002-4000-8000-000000000003",
+        "name": "Misaki Nako",
+        "aliases": ["岬なこ", "Nako Misaki"]
+      },
+      "colors": { "canonical": "#FF6E92" }
+    },
+    {
+      "id": "ll-sumire",
+      "mbid": "11111111-0001-4000-8000-000000000004",
+      "franchiseId": "love-live",
+      "name": "Heanna Sumire",
+      "displayName": "Sumire",
+      "aliases": ["平安名すみれ", "Sumire Heanna"],
+      "voiceActor": {
+        "id": "va-payton-naomi",
+        "mbid": "11111111-0002-4000-8000-000000000004",
+        "name": "Payton Naomi",
+        "aliases": ["ペイトン尚未", "Naomi Payton"]
+      },
+      "colors": { "canonical": "#74F467" }
+    },
+    {
+      "id": "ll-ren",
+      "mbid": "11111111-0001-4000-8000-000000000005",
+      "franchiseId": "love-live",
+      "name": "Hazuki Ren",
+      "displayName": "Ren",
+      "aliases": ["葉月恋", "Ren Hazuki"],
+      "voiceActor": {
+        "id": "va-aoyama-nagisa",
+        "mbid": "11111111-0002-4000-8000-000000000005",
+        "name": "Aoyama Nagisa",
+        "aliases": ["青山なぎさ", "Nagisa Aoyama"]
+      },
+      "colors": {
+        "canonical": "#0100A0",
+        "onDark": "#7D8BFF"
+      }
+    },
+    {
+      "id": "ll-kinako",
+      "mbid": "11111111-0001-4000-8000-000000000006",
+      "franchiseId": "love-live",
+      "name": "Sakurakoji Kinako",
+      "displayName": "Kinako",
+      "aliases": ["桜小路きな子", "Kinako Sakurakoji"],
+      "voiceActor": {
+        "id": "va-suzuhara-nozomi",
+        "mbid": "11111111-0002-4000-8000-000000000006",
+        "name": "Suzuhara Nozomi",
+        "aliases": ["鈴原希実", "Nozomi Suzuhara"]
+      },
+      "colors": { "canonical": "#FFF442" }
+    },
+    {
+      "id": "ll-mei",
+      "mbid": "11111111-0001-4000-8000-000000000007",
+      "franchiseId": "love-live",
+      "name": "Yoneme Mei",
+      "displayName": "Mei",
+      "aliases": ["米女メイ", "Mei Yoneme"],
+      "voiceActor": {
+        "id": "va-yabushima-akane",
+        "mbid": "11111111-0002-4000-8000-000000000007",
+        "name": "Yabushima Akane",
+        "aliases": ["薮島朱音", "Akane Yabushima"]
+      },
+      "colors": { "canonical": "#FF3535" }
+    },
+    {
+      "id": "ll-shiki",
+      "mbid": "11111111-0001-4000-8000-000000000008",
+      "franchiseId": "love-live",
+      "name": "Wakana Shiki",
+      "displayName": "Shiki",
+      "aliases": ["若菜四季", "Shiki Wakana"],
+      "voiceActor": {
+        "id": "va-ookuma-wakana",
+        "mbid": "11111111-0002-4000-8000-000000000008",
+        "name": "Ookuma Wakana",
+        "aliases": ["大熊和奏", "Wakana Ookuma"]
+      },
+      "colors": { "canonical": "#B2FFDD" }
+    },
+    {
+      "id": "ll-natsumi",
+      "mbid": "11111111-0001-4000-8000-000000000009",
+      "franchiseId": "love-live",
+      "name": "Onitsuka Natsumi",
+      "displayName": "Natsumi",
+      "aliases": ["鬼塚夏美", "Natsumi Onitsuka"],
+      "voiceActor": {
+        "id": "va-emori-aya",
+        "mbid": "11111111-0002-4000-8000-000000000009",
+        "name": "Emori Aya",
+        "aliases": ["絵森彩", "Aya Emori"]
+      },
+      "colors": { "canonical": "#FF51C4" }
+    },
+    {
+      "id": "ll-wien",
+      "mbid": "11111111-0001-4000-8000-000000000010",
+      "franchiseId": "love-live",
+      "name": "Wien Margarete",
+      "displayName": "Margarete",
+      "aliases": ["ウィーン・マルガレーテ", "Margarete Wien", "Wien"],
+      "voiceActor": {
+        "id": "va-yuina",
+        "mbid": "11111111-0002-4000-8000-000000000010",
+        "name": "Yuina",
+        "aliases": ["結那"]
+      },
+      "colors": { "canonical": "#8E6BFF" }
+    },
+    {
+      "id": "ll-tomari",
+      "mbid": "11111111-0001-4000-8000-000000000011",
+      "franchiseId": "love-live",
+      "name": "Onitsuka Tomari",
+      "displayName": "Tomari",
+      "aliases": ["鬼塚冬毬", "Tomari Onitsuka"],
+      "voiceActor": {
+        "id": "va-sakakura-sakura",
+        "mbid": "11111111-0002-4000-8000-000000000011",
+        "name": "Sakakura Sakura",
+        "aliases": ["坂倉花", "Sakura Sakakura"]
+      },
+      "colors": { "canonical": "#63B3ED" }
+    }
+  ],
+  "units": [
+    {
+      "id": "ll-liella",
+      "mbid": "22222222-0001-4000-8000-000000000001",
+      "kind": "group",
+      "parentId": "love-live",
+      "name": "Liella!",
+      "aliases": ["リエラ", "Liella"],
+      "colors": { "canonical": "#C084FC" },
+      "memberships": [
+        { "memberId": "ll-kanon", "joined": "2020-12-14", "left": null },
+        { "memberId": "ll-keke", "joined": "2020-12-14", "left": null },
+        { "memberId": "ll-chisato", "joined": "2020-12-14", "left": null },
+        { "memberId": "ll-sumire", "joined": "2020-12-14", "left": null },
+        { "memberId": "ll-ren", "joined": "2020-12-14", "left": null },
+        { "memberId": "ll-kinako", "joined": "2022-04-28", "left": null },
+        { "memberId": "ll-mei", "joined": "2022-04-28", "left": null },
+        { "memberId": "ll-shiki", "joined": "2022-04-28", "left": null },
+        { "memberId": "ll-natsumi", "joined": "2022-04-28", "left": null },
+        { "memberId": "ll-wien", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-tomari", "joined": "2023-04-28", "left": null }
+      ]
+    },
+    {
+      "id": "ll-catchu",
+      "mbid": "22222222-0001-4000-8000-000000000002",
+      "kind": "subunit",
+      "parentId": "ll-liella",
+      "name": "CatChu!",
+      "aliases": ["キャッチュー"],
+      "colors": { "canonical": "#FF6F61" },
+      "memberships": [
+        { "memberId": "ll-kanon", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-sumire", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-mei", "joined": "2023-04-28", "left": null }
+      ]
+    },
+    {
+      "id": "ll-kaleidoscore",
+      "mbid": "22222222-0001-4000-8000-000000000003",
+      "kind": "subunit",
+      "parentId": "ll-liella",
+      "name": "KALEIDOSCORE",
+      "aliases": ["カレイドスコア"],
+      "colors": { "canonical": "#60A5FA" },
+      "memberships": [
+        { "memberId": "ll-keke", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-ren", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-wien", "joined": "2023-04-28", "left": null }
+      ]
+    },
+    {
+      "id": "ll-syncrise",
+      "mbid": "22222222-0001-4000-8000-000000000004",
+      "kind": "subunit",
+      "parentId": "ll-liella",
+      "name": "5yncri5e!",
+      "aliases": ["シンクライズ", "5yncri5e"],
+      "colors": { "canonical": "#F472B6" },
+      "memberships": [
+        { "memberId": "ll-chisato", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-kinako", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-shiki", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-natsumi", "joined": "2023-04-28", "left": null },
+        { "memberId": "ll-tomari", "joined": "2023-04-28", "left": null }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "id": "ll-mirai-wa-kaze-no-you-ni",
+      "mbid": "33333333-0001-4000-8000-000000000001",
+      "franchiseId": "love-live",
+      "title": "Mirai wa Kaze no You ni",
+      "aliases": ["未来は風のように", "Mirai wa Kaze no Yo ni"],
+      "originalVersionId": "ll-mirai-wa-kaze-no-you-ni--orig-5"
+    },
+    {
+      "id": "ll-alternative-catchu",
+      "mbid": "33333333-0001-4000-8000-000000000002",
+      "franchiseId": "love-live",
+      "title": "Alterna-tive!!",
+      "aliases": ["オルタネティブ", "Alternative"],
+      "originalVersionId": "ll-alternative-catchu--orig"
+    }
+  ],
+  "versions": [
+    {
+      "id": "ll-mirai-wa-kaze-no-you-ni--orig-5",
+      "workId": "ll-mirai-wa-kaze-no-you-ni",
+      "mbid": "44444444-0001-4000-8000-000000000001",
+      "isrc": "JPLAY2100001",
+      "kind": "original",
+      "unitId": "ll-liella",
+      "creditKind": "group",
+      "memberIds": ["ll-kanon", "ll-keke", "ll-chisato", "ll-sumire", "ll-ren"],
+      "releaseDate": "2021-08-04",
+      "expectedDurationMs": 247000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-mirai-wa-kaze-no-you-ni--orig-5",
+        "expectedDurationMs": 247000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-kanon", "ll-keke", "ll-chisato", "ll-sumire", "ll-ren"],
+        "songParts": [
+          [12000, 42000, "Verse 1"],
+          [42000, 74000, "Chorus 1"]
+        ],
+        "segments": [
+          [12000, 17200, [0], 0],
+          [17200, 22400, [1], 0],
+          [22400, 27600, [2, 3], 0],
+          [27600, 32800, [4], 0],
+          [32800, 42000, [0, 1, 2], 0],
+          [36000, 42000, [3, 4], 1],
+          [42000, 62000, [-1], 0],
+          [62000, 74000, [0, 4], 0]
+        ]
+      }
+    },
+    {
+      "id": "ll-mirai-wa-kaze-no-you-ni--kanon-solo",
+      "workId": "ll-mirai-wa-kaze-no-you-ni",
+      "mbid": "44444444-0001-4000-8000-000000000002",
+      "kind": "solo",
+      "unitId": null,
+      "creditKind": "solo",
+      "memberIds": ["ll-kanon"],
+      "releaseDate": "2022-03-02",
+      "expectedDurationMs": 247000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-mirai-wa-kaze-no-you-ni--kanon-solo",
+        "expectedDurationMs": 247000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-kanon"],
+        "segments": [[12000, 74000, [0], 0]]
+      }
+    },
+    {
+      "id": "ll-alternative-catchu--orig",
+      "workId": "ll-alternative-catchu",
+      "mbid": "44444444-0001-4000-8000-000000000003",
+      "kind": "original",
+      "unitId": "ll-catchu",
+      "creditKind": "subunit",
+      "memberIds": ["ll-kanon", "ll-sumire", "ll-mei"],
+      "releaseDate": "2023-08-02",
+      "expectedDurationMs": 225000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-alternative-catchu--orig",
+        "expectedDurationMs": 225000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-kanon", "ll-sumire", "ll-mei"],
+        "segments": [
+          [10000, 18000, [0], 0],
+          [18000, 26000, [2], 0],
+          [26000, 34000, [1], 0],
+          [34000, 56000, [-1], 0]
+        ]
+      }
+    }
+  ]
+}

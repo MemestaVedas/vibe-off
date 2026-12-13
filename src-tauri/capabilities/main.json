@@ -61,7 +61,14 @@
     "database:allow-reset",
     "default-view:allow-set",
     "sleepblocker:allow-enable",
-    "sleepblocker:allow-disable"
+    "sleepblocker:allow-disable",
+    "cast:allow-import-pack",
+    "cast:allow-list-packs",
+    "cast:allow-resolve-track",
+    "cast:allow-save-override",
+    "cast:allow-reset-override",
+    "cast:allow-set-offset",
+    "cast:allow-get-graph"
   ],
   "platforms": ["windows"]
 }

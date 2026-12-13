@@ -1,42 +1,39 @@
 # F11 — Vocal stage and cast
 
 Status: `in-progress` · Milestone M7 · Owner: frontend + Rust
-Related: [F03](F03-playback.md), [F08](F08-lyrics.md), [ADR-0007](../decisions/0007-vocal-stage-companion-worker.md).
+Related: [F03](F03-playback.md), [F08](F08-lyrics.md), [ADR-0007](../decisions/0007-vocal-stage-companion-worker.md), [Idol Spec](../../docs/idol-song-support-spec.md).
 
 ## Problem
 
-Multi-singer and idol tracks hide who is singing each line and treat groups as flat artist strings. Listeners cannot view live singer highlights in fullscreen, jump from a performer to their solo and group songs, or refine singer timelines across a group's discography.
+Multi-singer and idol tracks hide who is singing each line and treat groups as flat artist strings. Listeners cannot view live singer highlights in fullscreen, jump from a performer to their solo and group songs, or explore member and unit connections without heavy runtime cost.
 
 ## Scope
 
-In: Cast/Roster model (members with avatar, signature colour, aliases, voiceprint; groups and sub-units with era lineups), Fullscreen Stage mode (member icon strip, color-coded synced lyrics with duet/mid-line splits and All, sub-unit pills, clickable member list with solo + group tracks), stage line/cast editor, `.cast.json` v1 import/export, and Phase 2 local AI companion worker with voiceprint feedback.
+In: Single flat `.pack.json` (`schemaVersion: 1`, zero code/lyrics/official art) compiled into SQLite + FTS5 + category-split `graph_edges`, separate `voiceActor` credits, Work vs. Version split, `{ memberId, joined, left }` memberships (plus dual K-ON! units), 4-tier track binding, compact `.cast.json` (`v: 1` tuples flattened on load into non-overlapping `sliceIndex` slices, `offsetMs`, `.ttml`/Enhanced `.lrc` import), Bake-Once Vocal Stage + Tap-to-Tag (`1`-`9`/`0`/`-`/`=`/`A`/`Shift`), Oshi mode, track-level `base_pack_crc32` override conflict badge, and two-lane queue + sandboxed CLI agent bridge.
 
-Out: Bundled Python/PyTorch runtime in the installer, cloud uploads, syllable-level karaoke, live line-distribution bar charts.
+Out: Bundled audio ML runtimes in core app, cloud uploads, 60 fps rAF polling, live `backdrop-filter` over animating glows, syllable-level karaoke.
 
 ## Requirements
 
-- R-01 Store Cast/Roster in SQLite (`members`, `ensembles`, `ensemble_members`, `track_cast`, `singer_segments`, `voice_profiles`); survive rescans via stable track identity.
-- R-02 Fullscreen Stage renders the track's member icon strip in signature colours; active singer(s) highlight and scale in real time while inactive members dim.
-- R-03 Synced lyrics render colour-coded by active singer(s), supporting single singer, multi-singer gradients, mid-line timed segments, sub-unit pills, and "All"; clicking a line seeks playback.
-- R-04 Individual members list under the strip; clicking one opens their member view with matching solo and group tracks in the library.
-- R-05 Contrast guard (`>= 4.5:1`) applies to all member colour badges and text; transitions obey `prefers-reduced-motion`.
-- R-06 Stage editor lets the user toggle 1+ members, sub-units, or "All" per line, split a line mid-line, paste `.lrc`, and edit cast members.
-- R-07 Portable `<track>.cast.json` (schema v1) supports import and export without raw embeddings. Lookup order: user DB edits, then sidecar `.cast.json`, then unassigned.
-- R-08 Phase 2 optional local AI companion worker runs externally via JSON-stdio + `JobProgress` events, returning draft tags, confidence (`0.0-1.0`), and compact embeddings; cancellable.
-- R-09 Confirming or correcting an AI line (or enrolling a solo track) saves its embedding under the member's `voice_profiles` tagged by `model_id` and updates their centroid locally.
-- R-10 Fullscreen Stage keeps the frameless title bar usable, closes on `Escape`, and adds zero idle cost when closed.
+- R-01 Compile flat `.pack.json` into SQLite (`members`, `units`, `unit_memberships`, `works`, `versions`, `cast_entities_fts`, `graph_edges`, `graph_edge_works`, `user_overrides`); auto-upsert stub `franchise` parents, resolve multi-pack ID collisions via `pack_priority`, and auto-derive WCAG `>= 4.5:1` OKLCH `onDark`/`onLight` colours on import.
+- R-02 Keep `voiceActor` separate from character `aliases`, separate Work (`originalVersionId` for graph) from Version, and prefer explicit credits over `{ joined, left }` date fallback.
+- R-03 Bind tracks via 4-tier waterfall: embedded IDs -> FLAC `STREAMINFO` MD5 / `audioPayloadSize` + frame hash (excluding tag containers) -> Navidrome plural tags + LRCLIB duration (`+-2000 ms`) -> lazy `fpcalc` fallback.
+- R-04 Parse/export compact `.cast.json` (`v: 1` `[startMs, endMs, memberIndices, role]` with `-1`=All, `0`=lead, `1`=bg, per-track `offsetMs`) plus `.ttml`/Enhanced `.lrc`; flatten overlapping segments on load into sorted non-overlapping `[startMs, endMs, leadIndices[], bgIndices[]]` slices.
+- R-05 Render Fullscreen Stage "Bake Once, Render Cheap": offscreen blurred cover texture behind capsule, GPU `transform`/`opacity` animations only, single `sliceIndex` pointer sync, flattened `leadIndices[]` gradient seek bar, Tap-to-Tag (`1`-`9`/`0`/`-`/`=` indices `0`-`11`, `A`=All, `Shift`=bg), and Oshi mode.
+- R-06 Clicking a member opens their profile (solo/unit/group tracks); connection graph uses cached `(x, y)` coordinates and category-split `graph_edges` (`w_group`, `w_subunit`, `w_duet`) + `graph_edge_works` for instant Group/Sub-unit/Duet toggles and edge song lists.
+- R-07 Trust order `user > wiki > ai`; store track-level `.cast.json` overrides with a single 32-bit `base_pack_crc32` hash and surface a non-blocking inline conflict badge with 1-click "Reset to pack default".
+- R-08 Two-lane background queue (`concurrency = 1`, JIT + low-priority idle trickle, `ETag` HTTP cache, 30-day `nextRetryAt`) sources MusicBrainz/LRCLIB/Fandom and pipes stripped lyrics via `stdin` to a sandboxed, tools-disabled external CLI agent (`45-60 s` timeout, bounds-checked `stdout` `.cast.json`, `0 MB` idle RAM).
 
 ## Acceptance criteria
 
-- AC-01 Play a 9-member timeline; active member icons glow and lyrics colour-code in sync across solo, duet, mid-line split, sub-unit, and "All" lines.
-- AC-02 Click a member tile; their member view opens with matching solo and group tracks playable from the sheet.
-- AC-03 Edit a line's singers, split a line mid-line, paste `.lrc`, and export/re-import `.cast.json` v1 with identical segments.
-- AC-04 Run Phase 2 AI auto-label; draft lines show confidence scores and cancelling stops the worker cleanly.
-- AC-05 Correct an AI line; its embedding updates the member's `model_id`-scoped voiceprint locally.
+- AC-01 Import flat `.pack.json`; FTS5 matches aliases, stub franchise roots upsert cleanly, `graph_edges` precomputes split `(w_group, w_subunit, w_duet)` weights once per work, and SQLite returns OKLCH contrast-safe colours.
+- AC-02 Play a track with overlapping `lead`/`bg` segments and `offsetMs` shift; flattened `sliceIndex` sync, `leadIndices[]` seek-bar gradient, and Oshi jumps run without rAF polling.
+- AC-03 Override or split a track via Tap-to-Tag; updating the pack never clobbers the track-level override and shows the inline conflict badge only when `base_pack_crc32` changed.
+- AC-04 Run JIT/idle queue on a lyric page; tools-disabled CLI agent obeys timeout/bounds checks, emits valid lyric-free `.cast.json` (or falls back to Tap-to-Tag), and exits immediately.
 
 ## Technical notes
 
-Prototype starts in frontend (`src/lib/vocal-stage.ts`, `VocalStageOverlay.tsx`, `VocalStageEditor.tsx`, `localStorage`) before M7 SQLite migration, `plugins/cast.rs`, and `bridge-cast.ts`.
+Full schemas and pipeline details live in [idol-song-support-spec.md](../../docs/idol-song-support-spec.md). Prototype starts in frontend (`src/lib/vocal-stage.ts`, `VocalStageOverlay.tsx`, `VocalStageEditor.tsx`, `localStorage`) before M7 SQLite migration, `plugins/cast.rs`, and `bridge-cast.ts`.
 
 ## Tasks
 
@@ -44,4 +41,4 @@ See [TASKLIST](../TASKLIST.md): `T-701`–`T-708`.
 
 ## Open questions
 
-- Default solo-enrollment confidence threshold before auto-accepting AI lines. Default: `0.78`.
+- Default CLI agent `stdin`/`stdout` adapter timeout and retry policy. Default: `45 s` timeout, `30 d` `nextRetryAt` on unresolvable tracks.

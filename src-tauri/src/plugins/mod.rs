@@ -10,6 +10,7 @@ pub mod debug;
  * Core features
  */
 pub mod app_menu;
+pub mod cast;
 pub mod cover;
 pub mod file_associations;
 

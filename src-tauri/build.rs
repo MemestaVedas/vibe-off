@@ -53,6 +53,18 @@ fn main() {
             .plugin(
                 "sleepblocker",
                 tauri_build::InlinedPlugin::new().commands(&["enable", "disable"]),
+            )
+            .plugin(
+                "cast",
+                tauri_build::InlinedPlugin::new().commands(&[
+                    "import_pack",
+                    "list_packs",
+                    "resolve_track",
+                    "save_override",
+                    "reset_override",
+                    "set_offset",
+                    "get_graph",
+                ]),
             ),
     )
     .expect("Failed to run tauri-build");

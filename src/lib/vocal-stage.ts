@@ -6,6 +6,8 @@ export interface CastMember {
   name: string;
   displayName: string;
   colorHex: string;
+  colorOnDark?: string;
+  colorOnLight?: string;
   avatarUrl?: string;
   aliases: string[];
   subUnitId?: string | null;
@@ -19,6 +21,31 @@ export interface CastEnsemble {
   memberIds: string[];
 }
 
+export type VocalRole = 0 | 1;
+
+export type CompactCastTuple = [number, number, number[], VocalRole];
+
+export interface CompactCastDocument {
+  v: 1;
+  versionId: string;
+  expectedDurationMs: number;
+  durationToleranceMs: number;
+  source: 'user' | 'wiki' | 'cli-ai';
+  cast: string[];
+  songParts?: Array<[number, number, string]>;
+  segments: CompactCastTuple[];
+}
+
+export interface StateTimelineSlice {
+  startMs: number;
+  endMs: number;
+  leadIndices: number[];
+  bgIndices: number[];
+  leadMemberIds: string[];
+  bgMemberIds: string[];
+  isAll: boolean;
+}
+
 export interface VocalSegment {
   id: string;
   lineIndex: number;
@@ -28,6 +55,7 @@ export interface VocalSegment {
   memberIds: string[];
   ensembleId?: string | null;
   isAll?: boolean;
+  role?: VocalRole;
   source: 'user' | 'sidecar' | 'ai';
   confidence?: number;
   verified?: boolean;
@@ -404,6 +432,723 @@ export function clearStoredTimeline(trackKey: string): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+// ============================================================================
+// M1 Compact `.cast.json` v1, Flattened Timeline, Seek Bake & Native Parsers
+// ============================================================================
+
+/**
+ * Standard IEEE CRC-32 checksum matching Rust `cast::crc32`.
+ */
+export function computeCrc32(input: string): number {
+  const bytes = new TextEncoder().encode(input);
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) {
+    crc ^= bytes[i];
+    for (let bit = 0; bit < 8; bit += 1) {
+      const mask = -(crc & 1);
+      crc = (crc >>> 1) ^ (0xedb88320 & mask);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function expandSegmentMembers(
+  seg: VocalSegment,
+  castIds: string[],
+  subUnitMap: Map<string, CastEnsemble>,
+): { memberIds: string[]; isAll: boolean } {
+  if (seg.isAll) {
+    return { memberIds: [...castIds], isAll: true };
+  }
+  const expanded = new Set<string>();
+  if (seg.ensembleId) {
+    const unit = subUnitMap.get(seg.ensembleId);
+    if (unit) {
+      for (const m of unit.memberIds) expanded.add(m);
+    }
+  }
+  for (const m of seg.memberIds) {
+    expanded.add(m);
+  }
+  return { memberIds: Array.from(expanded), isAll: false };
+}
+
+function arraysEqual<T>(a: T[], b: T[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * Flattens overlapping lead/bg VocalSegments once into a sorted, non-overlapping state timeline.
+ */
+export function flattenSegmentsToTimeline(
+  segments: VocalSegment[],
+  castIds: string[],
+  subUnits: CastEnsemble[] = [],
+): StateTimelineSlice[] {
+  const valid = segments.filter(
+    (s) =>
+      Number.isFinite(s.startMs) &&
+      Number.isFinite(s.endMs) &&
+      s.endMs > s.startMs,
+  );
+  if (valid.length === 0) return [];
+
+  const boundsSet = new Set<number>();
+  for (const s of valid) {
+    boundsSet.add(s.startMs);
+    boundsSet.add(s.endMs);
+  }
+  const bounds = Array.from(boundsSet).sort((a, b) => a - b);
+  const castIndexMap = new Map(castIds.map((id, idx) => [id, idx]));
+  const subUnitMap = new Map(subUnits.map((u) => [u.id, u]));
+
+  const rawSlices: StateTimelineSlice[] = [];
+  for (let i = 0; i < bounds.length - 1; i += 1) {
+    const startMs = bounds[i];
+    const endMs = bounds[i + 1];
+    if (endMs <= startMs) continue;
+
+    const leadMemberSet = new Set<string>();
+    const bgMemberSet = new Set<string>();
+    const leadIndexSet = new Set<number>();
+    const bgIndexSet = new Set<number>();
+    let isAll = false;
+
+    for (const seg of valid) {
+      if (seg.startMs <= startMs && seg.endMs >= endMs) {
+        const { memberIds, isAll: segAll } = expandSegmentMembers(
+          seg,
+          castIds,
+          subUnitMap,
+        );
+        if (segAll && seg.role !== 1) {
+          isAll = true;
+        }
+        const targetMembers = seg.role === 1 ? bgMemberSet : leadMemberSet;
+        const targetIndices = seg.role === 1 ? bgIndexSet : leadIndexSet;
+
+        if (segAll) {
+          targetIndices.add(-1);
+        }
+        for (const mid of memberIds) {
+          targetMembers.add(mid);
+          const idx = castIndexMap.get(mid);
+          if (idx !== undefined) {
+            targetIndices.add(idx);
+          }
+        }
+      }
+    }
+
+    if (leadMemberSet.size === 0 && bgMemberSet.size === 0 && !isAll) {
+      continue;
+    }
+
+    const slice: StateTimelineSlice = {
+      startMs,
+      endMs,
+      leadIndices: Array.from(leadIndexSet),
+      bgIndices: Array.from(bgIndexSet),
+      leadMemberIds: Array.from(leadMemberSet),
+      bgMemberIds: Array.from(bgMemberSet),
+      isAll,
+    };
+
+    const prev = rawSlices[rawSlices.length - 1];
+    if (
+      prev &&
+      prev.endMs === slice.startMs &&
+      prev.isAll === slice.isAll &&
+      arraysEqual(prev.leadMemberIds, slice.leadMemberIds) &&
+      arraysEqual(prev.bgMemberIds, slice.bgMemberIds)
+    ) {
+      prev.endMs = slice.endMs;
+    } else {
+      rawSlices.push(slice);
+    }
+  }
+
+  return rawSlices;
+}
+
+/**
+ * Binary-search lookup for the active slice containing timeMs (`startMs <= timeMs < endMs`).
+ */
+export function findSliceIndex(
+  slices: StateTimelineSlice[],
+  timeMs: number,
+): number {
+  let lo = 0;
+  let hi = slices.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const slice = slices[mid];
+    if (timeMs < slice.startMs) {
+      hi = mid - 1;
+    } else if (timeMs >= slice.endMs) {
+      lo = mid + 1;
+    } else {
+      return mid;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Binary-search lookup for the earliest slice boundary strictly after timeMs.
+ */
+export function getNextSliceStartMs(
+  slices: StateTimelineSlice[],
+  timeMs: number,
+): number | null {
+  let lo = 0;
+  let hi = slices.length - 1;
+  let ans: number | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    if (slices[mid].startMs > timeMs) {
+      ans = slices[mid].startMs;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return ans;
+}
+
+/**
+ * Compiles flattened timeline slices once into a CSS linear-gradient string for the seek bar.
+ */
+export function bakeSeekBarGradient(
+  slices: StateTimelineSlice[],
+  durationMs: number,
+  memberColors: Map<string, string>,
+  oshiMemberId?: string | null,
+): string {
+  const neutral = 'rgba(255, 255, 255, 0.16)';
+  if (slices.length === 0 || durationMs <= 0) {
+    return `linear-gradient(90deg, ${neutral} 0%, ${neutral} 100%)`;
+  }
+
+  const stops: string[] = [];
+  let cursorPct = 0;
+
+  for (const slice of slices) {
+    const startPct = Math.max(
+      0,
+      Math.min(100, (slice.startMs / durationMs) * 100),
+    );
+    const endPct = Math.max(
+      startPct,
+      Math.min(100, (slice.endMs / durationMs) * 100),
+    );
+
+    if (startPct > cursorPct + 0.05) {
+      stops.push(`${neutral} ${cursorPct.toFixed(2)}%`);
+      stops.push(`${neutral} ${startPct.toFixed(2)}%`);
+    }
+
+    const matchesOshi =
+      oshiMemberId == null ||
+      slice.isAll ||
+      slice.leadMemberIds.includes(oshiMemberId) ||
+      slice.bgMemberIds.includes(oshiMemberId);
+
+    if (!matchesOshi) {
+      const muted = 'rgba(255, 255, 255, 0.10)';
+      stops.push(`${muted} ${startPct.toFixed(2)}%`);
+      stops.push(`${muted} ${endPct.toFixed(2)}%`);
+    } else if (slice.isAll) {
+      const cA = '#fb923c';
+      const cB = '#a78bfa';
+      stops.push(`${cA} ${startPct.toFixed(2)}%`);
+      stops.push(`${cB} ${endPct.toFixed(2)}%`);
+    } else {
+      const sourceIds =
+        oshiMemberId &&
+        slice.bgMemberIds.includes(oshiMemberId) &&
+        !slice.leadMemberIds.includes(oshiMemberId)
+          ? slice.bgMemberIds
+          : slice.leadMemberIds.length > 0
+            ? slice.leadMemberIds
+            : slice.bgMemberIds;
+      const colors = sourceIds
+        .map((id) => memberColors.get(id))
+        .filter((c): c is string => Boolean(c));
+
+      if (colors.length === 0) {
+        stops.push(`${neutral} ${startPct.toFixed(2)}%`);
+        stops.push(`${neutral} ${endPct.toFixed(2)}%`);
+      } else if (colors.length === 1) {
+        stops.push(`${colors[0]} ${startPct.toFixed(2)}%`);
+        stops.push(`${colors[0]} ${endPct.toFixed(2)}%`);
+      } else {
+        const midPct = (startPct + endPct) / 2;
+        stops.push(`${colors[0]} ${startPct.toFixed(2)}%`);
+        stops.push(`${colors[1]} ${midPct.toFixed(2)}%`);
+        stops.push(`${colors[colors.length - 1]} ${endPct.toFixed(2)}%`);
+      }
+    }
+
+    cursorPct = endPct;
+  }
+
+  if (cursorPct < 99.95) {
+    stops.push(`${neutral} ${cursorPct.toFixed(2)}%`);
+    stops.push(`${neutral} 100.00%`);
+  }
+
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+/**
+ * Finds the timestamp of the previous or next slice where an Oshi member sings.
+ */
+export function findOshiJumpMs(
+  slices: StateTimelineSlice[],
+  memberId: string,
+  currentMs: number,
+  direction: 'prev' | 'next',
+): number | null {
+  const matching = slices.filter(
+    (slice) =>
+      slice.isAll ||
+      slice.leadMemberIds.includes(memberId) ||
+      slice.bgMemberIds.includes(memberId),
+  );
+  if (matching.length === 0) return null;
+
+  if (direction === 'next') {
+    const next = matching.find((slice) => slice.startMs > currentMs + 50);
+    return next ? next.startMs : null;
+  }
+
+  for (let i = matching.length - 1; i >= 0; i -= 1) {
+    if (matching[i].endMs <= currentMs) {
+      return matching[i].startMs;
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses and strictly validates compact `.cast.json` v1 tuple payloads.
+ */
+export function parseCompactCastJson(raw: string): CompactCastDocument {
+  let cleaned = raw.trim();
+  const fenceMatch = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenceMatch) {
+    cleaned = fenceMatch[1].trim();
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    throw new Error('Invalid JSON syntax in compact .cast.json.');
+  }
+
+  if (parsed == null || typeof parsed !== 'object') {
+    throw new Error('Compact cast JSON must be an object.');
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  if (obj.v !== 1) {
+    throw new Error('Unsupported compact cast format version (expected v: 1).');
+  }
+  if (typeof obj.versionId !== 'string' || !obj.versionId.trim()) {
+    throw new Error('Compact cast JSON requires versionId.');
+  }
+  if (!Array.isArray(obj.cast) || obj.cast.some((c) => typeof c !== 'string')) {
+    throw new Error('Compact cast JSON requires a string[] cast array.');
+  }
+  if (!Array.isArray(obj.segments)) {
+    throw new Error('Compact cast JSON requires segments tuples.');
+  }
+
+  const castLen = obj.cast.length;
+  for (const tuple of obj.segments) {
+    if (!Array.isArray(tuple) || tuple.length < 4) {
+      throw new Error(
+        'Each compact segment must be [startMs, endMs, memberIndices, role].',
+      );
+    }
+    const [startMs, endMs, indices, role] = tuple;
+    if (
+      typeof startMs !== 'number' ||
+      !Number.isFinite(startMs) ||
+      typeof endMs !== 'number' ||
+      !Number.isFinite(endMs) ||
+      endMs <= startMs
+    ) {
+      throw new Error('Compact segment requires finite startMs < endMs.');
+    }
+    if (role !== 0 && role !== 1) {
+      throw new Error('Compact segment role must be 0 (lead) or 1 (bg).');
+    }
+    if (!Array.isArray(indices)) {
+      throw new Error('Compact segment memberIndices must be an array.');
+    }
+    for (const idx of indices) {
+      if (typeof idx !== 'number' || !Number.isInteger(idx)) {
+        throw new Error('Compact segment member index must be an integer.');
+      }
+      if (idx !== -1 && (idx < 0 || idx >= castLen)) {
+        throw new Error(
+          `Member index ${idx} out of bounds for cast length ${castLen}.`,
+        );
+      }
+    }
+  }
+
+  return {
+    v: 1,
+    versionId: obj.versionId,
+    expectedDurationMs:
+      typeof obj.expectedDurationMs === 'number' &&
+      Number.isFinite(obj.expectedDurationMs)
+        ? obj.expectedDurationMs
+        : 0,
+    durationToleranceMs:
+      typeof obj.durationToleranceMs === 'number' &&
+      Number.isFinite(obj.durationToleranceMs)
+        ? obj.durationToleranceMs
+        : 2000,
+    source:
+      obj.source === 'wiki' || obj.source === 'cli-ai' || obj.source === 'user'
+        ? obj.source
+        : 'user',
+    cast: obj.cast as string[],
+    songParts: Array.isArray(obj.songParts)
+      ? (obj.songParts as Array<[number, number, string]>)
+      : undefined,
+    segments: obj.segments as CompactCastTuple[],
+  };
+}
+
+/**
+ * Serializes compact `.cast.json` v1 with zero lyric text.
+ */
+export function serializeCompactCastJson(doc: CompactCastDocument): string {
+  return JSON.stringify(doc);
+}
+
+/**
+ * Converts an in-memory TrackCastTimeline to copyright-safe compact `.cast.json` v1.
+ */
+export function timelineToCompactCast(
+  timeline: TrackCastTimeline,
+  versionId: string,
+  expectedDurationMs: number,
+  source: 'user' | 'wiki' | 'cli-ai' = 'user',
+): CompactCastDocument {
+  const cast = timeline.members.map((m) => m.id);
+  const castIndexMap = new Map(cast.map((id, i) => [id, i]));
+  const subUnitMap = new Map(timeline.subUnits.map((u) => [u.id, u]));
+
+  const tuples: CompactCastTuple[] = [];
+  for (const seg of timeline.segments) {
+    if (
+      !Number.isFinite(seg.startMs) ||
+      !Number.isFinite(seg.endMs) ||
+      seg.endMs <= seg.startMs
+    ) {
+      continue;
+    }
+    const role: VocalRole = seg.role === 1 ? 1 : 0;
+    if (seg.isAll) {
+      tuples.push([seg.startMs, seg.endMs, [-1], role]);
+      continue;
+    }
+    const expanded = expandSegmentMembers(seg, cast, subUnitMap);
+    const indices = expanded.memberIds
+      .map((id) => castIndexMap.get(id))
+      .filter((idx): idx is number => idx !== undefined);
+    tuples.push([seg.startMs, seg.endMs, indices, role]);
+  }
+
+  return {
+    v: 1,
+    versionId,
+    expectedDurationMs,
+    durationToleranceMs: 2500,
+    source,
+    cast,
+    segments: tuples,
+  };
+}
+
+/**
+ * Expands compact `.cast.json` tuples onto local synced lyric lines (matched by time/index).
+ */
+export function compactCastToSegments(
+  doc: CompactCastDocument,
+  existingSegments: VocalSegment[] = [],
+): VocalSegment[] {
+  const sortedExisting = [...existingSegments].sort(
+    (a, b) => a.startMs - b.startMs,
+  );
+
+  return doc.segments.map(([startMs, endMs, indices, role], idx) => {
+    const isAll = indices.includes(-1);
+    const memberIds = isAll
+      ? []
+      : indices
+          .map((memberIdx) => doc.cast[memberIdx])
+          .filter((id): id is string => Boolean(id));
+
+    let matchedText = '';
+    let bestDist = 1500;
+    for (const ex of sortedExisting) {
+      const dist = Math.abs(ex.startMs - startMs);
+      if (dist <= bestDist && ex.text.trim()) {
+        bestDist = dist;
+        matchedText = ex.text;
+      }
+    }
+    if (!matchedText && sortedExisting[idx]?.text) {
+      matchedText = sortedExisting[idx].text;
+    }
+
+    return {
+      id: `compact-${idx}-${startMs}`,
+      lineIndex: idx,
+      startMs,
+      endMs,
+      text: matchedText || `Segment ${idx + 1}`,
+      memberIds,
+      isAll,
+      role,
+      source:
+        doc.source === 'cli-ai'
+          ? 'ai'
+          : doc.source === 'wiki'
+            ? 'sidecar'
+            : 'user',
+      verified: doc.source !== 'cli-ai',
+    };
+  });
+}
+
+function parseTimestampToMs(raw: string): number {
+  const val = raw.trim();
+  if (val.endsWith('s')) {
+    const secs = Number.parseFloat(val.slice(0, -1));
+    return Number.isFinite(secs) ? Math.round(secs * 1000) : 0;
+  }
+  const parts = val.split(':').map((p) => Number.parseFloat(p));
+  if (parts.length === 3) {
+    return Math.round((parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000);
+  }
+  if (parts.length === 2) {
+    return Math.round((parts[0] * 60 + parts[1]) * 1000);
+  }
+  if (parts.length === 1 && Number.isFinite(parts[0])) {
+    return Math.round(parts[0] * 1000);
+  }
+  return 0;
+}
+
+function stripXmlTags(input: string): string {
+  return input
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Parses Apple Music `.ttml` (`ttm:agent` & `ttm:role="x-bg"`) into compact cast + segments.
+ */
+export function parseTtmlToCompactCast(
+  xmlText: string,
+  castIds: string[],
+  versionId: string,
+  expectedDurationMs = 0,
+): { doc: CompactCastDocument; segments: VocalSegment[] } {
+  const pRegex = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+  const spanBgRegex =
+    /<span\b[^>]*ttm:role=["']x-bg["'][^>]*>([\s\S]*?)<\/span>/gi;
+  const segments: VocalSegment[] = [];
+  const tuples: CompactCastTuple[] = [];
+
+  let lineIndex = 0;
+  for (const match of xmlText.matchAll(pRegex)) {
+    const attrs = match[1];
+    const body = match[2];
+    const beginMatch = attrs.match(/\bbegin=["']([^"']+)["']/i);
+    const endMatch = attrs.match(/\bend=["']([^"']+)["']/i);
+    if (!beginMatch || !endMatch) continue;
+
+    const startMs = parseTimestampToMs(beginMatch[1]);
+    const endMs = Math.max(startMs + 200, parseTimestampToMs(endMatch[1]));
+    const agentMatch = attrs.match(/\bttm:agent=["']([^"']+)["']/i);
+    const agentRaw = agentMatch?.[1]?.toLowerCase() ?? 'v1';
+
+    let indices: number[] = [];
+    let isAll = false;
+    if (agentRaw === 'all' || agentRaw === 'group' || agentRaw === 'v_all') {
+      indices = [-1];
+      isAll = true;
+    } else {
+      const agentNum = Number.parseInt(agentRaw.replace(/\D+/g, ''), 10);
+      const castIdx =
+        Number.isFinite(agentNum) && agentNum >= 1 && agentNum <= castIds.length
+          ? agentNum - 1
+          : 0;
+      indices = castIds.length > 0 ? [castIdx] : [];
+    }
+
+    const bgMatches = Array.from(body.matchAll(spanBgRegex));
+    const leadBody = body.replace(spanBgRegex, '');
+    const leadText = stripXmlTags(leadBody);
+
+    if (leadText) {
+      const memberIds = isAll
+        ? []
+        : indices
+            .map((i) => castIds[i])
+            .filter((id): id is string => Boolean(id));
+      segments.push({
+        id: `ttml-${lineIndex}-lead`,
+        lineIndex,
+        startMs,
+        endMs,
+        text: leadText,
+        memberIds,
+        isAll,
+        role: 0,
+        source: 'sidecar',
+        verified: true,
+      });
+      tuples.push([startMs, endMs, indices, 0]);
+    }
+
+    for (const bgMatch of bgMatches) {
+      const bgText = stripXmlTags(bgMatch[1]);
+      if (!bgText) continue;
+      const bgIdx = castIds.length > 1 ? [1] : indices;
+      const memberIds = bgIdx
+        .filter((i) => i >= 0)
+        .map((i) => castIds[i])
+        .filter((id): id is string => Boolean(id));
+      segments.push({
+        id: `ttml-${lineIndex}-bg`,
+        lineIndex,
+        startMs,
+        endMs,
+        text: bgText,
+        memberIds,
+        role: 1,
+        source: 'sidecar',
+        verified: true,
+      });
+      tuples.push([startMs, endMs, bgIdx, 1]);
+    }
+
+    lineIndex += 1;
+  }
+
+  const maxEnd = segments.reduce(
+    (acc, s) => Math.max(acc, s.endMs),
+    expectedDurationMs,
+  );
+  return {
+    doc: {
+      v: 1,
+      versionId,
+      expectedDurationMs: maxEnd,
+      durationToleranceMs: 2500,
+      source: 'wiki',
+      cast: [...castIds],
+      segments: tuples,
+    },
+    segments,
+  };
+}
+
+/**
+ * Parses Enhanced `.lrc` with voice prefixes (`v1:`, `v2:`, `bg:`, `all:`) into compact cast + segments.
+ */
+export function parseEnhancedLrcToCompactCast(
+  lrcText: string,
+  castIds: string[],
+  versionId: string,
+  durationMs?: number,
+): { doc: CompactCastDocument; segments: VocalSegment[] } {
+  const baseSegments = parseLrcToSegments(lrcText, durationMs);
+  const segments: VocalSegment[] = [];
+  const tuples: CompactCastTuple[] = [];
+
+  for (let i = 0; i < baseSegments.length; i += 1) {
+    const base = baseSegments[i];
+    const voiceMatch = base.text.match(/^(v\d+|bg|all)\s*:\s*(.*)$/i);
+    let role: VocalRole = 0;
+    let isAll = false;
+    let indices: number[] = [];
+    let cleanText = base.text;
+
+    if (voiceMatch) {
+      const tag = voiceMatch[1].toLowerCase();
+      cleanText = voiceMatch[2].trim();
+      if (tag === 'all') {
+        isAll = true;
+        indices = [-1];
+      } else if (tag === 'bg') {
+        role = 1;
+        indices = castIds.length > 0 ? [0] : [];
+      } else {
+        const n = Number.parseInt(tag.slice(1), 10);
+        const idx =
+          Number.isFinite(n) && n >= 1 && n <= castIds.length ? n - 1 : 0;
+        indices = castIds.length > 0 ? [idx] : [];
+      }
+    } else if (castIds.length > 0) {
+      indices = [0];
+    }
+
+    const memberIds = isAll
+      ? []
+      : indices
+          .map((idx) => castIds[idx])
+          .filter((id): id is string => Boolean(id));
+
+    segments.push({
+      ...base,
+      text: cleanText,
+      memberIds,
+      isAll,
+      role,
+      source: 'sidecar',
+      verified: true,
+    });
+    tuples.push([base.startMs, base.endMs, indices, role]);
+  }
+
+  const maxEnd = segments.reduce(
+    (acc, s) => Math.max(acc, s.endMs),
+    durationMs ?? 0,
+  );
+  return {
+    doc: {
+      v: 1,
+      versionId,
+      expectedDurationMs: maxEnd,
+      durationToleranceMs: 2500,
+      source: 'wiki',
+      cast: [...castIds],
+      segments: tuples,
+    },
+    segments,
+  };
 }
 
 export const DEMO_STAGE_DURATION_MS = 48_000;

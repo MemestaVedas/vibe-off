@@ -61,6 +61,7 @@ fn main() {
         // Custom integrations
         .plugin(plugins::config::init(config))
         .plugin(plugins::app_menu::init())
+        .plugin(plugins::cast::init())
         .plugin(plugins::cover::init())
         .plugin(plugins::db::init())
         .plugin(plugins::debug::init())

@@ -136,11 +136,11 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 
 ## M7 — Vocal stage & cast (F11)
 
-- [ ] T-701 SQLite cast/roster, timeline and voice_profiles schema + `bridge-cast`
-- [~] T-702 Fullscreen Stage overlay: member icon strip with live active highlights
-- [~] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges
+- [x] T-701 SQLite cast/roster, timeline and voice_profiles schema + `bridge-cast`
+- [~] T-702 Fullscreen Stage overlay: member icon strip with live active highlights (M1 pre-baked + slice sync complete; `vp check` lint OOMs on 8 GB)
+- [~] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges (M1 lead/bg + gradient seek bar + Oshi complete)
 - [~] T-704 Clickable member roster and member profile sheet (solo + group tracks)
-- [~] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export
+- [~] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export (M1 Tap-to-Tag, `offsetMs`, `.ttml`/`.lrc`/`.pack.json` complete)
 - [ ] T-706 Phase 2: External local AI worker protocol (JSON-stdio, progress, cancel)
 - [ ] T-707 Phase 2: Voiceprint matrix storage (`model_id`-versioned) and solo enrollment
 - [ ] T-708 Phase 2: AI confidence badges and human-correction voiceprint learning loop

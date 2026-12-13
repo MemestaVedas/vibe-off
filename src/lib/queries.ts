@@ -1,3 +1,4 @@
+import CastBridge from './bridge-cast';
 import ConfigBridge from './bridge-config';
 import DatabaseBridge from './bridge-database';
 
@@ -33,6 +34,24 @@ export const trackLyricsQuery = (trackID: string | null) => ({
       : Promise.resolve(null),
   enabled: trackID != null,
   staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});
+
+export const castPacksQuery = {
+  queryKey: ['cast_packs'],
+  queryFn: () => CastBridge.listPacks(),
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};
+
+export const resolvedTrackCastQuery = (trackID: string | null) => ({
+  queryKey: ['resolved_track_cast', trackID],
+  queryFn: () =>
+    trackID != null ? CastBridge.resolveTrack(trackID) : Promise.resolve(null),
+  enabled: trackID != null,
+  staleTime: 30_000,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 });

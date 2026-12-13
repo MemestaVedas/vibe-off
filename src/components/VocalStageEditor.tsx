@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   type CastMember,
@@ -16,6 +16,9 @@ type EditorTab = 'lines' | 'cast';
 type Props = {
   timeline: TrackCastTimeline;
   selectedSegmentId: string | null;
+  offsetMs?: number;
+  onChangeOffsetMs?: (nextOffsetMs: number) => void;
+  onLoadStarterPack?: () => void;
   canToggleDemo?: boolean;
   demoMode?: boolean;
   onToggleDemo?: () => void;
@@ -25,6 +28,21 @@ type Props = {
   onChangeTimeline: (next: TrackCastTimeline) => void;
   onResetDemo: () => void;
   onClose: () => void;
+};
+
+const TAP_TO_TAG_CODES: Record<string, number> = {
+  Digit1: 0,
+  Digit2: 1,
+  Digit3: 2,
+  Digit4: 3,
+  Digit5: 4,
+  Digit6: 5,
+  Digit7: 6,
+  Digit8: 7,
+  Digit9: 8,
+  Digit0: 9,
+  Minus: 10,
+  Equal: 11,
 };
 
 function formatMs(ms: number): string {
@@ -53,6 +71,9 @@ function splitTextNearMiddle(text: string): [string, string] {
 export default function VocalStageEditor({
   timeline,
   selectedSegmentId,
+  offsetMs = 0,
+  onChangeOffsetMs,
+  onLoadStarterPack,
   canToggleDemo = false,
   demoMode = false,
   onToggleDemo,
@@ -79,17 +100,73 @@ export default function VocalStageEditor({
     timeline.segments[0] ??
     null;
 
-  const updateSegment = (
-    segId: string,
-    updater: (seg: VocalSegment) => VocalSegment,
-  ) => {
-    onChangeTimeline({
-      ...timeline,
-      segments: timeline.segments.map((seg) =>
-        seg.id === segId ? updater(seg) : seg,
-      ),
-    });
-  };
+  const updateSegment = useCallback(
+    (segId: string, updater: (seg: VocalSegment) => VocalSegment) => {
+      onChangeTimeline({
+        ...timeline,
+        segments: timeline.segments.map((seg) =>
+          seg.id === segId ? updater(seg) : seg,
+        ),
+      });
+    },
+    [onChangeTimeline, timeline],
+  );
+
+  // Keyboard Tap-to-Tag: 1-9, 0, -, = for cast 0..11; A for ALL; Shift + key assigns BG (role: 1)
+  useEffect(() => {
+    if (!selectedSegment) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+
+      const role: 0 | 1 = event.shiftKey ? 1 : 0;
+      if (event.code === 'KeyA') {
+        event.preventDefault();
+        updateSegment(selectedSegment.id, (seg) => ({
+          ...seg,
+          isAll: !seg.isAll,
+          ensembleId: null,
+          memberIds: !seg.isAll ? [] : seg.memberIds,
+          role,
+          source: 'user',
+          verified: true,
+        }));
+        return;
+      }
+
+      const castIdx = TAP_TO_TAG_CODES[event.code];
+      if (castIdx === undefined) return;
+      const member = timeline.members[castIdx];
+      if (!member) return;
+
+      event.preventDefault();
+      updateSegment(selectedSegment.id, (seg) => {
+        const exists = seg.memberIds.includes(member.id);
+        const nextIds = exists
+          ? seg.memberIds.filter((id) => id !== member.id)
+          : [...seg.memberIds, member.id];
+        return {
+          ...seg,
+          memberIds: nextIds,
+          isAll: false,
+          ensembleId: null,
+          role,
+          source: 'user',
+          verified: true,
+        };
+      });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedSegment, timeline.members, updateSegment]);
 
   const handleToggleMember = (memberId: string) => {
     if (!selectedSegment) return;
@@ -277,7 +354,7 @@ export default function VocalStageEditor({
           onClick={onImportJson}
           {...stylex.props(styles.smallBtn)}
         >
-          {t`Import .cast.json`}
+          {t`Import Cast / Pack`}
         </button>
         <button
           type="button"
@@ -286,6 +363,15 @@ export default function VocalStageEditor({
         >
           {t`Export`}
         </button>
+        {onLoadStarterPack != null && (
+          <button
+            type="button"
+            onClick={onLoadStarterPack}
+            {...stylex.props(styles.smallBtn)}
+          >
+            {t`Starter pack`}
+          </button>
+        )}
         {canToggleDemo && onToggleDemo != null && (
           <button
             type="button"
@@ -363,9 +449,52 @@ export default function VocalStageEditor({
                 </div>
 
                 <div {...stylex.props(styles.card)}>
-                  <span {...stylex.props(styles.sectionLabel)}>
-                    {t`Assign singers`}
-                  </span>
+                  <div {...stylex.props(styles.rowBetween)}>
+                    <span {...stylex.props(styles.sectionLabel)}>
+                      {t`Assign singers`}
+                    </span>
+                    <div {...stylex.props(styles.chipWrap)}>
+                      <button
+                        type="button"
+                        aria-pressed={selectedSegment.role !== 1}
+                        onClick={() =>
+                          updateSegment(selectedSegment.id, (seg) => ({
+                            ...seg,
+                            role: 0,
+                            source: 'user',
+                            verified: true,
+                          }))
+                        }
+                        {...stylex.props(
+                          styles.smallBtn,
+                          selectedSegment.role !== 1 && styles.smallBtnActive,
+                        )}
+                      >
+                        {t`Lead`}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={selectedSegment.role === 1}
+                        onClick={() =>
+                          updateSegment(selectedSegment.id, (seg) => ({
+                            ...seg,
+                            role: 1,
+                            source: 'user',
+                            verified: true,
+                          }))
+                        }
+                        {...stylex.props(
+                          styles.smallBtn,
+                          selectedSegment.role === 1 && styles.smallBtnActive,
+                        )}
+                      >
+                        {t`BG`}
+                      </button>
+                    </div>
+                  </div>
+                  <p {...stylex.props(styles.mutedText)}>
+                    {t`Keys 1–9, 0, -, = Lead · Shift+Key BG · A ALL`}
+                  </p>
 
                   <div {...stylex.props(styles.chipWrap)}>
                     <button
@@ -411,11 +540,21 @@ export default function VocalStageEditor({
                   </div>
 
                   <div {...stylex.props(styles.chipWrap)}>
-                    {timeline.members.map((member) => {
+                    {timeline.members.map((member, idx) => {
                       const active =
                         !selectedSegment.isAll &&
                         selectedSegment.memberIds.includes(member.id);
                       const fg = getContrastTextColor(member.colorHex);
+                      const keyLabel =
+                        idx < 9
+                          ? String(idx + 1)
+                          : idx === 9
+                            ? '0'
+                            : idx === 10
+                              ? '-'
+                              : idx === 11
+                                ? '='
+                                : null;
                       return (
                         <button
                           key={member.id}
@@ -437,12 +576,66 @@ export default function VocalStageEditor({
                             aria-hidden="true"
                             {...stylex.props(styles.chipDot)}
                           />
-                          <span>{member.displayName}</span>
+                          <span>
+                            {keyLabel ? `${keyLabel} · ` : ''}
+                            {member.displayName}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
+
+                {onChangeOffsetMs != null && (
+                  <div {...stylex.props(styles.card)}>
+                    <div {...stylex.props(styles.rowBetween)}>
+                      <span {...stylex.props(styles.sectionLabel)}>
+                        {t`Track offset`}
+                      </span>
+                      <span {...stylex.props(styles.mutedText)}>
+                        {offsetMs >= 0 ? '+' : ''}
+                        {offsetMs} ms
+                      </span>
+                    </div>
+                    <div {...stylex.props(styles.chipWrap)}>
+                      <button
+                        type="button"
+                        onClick={() => onChangeOffsetMs(offsetMs - 100)}
+                        {...stylex.props(styles.smallBtn)}
+                      >
+                        -100ms
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeOffsetMs(offsetMs - 25)}
+                        {...stylex.props(styles.smallBtn)}
+                      >
+                        -25ms
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeOffsetMs(0)}
+                        {...stylex.props(styles.smallBtn)}
+                      >
+                        0ms
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeOffsetMs(offsetMs + 25)}
+                        {...stylex.props(styles.smallBtn)}
+                      >
+                        +25ms
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeOffsetMs(offsetMs + 100)}
+                        {...stylex.props(styles.smallBtn)}
+                      >
+                        +100ms
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
 

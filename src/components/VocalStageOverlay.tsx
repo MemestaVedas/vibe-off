@@ -1,37 +1,54 @@
 import { Slider } from '@base-ui/react/slider';
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import liellaStarterPack from '../../packs/liella-starter.pack.json';
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import { parseDuration } from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
+import CastBridge from '../lib/bridge-cast';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
-import { allTracksQuery, trackLyricsQuery } from '../lib/queries';
+import {
+  allTracksQuery,
+  castPacksQuery,
+  resolvedTrackCastQuery,
+  trackLyricsQuery,
+} from '../lib/queries';
 import useUIStore from '../lib/ui-store';
 import {
+  bakeSeekBarGradient,
+  type CastMember,
   clearStoredTimeline,
+  compactCastToSegments,
   DEMO_STAGE_DURATION_MS,
   DEMO_STAGE_TIMELINE,
-  findActiveSegments,
-  getActiveMemberIds,
+  findOshiJumpMs,
+  findSliceIndex,
+  flattenSegmentsToTimeline,
   getActiveSubUnit,
   getContrastTextColor,
   getMemberInitials,
+  getNextSliceStartMs,
   groupSegmentsByLine,
   loadStoredTimeline,
   matchMemberTracks,
   parseCastJson,
+  parseCompactCastJson,
+  parseEnhancedLrcToCompactCast,
   parseLrcToSegments,
+  parseTtmlToCompactCast,
   saveStoredTimeline,
   serializeCastJson,
+  serializeCompactCastJson,
   splitPlainLyrics,
+  timelineToCompactCast,
   type TrackCastTimeline,
   type VocalSegment,
 } from '../lib/vocal-stage';
@@ -66,6 +83,7 @@ function buildLineAccentGradient(
 export default function VocalStageOverlay() {
   const { t } = useLingui();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const stageOpen = useUIStore((state) => state.stageOpen);
   const closeStage = useUIStore((state) => state.closeStage);
 
@@ -77,10 +95,20 @@ export default function VocalStageOverlay() {
   const { data: liveTrackLyrics } = useQuery(
     trackLyricsQuery(track?.id ?? null),
   );
+  const { data: resolvedTrackCast } = useQuery(
+    resolvedTrackCastQuery(track?.id ?? null),
+  );
+  const { data: installedPacks = [] } = useQuery(castPacksQuery);
 
   const [demoMode, setDemoMode] = useState(false);
   const [demoTimeMs, setDemoTimeMs] = useState(0);
   const [demoPlaying, setDemoPlaying] = useState(true);
+  const [syncedTimeMs, setSyncedTimeMs] = useState(0);
+  const [offsetMs, setOffsetMs] = useState(0);
+  const [oshiMemberId, setOshiMemberId] = useState<string | null>(null);
+  const [bakedCoverBlurUrl, setBakedCoverBlurUrl] = useState<string | null>(
+    null,
+  );
   const [editorOpen, setEditorOpen] = useState(false);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
     null,
@@ -101,17 +129,50 @@ export default function VocalStageOverlay() {
 
   const isUsingDemo = track == null || demoMode;
 
+  // Pre-bake cover blur once per track load into an offscreen 96x96 canvas (no live backdrop-filter over glows)
+  useEffect(() => {
+    if (!coverUrl || isUsingDemo) {
+      setBakedCoverBlurUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 96;
+        canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.filter = 'blur(12px) saturate(1.4)';
+        ctx.drawImage(img, -12, -12, 120, 120);
+        setBakedCoverBlurUrl(canvas.toDataURL('image/jpeg', 0.8));
+      } catch {
+        setBakedCoverBlurUrl(null);
+      }
+    };
+    img.onerror = () => {
+      if (!cancelled) setBakedCoverBlurUrl(null);
+    };
+    img.src = coverUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [coverUrl, isUsingDemo]);
+
   useEffect(() => {
     if (!stageOpen) return;
     if (track == null) {
       setLiveTimeline(null);
+      setOffsetMs(0);
       return;
     }
-    const stored = loadStoredTimeline(track.id);
-    if (stored != null && stored.segments.length > 0) {
-      setLiveTimeline(stored);
-      return;
-    }
+
+    setOffsetMs(resolvedTrackCast?.offsetMs ?? 0);
 
     const seededSegments: VocalSegment[] =
       liveTrackLyrics == null
@@ -125,29 +186,94 @@ export default function VocalStageOverlay() {
               endMs: (index + 1) * 4_000,
               text,
               memberIds: [],
+              role: 0,
               source: 'sidecar' as const,
               verified: false,
             }));
 
+    const resolvedMembers: CastMember[] =
+      resolvedTrackCast?.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        displayName: m.displayName,
+        colorHex: m.colorOnDark || m.colorCanonical,
+        colorOnDark: m.colorOnDark,
+        colorOnLight: m.colorOnLight,
+        aliases: m.aliases,
+      })) ?? [];
+
+    const resolvedSubUnits =
+      resolvedTrackCast?.unit != null
+        ? [
+            {
+              id: resolvedTrackCast.unit.id,
+              name: resolvedTrackCast.unit.name,
+              parentId: resolvedTrackCast.unit.parentId ?? undefined,
+              colorHex:
+                resolvedTrackCast.unit.colorOnDark ??
+                resolvedTrackCast.unit.colorCanonical ??
+                '#c084fc',
+              memberIds: resolvedMembers.map((m) => m.id),
+            },
+          ]
+        : [];
+
+    if (resolvedTrackCast?.effectiveCastJson) {
+      try {
+        const doc = parseCompactCastJson(resolvedTrackCast.effectiveCastJson);
+        const expanded = compactCastToSegments(doc, seededSegments);
+        setLiveTimeline({
+          schemaVersion: 1,
+          trackKey: track.id,
+          title: resolvedTrackCast.workTitle ?? track.title,
+          groupName:
+            resolvedTrackCast.unit?.name ??
+            (track.album_artist || track.artists[0] || ''),
+          members: resolvedMembers,
+          subUnits: resolvedSubUnits,
+          segments: expanded,
+        });
+        return;
+      } catch {
+        // Fallback to local stored timeline if compact cast fails validation
+      }
+    }
+
+    const stored = loadStoredTimeline(track.id);
+    if (
+      stored != null &&
+      (stored.segments.length > 0 || stored.members.length > 0)
+    ) {
+      setLiveTimeline({
+        ...stored,
+        members: stored.members.length > 0 ? stored.members : resolvedMembers,
+        subUnits:
+          stored.subUnits.length > 0 ? stored.subUnits : resolvedSubUnits,
+        segments: stored.segments.length > 0 ? stored.segments : seededSegments,
+      });
+      return;
+    }
+
     setLiveTimeline({
       schemaVersion: 1,
       trackKey: track.id,
-      title: stored?.title ?? track.title,
+      title: resolvedTrackCast?.workTitle ?? track.title,
       groupName:
-        stored?.groupName ?? (track.album_artist || track.artists[0] || ''),
-      members: stored?.members ?? [],
-      subUnits: stored?.subUnits ?? [],
+        resolvedTrackCast?.unit?.name ??
+        (track.album_artist || track.artists[0] || ''),
+      members: resolvedMembers,
+      subUnits: resolvedSubUnits,
       segments: seededSegments,
     });
-  }, [stageOpen, track, liveTrackLyrics]);
+  }, [stageOpen, track, liveTrackLyrics, resolvedTrackCast]);
 
   useEffect(() => {
     if (!stageOpen || !isUsingDemo || !demoPlaying) {
       return;
     }
     const id = window.setInterval(() => {
-      setDemoTimeMs((prev) => (prev + 80) % DEMO_STAGE_DURATION_MS);
-    }, 80);
+      setDemoTimeMs((prev) => (prev + 250) % DEMO_STAGE_DURATION_MS);
+    }, 250);
     return () => window.clearInterval(id);
   }, [stageOpen, isUsingDemo, demoPlaying]);
 
@@ -179,7 +305,40 @@ export default function VocalStageOverlay() {
     ? demoTimeline
     : (liveTimeline ?? DEMO_STAGE_TIMELINE);
 
-  const currentTimeMs = isUsingDemo ? demoTimeMs : liveTimeSec * 1000;
+  useEffect(() => {
+    if (!isUsingDemo) {
+      setSyncedTimeMs(liveTimeSec * 1000);
+    }
+  }, [isUsingDemo, liveTimeSec]);
+
+  const castIds = useMemo(
+    () => timeline.members.map((member) => member.id),
+    [timeline.members],
+  );
+  const slices = useMemo(
+    () =>
+      flattenSegmentsToTimeline(timeline.segments, castIds, timeline.subUnits),
+    [timeline.segments, castIds, timeline.subUnits],
+  );
+
+  // Single event-driven timeout for next slice transition (zero 60fps polling)
+  useEffect(() => {
+    if (!stageOpen || isUsingDemo || isPaused) return;
+    const effective = Math.max(0, syncedTimeMs - offsetMs);
+    const nextStart = getNextSliceStartMs(slices, effective);
+    if (nextStart == null) return;
+    const delayMs = Math.max(
+      16,
+      Math.min(30_000, nextStart + offsetMs - syncedTimeMs + 8),
+    );
+    const timer = window.setTimeout(() => {
+      setSyncedTimeMs(player.getCurrentTime() * 1000);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [stageOpen, isUsingDemo, isPaused, syncedTimeMs, offsetMs, slices]);
+
+  const rawTimeMs = isUsingDemo ? demoTimeMs : syncedTimeMs;
+  const currentTimeMs = Math.max(0, rawTimeMs - (isUsingDemo ? 0 : offsetMs));
   const totalDurationMs = isUsingDemo
     ? DEMO_STAGE_DURATION_MS
     : Math.max((track?.duration ?? 0) * 1000, 1_000);
@@ -188,25 +347,58 @@ export default function VocalStageOverlay() {
     () => new Map(timeline.members.map((member) => [member.id, member])),
     [timeline.members],
   );
+  const memberColorMap = useMemo(
+    () =>
+      new Map(timeline.members.map((member) => [member.id, member.colorHex])),
+    [timeline.members],
+  );
   const subUnitMap = useMemo(
     () => new Map(timeline.subUnits.map((unit) => [unit.id, unit])),
     [timeline.subUnits],
   );
 
-  const activeSegments = useMemo(
-    () => findActiveSegments(timeline.segments, currentTimeMs),
-    [timeline.segments, currentTimeMs],
+  const activeSliceIndex = useMemo(
+    () => findSliceIndex(slices, currentTimeMs),
+    [slices, currentTimeMs],
+  );
+  const activeSlice = activeSliceIndex >= 0 ? slices[activeSliceIndex] : null;
+
+  const activeLeadIds = useMemo(
+    () => new Set(activeSlice?.leadMemberIds ?? []),
+    [activeSlice],
+  );
+  const activeBgIds = useMemo(
+    () => new Set(activeSlice?.bgMemberIds ?? []),
+    [activeSlice],
   );
   const activeMemberIds = useMemo(
+    () => new Set([...activeLeadIds, ...activeBgIds]),
+    [activeLeadIds, activeBgIds],
+  );
+
+  const activeSegments = useMemo(
     () =>
-      getActiveMemberIds(activeSegments, timeline.members, timeline.subUnits),
-    [activeSegments, timeline.members, timeline.subUnits],
+      timeline.segments.filter(
+        (seg) => currentTimeMs >= seg.startMs && currentTimeMs < seg.endMs,
+      ),
+    [timeline.segments, currentTimeMs],
   );
   const activeSubUnit = useMemo(
     () => getActiveSubUnit(activeSegments, timeline.subUnits),
     [activeSegments, timeline.subUnits],
   );
-  const isAllActive = activeSegments.some((seg) => seg.isAll);
+  const isAllActive = activeSlice?.isAll ?? false;
+
+  const seekGradient = useMemo(
+    () =>
+      bakeSeekBarGradient(
+        slices,
+        totalDurationMs,
+        memberColorMap,
+        oshiMemberId,
+      ),
+    [slices, totalDurationMs, memberColorMap, oshiMemberId],
+  );
 
   const groupedLines = useMemo(
     () => groupSegmentsByLine(timeline.segments),
@@ -234,10 +426,78 @@ export default function VocalStageOverlay() {
         setDemoTimeline(next);
       } else {
         setLiveTimeline(next);
+        if (track != null) {
+          const compact = timelineToCompactCast(
+            next,
+            resolvedTrackCast?.versionId ?? track.id,
+            totalDurationMs,
+          );
+          void CastBridge.saveOverride(
+            track.id,
+            serializeCompactCastJson(compact),
+          ).then(() =>
+            queryClient.invalidateQueries({
+              queryKey: ['resolved_track_cast', track.id],
+            }),
+          );
+        }
       }
     },
-    [isUsingDemo],
+    [
+      isUsingDemo,
+      track,
+      resolvedTrackCast?.versionId,
+      totalDurationMs,
+      queryClient,
+    ],
   );
+
+  const handleChangeOffsetMs = useCallback(
+    (nextOffset: number) => {
+      setOffsetMs(nextOffset);
+      if (!isUsingDemo && track != null) {
+        void CastBridge.setOffset(track.id, nextOffset).then(() =>
+          queryClient.invalidateQueries({
+            queryKey: ['resolved_track_cast', track.id],
+          }),
+        );
+      }
+    },
+    [isUsingDemo, track, queryClient],
+  );
+
+  const handleLoadStarterPack = useCallback(async () => {
+    try {
+      await CastBridge.importPack(JSON.stringify(liellaStarterPack), 100);
+      await queryClient.invalidateQueries({ queryKey: ['cast_packs'] });
+      await queryClient.invalidateQueries({
+        queryKey: ['resolved_track_cast'],
+      });
+      setStatusError(null);
+    } catch (err) {
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : t`Failed to import Liella! starter pack.`,
+      );
+    }
+  }, [queryClient, t]);
+
+  const handleResetPackConflict = useCallback(async () => {
+    if (track == null) return;
+    try {
+      await CastBridge.resetOverride(track.id);
+      clearStoredTimeline(track.id);
+      await queryClient.invalidateQueries({
+        queryKey: ['resolved_track_cast', track.id],
+      });
+      setStatusError(null);
+    } catch (err) {
+      setStatusError(
+        err instanceof Error ? err.message : t`Could not reset track override.`,
+      );
+    }
+  }, [track, queryClient, t]);
 
   const handleResetDemo = useCallback(() => {
     if (isUsingDemo) {
@@ -259,14 +519,25 @@ export default function VocalStageOverlay() {
       if (isUsingDemo) {
         setDemoTimeMs(clamped);
       } else {
-        player.setCurrentTime(clamped / 1000);
+        const rawTarget = Math.max(0, clamped + offsetMs);
+        setSyncedTimeMs(rawTarget);
+        player.setCurrentTime(rawTarget / 1000);
       }
     },
-    [isUsingDemo, totalDurationMs],
+    [isUsingDemo, totalDurationMs, offsetMs],
   );
 
   const handleExportJson = () => {
-    const json = serializeCastJson(timeline);
+    const json =
+      !isUsingDemo && resolvedTrackCast?.versionId
+        ? serializeCompactCastJson(
+            timelineToCompactCast(
+              timeline,
+              resolvedTrackCast.versionId,
+              totalDurationMs,
+            ),
+          )
+        : serializeCastJson(timeline);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -288,6 +559,49 @@ export default function VocalStageOverlay() {
     if (!file) return;
     try {
       const text = await file.text();
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.ttml') || text.trimStart().startsWith('<')) {
+        const { segments } = parseTtmlToCompactCast(
+          text,
+          castIds,
+          resolvedTrackCast?.versionId ?? timeline.trackKey,
+          totalDurationMs,
+        );
+        updateTimeline({ ...timeline, segments });
+        setStatusError(null);
+        return;
+      }
+      if (lower.endsWith('.lrc')) {
+        const { segments } = parseEnhancedLrcToCompactCast(
+          text,
+          castIds,
+          resolvedTrackCast?.versionId ?? timeline.trackKey,
+          totalDurationMs,
+        );
+        updateTimeline({ ...timeline, segments });
+        setStatusError(null);
+        return;
+      }
+
+      const rawObj = JSON.parse(text) as Record<string, unknown>;
+      if (rawObj && rawObj.schemaVersion === 1 && 'packId' in rawObj) {
+        await CastBridge.importPack(text, 100);
+        await queryClient.invalidateQueries({ queryKey: ['cast_packs'] });
+        await queryClient.invalidateQueries({
+          queryKey: ['resolved_track_cast'],
+        });
+        setStatusError(null);
+        return;
+      }
+
+      if (rawObj && rawObj.v === 1 && Array.isArray(rawObj.cast)) {
+        const compactDoc = parseCompactCastJson(text);
+        const expanded = compactCastToSegments(compactDoc, timeline.segments);
+        updateTimeline({ ...timeline, segments: expanded });
+        setStatusError(null);
+        return;
+      }
+
       const parsed = parseCastJson(text);
       const targetKey = isUsingDemo
         ? DEMO_STAGE_TIMELINE.trackKey
@@ -296,7 +610,9 @@ export default function VocalStageOverlay() {
       setStatusError(null);
     } catch (err) {
       setStatusError(
-        err instanceof Error ? err.message : t`Could not parse .cast.json.`,
+        err instanceof Error
+          ? err.message
+          : t`Could not import cast or pack file.`,
       );
     }
   };
@@ -355,13 +671,16 @@ export default function VocalStageOverlay() {
       aria-label={t`Vocal Stage`}
       {...stylex.props(styles.overlay)}
     >
-      {coverUrl != null && !isUsingDemo && (
+      {(bakedCoverBlurUrl != null || coverUrl != null) && !isUsingDemo && (
         <img
-          src={coverUrl}
+          src={bakedCoverBlurUrl ?? coverUrl ?? undefined}
           alt=""
           aria-hidden="true"
           draggable={false}
-          {...stylex.props(styles.backdropCover)}
+          {...stylex.props(
+            styles.backdropCover,
+            bakedCoverBlurUrl == null && styles.backdropCoverFallback,
+          )}
         />
       )}
       <div aria-hidden="true" {...stylex.props(styles.backdropAura)} />
@@ -370,7 +689,7 @@ export default function VocalStageOverlay() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".json,.cast.json,application/json"
+        accept=".json,.cast.json,.pack.json,.ttml,.lrc,application/json"
         onChange={(e) => void handleImportFile(e)}
         {...stylex.props(styles.hiddenInput)}
       />
@@ -424,6 +743,29 @@ export default function VocalStageOverlay() {
           </div>
 
           <div {...stylex.props(styles.headerActions)}>
+            {resolvedTrackCast?.hasConflict && (
+              <div {...stylex.props(styles.conflictPill)}>
+                <span>{t`Pack updated`}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleResetPackConflict()}
+                  {...stylex.props(styles.smallDismiss)}
+                >
+                  {t`Reset to pack default`}
+                </button>
+              </div>
+            )}
+
+            {installedPacks.length === 0 && (
+              <button
+                type="button"
+                onClick={() => void handleLoadStarterPack()}
+                {...stylex.props(styles.pillBtn)}
+              >
+                {t`Load Liella! Starter Pack`}
+              </button>
+            )}
+
             {track != null && demoMode && (
               <button
                 type="button"
@@ -473,11 +815,20 @@ export default function VocalStageOverlay() {
         {/* Main Stage Body + Optional Editor Drawer */}
         <div {...stylex.props(styles.mainSplit)}>
           <div {...stylex.props(styles.stageColumn)}>
-            {/* Floating Frosted Member Capsule (no permanent sub-unit labels) */}
+            {/* Pre-baked Frosted Member Capsule (zero live backdrop-filter over animating glows) */}
             <section
               aria-label={t`Performers`}
               {...stylex.props(styles.memberStripSection)}
             >
+              {bakedCoverBlurUrl != null && (
+                <img
+                  src={bakedCoverBlurUrl}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  {...stylex.props(styles.capsuleBakedBg)}
+                />
+              )}
               {timeline.members.length === 0 ? (
                 <div {...stylex.props(styles.emptyCastBar)}>
                   <p {...stylex.props(styles.emptyHint)}>
@@ -486,8 +837,15 @@ export default function VocalStageOverlay() {
                   <div {...stylex.props(styles.emptyCastActions)}>
                     <button
                       type="button"
-                      onClick={handleResetDemo}
+                      onClick={() => void handleLoadStarterPack()}
                       {...stylex.props(styles.pillBtn, styles.pillBtnActive)}
+                    >
+                      {t`Load Liella! Starter Pack`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetDemo}
+                      {...stylex.props(styles.pillBtn)}
                     >
                       {t`Load 9-member demo cast`}
                     </button>
@@ -503,7 +861,10 @@ export default function VocalStageOverlay() {
               ) : (
                 <div {...stylex.props(styles.memberStrip)}>
                   {timeline.members.map((member) => {
+                    const isLead = activeLeadIds.has(member.id);
+                    const isBg = !isLead && activeBgIds.has(member.id);
                     const isActive = activeMemberIds.has(member.id);
+                    const isOshi = oshiMemberId === member.id;
                     const hasAnyActive = activeMemberIds.size > 0;
                     const fg = getContrastTextColor(member.colorHex);
 
@@ -527,7 +888,9 @@ export default function VocalStageOverlay() {
                         <span
                           {...stylex.props(
                             styles.memberAvatar,
-                            isActive && styles.memberAvatarActive,
+                            isLead && styles.memberAvatarActive,
+                            isBg && styles.memberAvatarBg,
+                            isOshi && styles.memberAvatarOshi,
                           )}
                         >
                           {member.avatarUrl ? (
@@ -549,6 +912,7 @@ export default function VocalStageOverlay() {
                           )}
                         >
                           {member.displayName}
+                          {isBg ? ` (${t`BG`})` : ''}
                         </span>
                       </button>
                     );
@@ -764,6 +1128,9 @@ export default function VocalStageOverlay() {
               selectedSegmentId={
                 selectedSegmentId ?? activeSegments[0]?.id ?? null
               }
+              offsetMs={offsetMs}
+              onChangeOffsetMs={handleChangeOffsetMs}
+              onLoadStarterPack={() => void handleLoadStarterPack()}
               canToggleDemo={track != null}
               demoMode={demoMode}
               onToggleDemo={() => setDemoMode((v) => !v)}
@@ -844,7 +1211,12 @@ export default function VocalStageOverlay() {
             >
               <Slider.Control {...stylex.props(styles.sliderControl)}>
                 <Slider.Track {...stylex.props(styles.sliderTrack)}>
-                  <div {...stylex.props(styles.sliderRail)} />
+                  <div
+                    style={
+                      { '--seek-gradient': seekGradient } as React.CSSProperties
+                    }
+                    {...stylex.props(styles.sliderRail)}
+                  />
                   <Slider.Indicator {...stylex.props(styles.sliderIndicator)}>
                     <div {...stylex.props(styles.sliderFill)} />
                   </Slider.Indicator>
@@ -856,6 +1228,52 @@ export default function VocalStageOverlay() {
               {parseDuration(Math.floor(totalDurationMs / 1000))}
             </span>
           </div>
+
+          {oshiMemberId != null && memberMap.get(oshiMemberId) != null && (
+            <div {...stylex.props(styles.oshiBar)}>
+              <span {...stylex.props(styles.oshiTag)}>
+                {t`Oshi`}: {memberMap.get(oshiMemberId)?.displayName}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const prevMs = findOshiJumpMs(
+                    slices,
+                    oshiMemberId,
+                    currentTimeMs,
+                    'prev',
+                  );
+                  if (prevMs != null) handleSeekMs(prevMs);
+                }}
+                {...stylex.props(styles.oshiJumpBtn)}
+              >
+                {t`Prev`}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextMs = findOshiJumpMs(
+                    slices,
+                    oshiMemberId,
+                    currentTimeMs,
+                    'next',
+                  );
+                  if (nextMs != null) handleSeekMs(nextMs);
+                }}
+                {...stylex.props(styles.oshiJumpBtn)}
+              >
+                {t`Next`}
+              </button>
+              <button
+                type="button"
+                aria-label={t`Clear Oshi Mode`}
+                onClick={() => setOshiMemberId(null)}
+                {...stylex.props(styles.oshiJumpBtn)}
+              >
+                &times;
+              </button>
+            </div>
+          )}
         </footer>
       </div>
 
@@ -919,22 +1337,41 @@ export default function VocalStageOverlay() {
               </button>
             </div>
 
-            {matchingArtistRoute != null && (
+            <div {...stylex.props(styles.sheetActionsRow)}>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedMemberId(null);
-                  closeStage();
-                  void navigate({
-                    to: '/artists/$artistID',
-                    params: { artistID: matchingArtistRoute },
-                  });
-                }}
-                {...stylex.props(styles.artistLinkBtn)}
+                onClick={() =>
+                  setOshiMemberId((prev) =>
+                    prev === selectedMember.id ? null : selectedMember.id,
+                  )
+                }
+                {...stylex.props(
+                  styles.artistLinkBtn,
+                  oshiMemberId === selectedMember.id && styles.oshiBtnActive,
+                )}
               >
-                {t`Open Artist Page`} ({matchingArtistRoute})
+                {oshiMemberId === selectedMember.id
+                  ? t`Pinned as Oshi`
+                  : t`Pin as Oshi`}
               </button>
-            )}
+
+              {matchingArtistRoute != null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMemberId(null);
+                    closeStage();
+                    void navigate({
+                      to: '/artists/$artistID',
+                      params: { artistID: matchingArtistRoute },
+                    });
+                  }}
+                  {...stylex.props(styles.artistLinkBtn)}
+                >
+                  {t`Open Artist Page`} ({matchingArtistRoute})
+                </button>
+              )}
+            </div>
 
             <div {...stylex.props(styles.sheetLists)}>
               <div>
@@ -1023,10 +1460,12 @@ const styles = stylex.create({
     width: '120%',
     height: '120%',
     objectFit: 'cover',
-    filter: 'blur(68px) saturate(1.45)',
-    opacity: 0.38,
+    opacity: 0.36,
     pointerEvents: 'none',
     zIndex: 0,
+  },
+  backdropCoverFallback: {
+    filter: 'blur(68px) saturate(1.45)',
   },
   backdropAura: {
     position: 'absolute',
@@ -1213,7 +1652,21 @@ const styles = stylex.create({
     minHeight: 0,
     rowGap: '10px',
   },
+  conflictPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: '8px',
+    minHeight: '32px',
+    paddingInline: '12px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--md-sys-color-tertiary-container)',
+    color: 'var(--md-sys-color-on-tertiary-container)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+  },
   memberStripSection: {
+    position: 'relative',
+    overflow: 'hidden',
     flexShrink: 0,
     width: 'fit-content',
     maxWidth: '100%',
@@ -1222,13 +1675,22 @@ const styles = stylex.create({
     paddingInline: '16px',
     borderRadius: 'var(--radius-xl)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-surface-container) 46%, transparent)',
-    backdropFilter: 'blur(28px)',
+      'color-mix(in srgb, var(--md-sys-color-surface-container) 78%, transparent)',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor:
       'color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent)',
     boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+  },
+  capsuleBakedBg: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    opacity: 0.24,
+    pointerEvents: 'none',
+    zIndex: 0,
   },
   emptyCastBar: {
     display: 'flex',
@@ -1244,6 +1706,8 @@ const styles = stylex.create({
     columnGap: '8px',
   },
   memberStrip: {
+    position: 'relative',
+    zIndex: 1,
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'center',
@@ -1300,7 +1764,22 @@ const styles = stylex.create({
       '@media (prefers-reduced-motion: reduce)': 'scale(1)',
     },
     borderColor: '#ffffff',
-    boxShadow: '0 0 0 3px var(--member-color), 0 0 22px var(--member-color)',
+    boxShadow: '0 0 0 3px var(--member-color)',
+  },
+  memberAvatarBg: {
+    borderRadius: '14px',
+    transform: {
+      default: 'scale(1.06)',
+      '@media (prefers-reduced-motion: reduce)': 'scale(1)',
+    },
+    borderStyle: 'dashed',
+    borderColor: 'var(--member-color)',
+  },
+  memberAvatarOshi: {
+    outlineWidth: '2px',
+    outlineStyle: 'solid',
+    outlineColor: 'var(--md-sys-color-tertiary)',
+    outlineOffset: '2px',
   },
   memberAvatarImg: {
     width: '100%',
@@ -1585,10 +2064,9 @@ const styles = stylex.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: '4px',
+    height: '6px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-surface) 20%, transparent)',
+    backgroundImage: 'var(--seek-gradient)',
     pointerEvents: 'none',
   },
   sliderIndicator: {
@@ -1600,10 +2078,9 @@ const styles = stylex.create({
   },
   sliderFill: {
     width: '100%',
-    height: '4px',
+    height: '6px',
     borderRadius: 'var(--radius-pill)',
-    backgroundImage:
-      'linear-gradient(90deg, var(--md-sys-color-energy-start), var(--md-sys-color-energy-end))',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   sliderThumb: {
     width: '12px',
@@ -1620,6 +2097,41 @@ const styles = stylex.create({
     color: 'var(--md-sys-color-on-surface-variant)',
     minWidth: '38px',
     textAlign: 'center',
+  },
+  oshiBar: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: '6px',
+    flexShrink: 0,
+  },
+  oshiTag: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 700,
+    color: 'var(--md-sys-color-tertiary)',
+  },
+  oshiJumpBtn: {
+    minHeight: '28px',
+    minWidth: '28px',
+    paddingInline: '8px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
+    color: 'var(--md-sys-color-on-surface)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  sheetActionsRow: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: '8px',
+    rowGap: '8px',
+  },
+  oshiBtnActive: {
+    backgroundColor: 'var(--md-sys-color-tertiary)',
+    color: 'var(--md-sys-color-on-tertiary)',
   },
   sheetBackdrop: {
     position: 'absolute',
