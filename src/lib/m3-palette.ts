@@ -286,16 +286,36 @@ export function generateM3Scheme(
       ? oklchToHex(0.89, neutralC * 1.2, seedHue)
       : oklchToHex(0.305, neutralC * 1.3, seedHue);
 
-  const onSurface = ensureContrast(
+  const panelBase = isAmoled
+    ? oklchToHex(0.125, clamp(seedChroma * 0.22, 0.018, 0.032), seedHue)
+    : isLight
+      ? oklchToHex(0.935, clamp(seedChroma * 0.16, 0.016, 0.028), seedHue)
+      : oklchToHex(0.215, clamp(seedChroma * 0.28, 0.028, 0.044), seedHue);
+
+  let onSurface = ensureContrast(
     { l: isLight ? 0.2 : 0.92, c: 0.012, h: seedHue },
     surfaceHigh,
     7.0,
   );
-  const onSurfaceVariant = ensureContrast(
+  if (contrastRatio(onSurface, panelBase) < 4.6) {
+    onSurface = ensureContrast(
+      { l: isLight ? 0.2 : 0.94, c: 0.012, h: seedHue },
+      panelBase,
+      7.0,
+    );
+  }
+  let onSurfaceVariant = ensureContrast(
     { l: isLight ? 0.42 : 0.81, c: 0.022, h: seedHue },
     surfaceHigh,
     4.6,
   );
+  if (contrastRatio(onSurfaceVariant, panelBase) < 4.6) {
+    onSurfaceVariant = ensureContrast(
+      { l: isLight ? 0.42 : 0.84, c: 0.022, h: seedHue },
+      panelBase,
+      4.6,
+    );
+  }
 
   const primary = ensureContrast(
     { l: isLight ? 0.5 : 0.82, c: seedChroma, h: seedHue },
@@ -388,6 +408,7 @@ export function generateM3Scheme(
     '--md-sys-color-surface-container': surfaceContainer,
     '--md-sys-color-surface-container-high': surfaceHigh,
     '--md-sys-color-surface-container-highest': surfaceHighest,
+    '--md-sys-color-panel-base': panelBase,
 
     '--md-sys-color-primary': primary,
     '--md-sys-color-on-primary': onPrimary,

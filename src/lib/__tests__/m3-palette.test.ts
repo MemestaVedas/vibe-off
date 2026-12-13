@@ -27,6 +27,8 @@ describe('m3-palette', () => {
         expect(scheme['--md-sys-color-primary']).toBeTruthy();
         expect(scheme['--md-sys-color-secondary']).toBeTruthy();
         expect(scheme['--md-sys-color-tertiary']).toBeTruthy();
+        expect(scheme['--md-sys-color-surface-container-highest']).toBeTruthy();
+        expect(scheme['--md-sys-color-panel-base']).toBeTruthy();
         expect(scheme['--md-sys-color-energy-start']).toBeTruthy();
         expect(scheme['--md-sys-color-energy-end']).toBeTruthy();
         expect(scheme['--md-sys-color-energy-intersection']).toBeTruthy();
@@ -44,6 +46,13 @@ describe('m3-palette', () => {
           contrastRatio(
             scheme['--md-sys-color-on-surface'],
             scheme['--md-sys-color-surface-container-high'],
+          ),
+        ).toBeGreaterThanOrEqual(4.5);
+
+        expect(
+          contrastRatio(
+            scheme['--md-sys-color-on-surface'],
+            scheme['--md-sys-color-panel-base'],
           ),
         ).toBeGreaterThanOrEqual(4.5);
 

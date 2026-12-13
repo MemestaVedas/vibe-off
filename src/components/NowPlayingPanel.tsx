@@ -204,19 +204,7 @@ export default function NowPlayingPanel() {
         />
       </div>
 
-      {coverUrl != null && (
-        <img
-          src={coverUrl}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          {...stylex.props(styles.backdropCover)}
-        />
-      )}
-      <div {...stylex.props(styles.backdropScrim)} aria-hidden="true" />
-      <div {...stylex.props(styles.noiseLayer)} aria-hidden="true" />
-
-      {/* Dedicated top header separated above the artwork and content */}
+      {/* Floating top header bleeding over the full-bleed artwork */}
       <div {...stylex.props(styles.panelHeader)}>
         <div
           role="tablist"
@@ -286,7 +274,7 @@ export default function NowPlayingPanel() {
             </div>
           ) : (
             <div {...stylex.props(styles.infoContent)}>
-              {/* Square boundary-less Apple Music progressive-blur artwork hero */}
+              {/* Full-bleed Apple Music progressive-blur artwork hero */}
               <button
                 type="button"
                 aria-label={t`Enlarge album cover`}
@@ -308,19 +296,20 @@ export default function NowPlayingPanel() {
                   <>
                     <img
                       src={coverUrl}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      {...stylex.props(styles.artworkMidBlur)}
-                    />
-                    <img
-                      src={coverUrl}
                       alt={t`Album cover`}
                       draggable={false}
                       {...stylex.props(
                         styles.artworkSharp,
                         artworkHovered && styles.artworkSharpHover,
                       )}
+                    />
+                    <div
+                      aria-hidden="true"
+                      {...stylex.props(styles.artworkBlurOverlay)}
+                    />
+                    <div
+                      aria-hidden="true"
+                      {...stylex.props(styles.artworkColorScrim)}
                     />
                   </>
                 ) : (
@@ -620,7 +609,9 @@ const styles = stylex.create({
     flexDirection: 'column',
     minHeight: 0,
     borderRadius: 'var(--shell-radius)',
-    backgroundColor: 'var(--md-sys-color-surface-container)',
+    backgroundColor: 'var(--md-sys-color-panel-base)',
+    transitionProperty: 'background-color',
+    transitionDuration: 'var(--motion-duration-ambient)',
     boxShadow: {
       default: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
       '@media (max-width: 900px)':
@@ -686,38 +677,13 @@ const styles = stylex.create({
     height: '48px',
     backgroundColor: 'var(--md-sys-color-primary)',
   },
-  backdropCover: {
-    position: 'absolute',
-    inset: '-20%',
-    width: '140%',
-    height: '140%',
-    objectFit: 'cover',
-    filter: 'blur(var(--surface-blur-strong)) saturate(1.4)',
-    opacity: 0.55,
-    pointerEvents: 'none',
-    zIndex: 0,
-  },
-  backdropScrim: {
-    position: 'absolute',
-    inset: 0,
-    pointerEvents: 'none',
-    zIndex: 0,
-    backgroundImage:
-      'linear-gradient(to bottom, transparent 0%, transparent 28%, color-mix(in srgb, var(--md-sys-color-surface-container) 72%, transparent) 58%, var(--md-sys-color-surface-container) 90%)',
-  },
-  noiseLayer: {
-    position: 'absolute',
-    inset: 0,
-    pointerEvents: 'none',
-    zIndex: 0,
-    backgroundImage: 'var(--noise-svg-url)',
-    backgroundRepeat: 'repeat',
-    opacity: 'var(--noise-opacity)',
-  },
   panelHeader: {
-    position: 'relative',
-    zIndex: 5,
-    flexShrink: 0,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 6,
+    pointerEvents: 'none',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -726,6 +692,7 @@ const styles = stylex.create({
     paddingInline: '12px',
   },
   tabList: {
+    pointerEvents: 'auto',
     display: 'flex',
     alignItems: 'center',
     columnGap: '2px',
@@ -763,6 +730,7 @@ const styles = stylex.create({
     color: 'var(--md-sys-color-on-secondary-container)',
   },
   closeButton: {
+    pointerEvents: 'auto',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -817,36 +785,45 @@ const styles = stylex.create({
   artworkHeroStatic: {
     cursor: 'default',
   },
-  artworkMidBlur: {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    transform: 'scale(1.08)',
-    filter: 'blur(16px) saturate(1.3)',
-    maskImage:
-      'linear-gradient(to bottom, transparent 20%, rgba(0, 0, 0, 0.85) 56%, rgba(0, 0, 0, 0.45) 82%, transparent 98%)',
-    pointerEvents: 'none',
-  },
   artworkSharp: {
     position: 'absolute',
-    inset: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     width: '100%',
     height: '100%',
     objectFit: 'cover',
     display: 'block',
-    transform: 'scale(1.05)',
-    maskImage:
-      'radial-gradient(118% 106% at 50% 42%, #000 44%, rgba(0, 0, 0, 0.75) 68%, rgba(0, 0, 0, 0.22) 86%, transparent 98%)',
+    transform: 'scale(1.01)',
     transitionProperty: 'transform',
     transitionDuration: 'var(--motion-duration-spatial-default)',
     transitionTimingFunction: 'var(--motion-spring-spatial-default)',
   },
+  artworkBlurOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    pointerEvents: 'none',
+    backdropFilter: 'blur(28px)',
+    maskImage: 'linear-gradient(to bottom, transparent 45%, #000 85%)',
+  },
+  artworkColorScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    pointerEvents: 'none',
+    backgroundImage:
+      'linear-gradient(to bottom, color-mix(in srgb, var(--md-sys-color-panel-base) 24%, transparent) 0%, transparent 38%, color-mix(in srgb, var(--md-sys-color-panel-base) 84%, transparent) 74%, var(--md-sys-color-panel-base) 100%)',
+  },
   artworkSharpHover: {
     transform: {
-      default: 'scale(1.08)',
-      '@media (prefers-reduced-motion: reduce)': 'scale(1.05)',
+      default: 'scale(1.05)',
+      '@media (prefers-reduced-motion: reduce)': 'scale(1.01)',
     },
   },
   artworkPlaceholder: {
@@ -855,11 +832,12 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingTop: '44px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   artworkHoverOverlay: {
     position: 'absolute',
-    top: '12px',
+    top: '56px',
     left: '12px',
     right: '12px',
     display: 'flex',
@@ -911,7 +889,7 @@ const styles = stylex.create({
   infoBody: {
     position: 'relative',
     zIndex: 2,
-    marginTop: '-64px',
+    marginTop: '-76px',
     paddingInline: '14px',
     paddingBottom: '16px',
     display: 'flex',
@@ -991,8 +969,12 @@ const styles = stylex.create({
     paddingBlock: '10px',
     paddingInline: '12px',
     borderRadius: 'var(--radius-lg)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent)',
   },
   lyricsCardHeader: {
     display: 'flex',
@@ -1059,7 +1041,7 @@ const styles = stylex.create({
     paddingInline: '8px',
     borderRadius: 'var(--radius-md)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-surface) 38%, transparent)',
+      'color-mix(in srgb, var(--md-sys-color-panel-base) 42%, transparent)',
   },
   lyricsEmptyLine: {
     margin: 0,
@@ -1074,8 +1056,12 @@ const styles = stylex.create({
     paddingBlock: '14px',
     paddingInline: '16px',
     borderRadius: 'var(--radius-lg)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    boxShadow: 'inset 0 1px 0 var(--surface-sheen)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent)',
   },
   aboutHeading: {
     margin: 0,
@@ -1117,14 +1103,18 @@ const styles = stylex.create({
     flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
-    padding: '14px',
+    paddingTop: '54px',
+    paddingBottom: '14px',
+    paddingInline: '14px',
   },
   tabQueuePad: {
     flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    padding: '12px',
+    paddingTop: '54px',
+    paddingBottom: '12px',
+    paddingInline: '12px',
   },
   emptyState: {
     flexGrow: 1,
@@ -1134,7 +1124,9 @@ const styles = stylex.create({
     justifyContent: 'center',
     textAlign: 'center',
     rowGap: '8px',
-    padding: '16px',
+    paddingTop: '54px',
+    paddingBottom: '16px',
+    paddingInline: '16px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   emptyTitle: {
