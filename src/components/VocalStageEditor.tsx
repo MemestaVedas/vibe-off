@@ -369,7 +369,7 @@ export default function VocalStageEditor({
             onClick={onLoadStarterPack}
             {...stylex.props(styles.smallBtn)}
           >
-            {t`Starter pack`}
+            {t`Starter packs`}
           </button>
         )}
         {canToggleDemo && onToggleDemo != null && (

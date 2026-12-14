@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "packId": "lovelive-aqours-starter",
+  "name": "Love Live! Sunshine!! (Aqours) Starter Pack",
+  "version": "1.0.0",
+  "franchiseId": "love-live",
+  "attribution": [
+    "Structured credits inspired by MusicBrainz; canonical member colors via Love Live! Wiki (CC-BY-SA)"
+  ],
+  "containsLyrics": false,
+  "containsOfficialArt": false,
+  "members": [
+    {
+      "id": "ll-chika",
+      "franchiseId": "love-live",
+      "name": "Takami Chika",
+      "displayName": "Chika",
+      "aliases": ["高海千歌", "Chika Takami"],
+      "voiceActor": {
+        "id": "va-inami-anju",
+        "name": "Inami Anju",
+        "aliases": ["伊波杏樹", "Anju Inami"]
+      },
+      "colors": { "canonical": "#FF791B" }
+    },
+    {
+      "id": "ll-riko",
+      "franchiseId": "love-live",
+      "name": "Sakurauchi Riko",
+      "displayName": "Riko",
+      "aliases": ["桜内梨子", "Riko Sakurauchi"],
+      "voiceActor": {
+        "id": "va-aida-rikako",
+        "name": "Aida Rikako",
+        "aliases": ["逢田梨香子", "Rikako Aida"]
+      },
+      "colors": { "canonical": "#FF9EAC" }
+    },
+    {
+      "id": "ll-kanan",
+      "franchiseId": "love-live",
+      "name": "Matsuura Kanan",
+      "displayName": "Kanan",
+      "aliases": ["松浦果南", "Kanan Matsuura"],
+      "voiceActor": {
+        "id": "va-suwa-nanaka",
+        "name": "Suwa Nanaka",
+        "aliases": ["諏訪ななか", "Nanaka Suwa"]
+      },
+      "colors": { "canonical": "#27C1A3" }
+    },
+    {
+      "id": "ll-dia",
+      "franchiseId": "love-live",
+      "name": "Kurosawa Dia",
+      "displayName": "Dia",
+      "aliases": ["黒澤ダイヤ", "Dia Kurosawa"],
+      "voiceActor": {
+        "id": "va-komiya-arisa",
+        "name": "Komiya Arisa",
+        "aliases": ["小宮有紗", "Arisa Komiya"]
+      },
+      "colors": { "canonical": "#F23B4C" }
+    },
+    {
+      "id": "ll-you",
+      "franchiseId": "love-live",
+      "name": "Watanabe You",
+      "displayName": "You",
+      "aliases": ["渡辺曜", "You Watanabe"],
+      "voiceActor": {
+        "id": "va-saito-shuka",
+        "name": "Saito Shuka",
+        "aliases": ["斉藤朱夏", "Shuka Saito", "Shuka Saitou"]
+      },
+      "colors": { "canonical": "#49B9F9" }
+    },
+    {
+      "id": "ll-yoshiko",
+      "franchiseId": "love-live",
+      "name": "Tsushima Yoshiko",
+      "displayName": "Yoshiko",
+      "aliases": ["津島善子", "Yoshiko Tsushima", "Yohane", "ヨハネ"],
+      "voiceActor": {
+        "id": "va-kobayashi-aika",
+        "name": "Kobayashi Aika",
+        "aliases": ["小林愛香", "Aika Kobayashi"]
+      },
+      "colors": { "canonical": "#A7B4C4" }
+    },
+    {
+      "id": "ll-hanamaru",
+      "franchiseId": "love-live",
+      "name": "Kunikida Hanamaru",
+      "displayName": "Hanamaru",
+      "aliases": ["国木田花丸", "Hanamaru Kunikida", "Zuramaru"],
+      "voiceActor": {
+        "id": "va-takatsuki-kanako",
+        "name": "Takatsuki Kanako",
+        "aliases": ["高槻かなこ", "Kanako Takatsuki"]
+      },
+      "colors": { "canonical": "#F5D21F" }
+    },
+    {
+      "id": "ll-mari",
+      "franchiseId": "love-live",
+      "name": "Ohara Mari",
+      "displayName": "Mari",
+      "aliases": ["小原鞠莉", "Mari Ohara"],
+      "voiceActor": {
+        "id": "va-suzuki-aina",
+        "name": "Suzuki Aina",
+        "aliases": ["鈴木愛奈", "Aina Suzuki"]
+      },
+      "colors": { "canonical": "#A55EEA" }
+    },
+    {
+      "id": "ll-ruby",
+      "franchiseId": "love-live",
+      "name": "Kurosawa Ruby",
+      "displayName": "Ruby",
+      "aliases": ["黒澤ルビィ", "Ruby Kurosawa"],
+      "voiceActor": {
+        "id": "va-furihata-ai",
+        "name": "Furihata Ai",
+        "aliases": ["降旗愛", "Ai Furihata"]
+      },
+      "colors": { "canonical": "#FF559D" }
+    }
+  ],
+  "units": [
+    {
+      "id": "ll-aqours",
+      "kind": "group",
+      "parentId": "love-live",
+      "name": "Aqours",
+      "aliases": ["アクア"],
+      "colors": { "canonical": "#00AEEF" },
+      "memberships": [
+        { "memberId": "ll-chika", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-riko", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-kanan", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-dia", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-you", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-yoshiko", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-hanamaru", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-mari", "joined": "2015-06-30", "left": null },
+        { "memberId": "ll-ruby", "joined": "2015-06-30", "left": null }
+      ]
+    },
+    {
+      "id": "ll-cyaron",
+      "kind": "subunit",
+      "parentId": "ll-aqours",
+      "name": "CYaRon!",
+      "aliases": ["シャロン", "CYaRon"],
+      "colors": { "canonical": "#FF8C42" },
+      "memberships": [
+        { "memberId": "ll-chika", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-you", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-ruby", "joined": "2016-05-11", "left": null }
+      ]
+    },
+    {
+      "id": "ll-azalea",
+      "kind": "subunit",
+      "parentId": "ll-aqours",
+      "name": "AZALEA",
+      "aliases": ["アゼリア"],
+      "colors": { "canonical": "#EC4899" },
+      "memberships": [
+        { "memberId": "ll-kanan", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-dia", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-hanamaru", "joined": "2016-05-11", "left": null }
+      ]
+    },
+    {
+      "id": "ll-guilty-kiss",
+      "kind": "subunit",
+      "parentId": "ll-aqours",
+      "name": "Guilty Kiss",
+      "aliases": ["ギルティキス"],
+      "colors": { "canonical": "#8B5CF6" },
+      "memberships": [
+        { "memberId": "ll-riko", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-yoshiko", "joined": "2016-05-11", "left": null },
+        { "memberId": "ll-mari", "joined": "2016-05-11", "left": null }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "id": "ll-aozora-jumping-heart",
+      "franchiseId": "love-live",
+      "title": "Aozora Jumping Heart",
+      "aliases": ["青空Jumping Heart"],
+      "originalVersionId": "ll-aozora-jumping-heart--orig"
+    },
+    {
+      "id": "ll-strawberry-trapper",
+      "franchiseId": "love-live",
+      "title": "Strawberry Trapper",
+      "aliases": ["ストロベリートラッパー"],
+      "originalVersionId": "ll-strawberry-trapper--orig"
+    }
+  ],
+  "versions": [
+    {
+      "id": "ll-aozora-jumping-heart--orig",
+      "workId": "ll-aozora-jumping-heart",
+      "kind": "original",
+      "unitId": "ll-aqours",
+      "creditKind": "group",
+      "memberIds": [
+        "ll-chika",
+        "ll-riko",
+        "ll-kanan",
+        "ll-dia",
+        "ll-you",
+        "ll-yoshiko",
+        "ll-hanamaru",
+        "ll-mari",
+        "ll-ruby"
+      ],
+      "releaseDate": "2016-07-20",
+      "expectedDurationMs": 282000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-aozora-jumping-heart--orig",
+        "expectedDurationMs": 282000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": [
+          "ll-chika",
+          "ll-riko",
+          "ll-kanan",
+          "ll-dia",
+          "ll-you",
+          "ll-yoshiko",
+          "ll-hanamaru",
+          "ll-mari",
+          "ll-ruby"
+        ],
+        "segments": [
+          [14000, 22000, [0, 1, 4], 0],
+          [22000, 30000, [2, 3, 7], 0],
+          [30000, 38000, [5, 6, 8], 0],
+          [38000, 64000, [-1], 0]
+        ]
+      }
+    },
+    {
+      "id": "ll-aozora-jumping-heart--chika-solo",
+      "workId": "ll-aozora-jumping-heart",
+      "kind": "solo",
+      "unitId": null,
+      "creditKind": "solo",
+      "memberIds": ["ll-chika"],
+      "releaseDate": "2020-08-01",
+      "expectedDurationMs": 282000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-aozora-jumping-heart--chika-solo",
+        "expectedDurationMs": 282000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-chika"],
+        "segments": [[14000, 64000, [0], 0]]
+      }
+    },
+    {
+      "id": "ll-strawberry-trapper--orig",
+      "workId": "ll-strawberry-trapper",
+      "kind": "original",
+      "unitId": "ll-guilty-kiss",
+      "creditKind": "subunit",
+      "memberIds": ["ll-riko", "ll-yoshiko", "ll-mari"],
+      "releaseDate": "2016-06-08",
+      "expectedDurationMs": 236000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-strawberry-trapper--orig",
+        "expectedDurationMs": 236000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-riko", "ll-yoshiko", "ll-mari"],
+        "segments": [
+          [10000, 18000, [1], 0],
+          [18000, 26000, [0], 0],
+          [26000, 34000, [2], 0],
+          [34000, 58000, [-1], 0]
+        ]
+      }
+    }
+  ]
+}

@@ -2077,4 +2077,110 @@ mod tests {
         assert!(!reset.has_conflict);
         assert!(reset.user_cast_json.is_none());
     }
+
+    #[tokio::test]
+    async fn muse_and_aqours_packs_compile_with_shared_franchise_and_graph() {
+        let mut db = setup_test_db().await;
+        for json in [
+            include_str!("../../../packs/liella-starter.pack.json"),
+            include_str!("../../../packs/muse-starter.pack.json"),
+            include_str!("../../../packs/aqours-starter.pack.json"),
+        ] {
+            let summary = compile_pack_into_db(&mut db.connection, json, Some(100))
+                .await
+                .expect("compile Love Live starter packs");
+            assert!(
+                summary.warnings.is_empty(),
+                "starter packs should have zero ID collisions: {:?}",
+                summary.warnings
+            );
+        }
+
+        let packs = list_packs(&mut db.connection).await.unwrap();
+        assert_eq!(packs.len(), 3);
+
+        let graph = get_connection_graph(&mut db.connection).await.unwrap();
+        assert_eq!(graph.nodes.len(), 29);
+
+        let eli_maki = graph
+            .edges
+            .iter()
+            .find(|e| e.member_a == "ll-eli" && e.member_b == "ll-maki")
+            .expect("edge between Eli and Maki");
+        assert!((eli_maki.w_group - 0.125).abs() < 1e-6);
+        assert!((eli_maki.w_subunit - 0.5).abs() < 1e-6);
+
+        let riko_yoshiko = graph
+            .edges
+            .iter()
+            .find(|e| e.member_a == "ll-riko" && e.member_b == "ll-yoshiko")
+            .expect("edge between Riko and Yoshiko");
+        assert!((riko_yoshiko.w_group - 0.125).abs() < 1e-6);
+        assert!((riko_yoshiko.w_subunit - 0.5).abs() < 1e-6);
+
+        let snow_track = Track {
+            id: "trk-snow".to_string(),
+            path: "C:/nonexistent/snow.flac".to_string(),
+            title: "Snow halation".to_string(),
+            album: "Snow halation".to_string(),
+            album_artist: "μ's".to_string(),
+            artists: vec!["μ's".to_string()],
+            genres: vec!["Anime".to_string()],
+            year: Some(2010),
+            duration: 259,
+            track_no: Some(1),
+            track_of: Some(2),
+            disk_no: None,
+            disk_of: None,
+            is_compilation: false,
+            sample_rate: Some(44100),
+            bit_depth: Some(16),
+            bitrate: None,
+            format_label: "FLAC".to_string(),
+            is_lossless: true,
+            is_hires: false,
+            isrc: None,
+            lyrics: None,
+        };
+        let strawberry_track = Track {
+            id: "trk-trapper".to_string(),
+            path: "C:/nonexistent/trapper.flac".to_string(),
+            title: "Strawberry Trapper".to_string(),
+            album: "Strawberry Trapper".to_string(),
+            album_artist: "Guilty Kiss".to_string(),
+            artists: vec!["Guilty Kiss".to_string()],
+            genres: vec!["Anime".to_string()],
+            year: Some(2016),
+            duration: 236,
+            track_no: Some(1),
+            track_of: Some(2),
+            disk_no: None,
+            disk_of: None,
+            is_compilation: false,
+            sample_rate: Some(44100),
+            bit_depth: Some(16),
+            bitrate: None,
+            format_label: "FLAC".to_string(),
+            is_lossless: true,
+            is_hires: false,
+            isrc: None,
+            lyrics: None,
+        };
+        db.insert_tracks(vec![snow_track, strawberry_track]).await.unwrap();
+
+        let snow_resolved = resolve_track_cast(&mut db, "trk-snow").await.unwrap();
+        assert_eq!(
+            snow_resolved.version_id.as_deref(),
+            Some("ll-snow-halation--orig")
+        );
+        assert_eq!(snow_resolved.match_tier.as_deref(), Some("tier3_metadata"));
+        assert_eq!(snow_resolved.members.len(), 9);
+
+        let trapper_resolved = resolve_track_cast(&mut db, "trk-trapper").await.unwrap();
+        assert_eq!(
+            trapper_resolved.version_id.as_deref(),
+            Some("ll-strawberry-trapper--orig")
+        );
+        assert_eq!(trapper_resolved.members.len(), 3);
+    }
 }

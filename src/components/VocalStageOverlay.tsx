@@ -5,7 +5,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import aqoursStarterPack from '../../packs/aqours-starter.pack.json';
 import liellaStarterPack from '../../packs/liella-starter.pack.json';
+import museStarterPack from '../../packs/muse-starter.pack.json';
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import { parseDuration } from '../hooks/useFormattedDuration';
@@ -468,7 +470,13 @@ export default function VocalStageOverlay() {
 
   const handleLoadStarterPack = useCallback(async () => {
     try {
-      await CastBridge.importPack(JSON.stringify(liellaStarterPack), 100);
+      for (const pack of [
+        liellaStarterPack,
+        museStarterPack,
+        aqoursStarterPack,
+      ]) {
+        await CastBridge.importPack(JSON.stringify(pack), 100);
+      }
       await queryClient.invalidateQueries({ queryKey: ['cast_packs'] });
       await queryClient.invalidateQueries({
         queryKey: ['resolved_track_cast'],
@@ -478,7 +486,7 @@ export default function VocalStageOverlay() {
       setStatusError(
         err instanceof Error
           ? err.message
-          : t`Failed to import Liella! starter pack.`,
+          : t`Failed to import Love Live! starter packs.`,
       );
     }
   }, [queryClient, t]);
@@ -762,7 +770,7 @@ export default function VocalStageOverlay() {
                 onClick={() => void handleLoadStarterPack()}
                 {...stylex.props(styles.pillBtn)}
               >
-                {t`Load Liella! Starter Pack`}
+                {t`Load Love Live! Starter Packs`}
               </button>
             )}
 
@@ -840,7 +848,7 @@ export default function VocalStageOverlay() {
                       onClick={() => void handleLoadStarterPack()}
                       {...stylex.props(styles.pillBtn, styles.pillBtnActive)}
                     >
-                      {t`Load Liella! Starter Pack`}
+                      {t`Load Love Live! Starter Packs`}
                     </button>
                     <button
                       type="button"

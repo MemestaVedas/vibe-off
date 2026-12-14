@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "packId": "lovelive-muse-starter",
+  "name": "Love Live! School Idol Project (μ's) Starter Pack",
+  "version": "1.0.0",
+  "franchiseId": "love-live",
+  "attribution": [
+    "Structured credits inspired by MusicBrainz; canonical member colors via Love Live! Wiki (CC-BY-SA)"
+  ],
+  "containsLyrics": false,
+  "containsOfficialArt": false,
+  "members": [
+    {
+      "id": "ll-honoka",
+      "franchiseId": "love-live",
+      "name": "Kousaka Honoka",
+      "displayName": "Honoka",
+      "aliases": ["高坂穂乃果", "Honoka Kousaka", "Honoka Kosaka"],
+      "voiceActor": {
+        "id": "va-nitta-emi",
+        "name": "Nitta Emi",
+        "aliases": ["新田恵海", "Emi Nitta"]
+      },
+      "colors": { "canonical": "#FFA500" }
+    },
+    {
+      "id": "ll-eli",
+      "franchiseId": "love-live",
+      "name": "Ayase Eli",
+      "displayName": "Eli",
+      "aliases": ["絢瀬絵里", "Eli Ayase", "Eri Ayase"],
+      "voiceActor": {
+        "id": "va-nanjo-yoshino",
+        "name": "Nanjo Yoshino",
+        "aliases": ["南條愛乃", "Yoshino Nanjo", "Yoshino Nanjou"]
+      },
+      "colors": { "canonical": "#36B3FF" }
+    },
+    {
+      "id": "ll-kotori",
+      "franchiseId": "love-live",
+      "name": "Minami Kotori",
+      "displayName": "Kotori",
+      "aliases": ["南ことり", "Kotori Minami"],
+      "voiceActor": {
+        "id": "va-uchida-aya",
+        "name": "Uchida Aya",
+        "aliases": ["内田彩", "Aya Uchida"]
+      },
+      "colors": { "canonical": "#C5C8CE" }
+    },
+    {
+      "id": "ll-umi",
+      "franchiseId": "love-live",
+      "name": "Sonoda Umi",
+      "displayName": "Umi",
+      "aliases": ["園田海未", "Umi Sonoda"],
+      "voiceActor": {
+        "id": "va-mimori-suzuko",
+        "name": "Mimori Suzuko",
+        "aliases": ["三森すずこ", "Suzuko Mimori"]
+      },
+      "colors": {
+        "canonical": "#1769FF",
+        "onDark": "#6FA3FF"
+      }
+    },
+    {
+      "id": "ll-rin",
+      "franchiseId": "love-live",
+      "name": "Hoshizora Rin",
+      "displayName": "Rin",
+      "aliases": ["星空凛", "Rin Hoshizora"],
+      "voiceActor": {
+        "id": "va-iida-riho",
+        "name": "Iida Riho",
+        "aliases": ["飯田里穂", "Riho Iida"]
+      },
+      "colors": { "canonical": "#FFE135" }
+    },
+    {
+      "id": "ll-maki",
+      "franchiseId": "love-live",
+      "name": "Nishikino Maki",
+      "displayName": "Maki",
+      "aliases": ["西木野真姫", "Maki Nishikino"],
+      "voiceActor": {
+        "id": "va-pile",
+        "name": "Pile",
+        "aliases": ["堀絵梨子", "Hori Eriko"]
+      },
+      "colors": { "canonical": "#FF3B30" }
+    },
+    {
+      "id": "ll-nozomi",
+      "franchiseId": "love-live",
+      "name": "Tojo Nozomi",
+      "displayName": "Nozomi",
+      "aliases": ["東條希", "Nozomi Tojo", "Nozomi Toujou"],
+      "voiceActor": {
+        "id": "va-kusuda-aina",
+        "name": "Kusuda Aina",
+        "aliases": ["楠田亜衣奈", "Aina Kusuda"]
+      },
+      "colors": { "canonical": "#A855F7" }
+    },
+    {
+      "id": "ll-hanayo",
+      "franchiseId": "love-live",
+      "name": "Koizumi Hanayo",
+      "displayName": "Hanayo",
+      "aliases": ["小泉花陽", "Hanayo Koizumi"],
+      "voiceActor": {
+        "id": "va-kubo-yurika",
+        "name": "Kubo Yurika",
+        "aliases": ["久保ユリカ", "Yurika Kubo"]
+      },
+      "colors": { "canonical": "#4ADE80" }
+    },
+    {
+      "id": "ll-nico",
+      "franchiseId": "love-live",
+      "name": "Yazawa Nico",
+      "displayName": "Nico",
+      "aliases": ["矢澤にこ", "Nico Yazawa", "Niko Yazawa"],
+      "voiceActor": {
+        "id": "va-tokui-sora",
+        "name": "Tokui Sora",
+        "aliases": ["徳井青空", "Sora Tokui"]
+      },
+      "colors": { "canonical": "#FF69B4" }
+    }
+  ],
+  "units": [
+    {
+      "id": "ll-muse",
+      "kind": "group",
+      "parentId": "love-live",
+      "name": "μ's",
+      "aliases": ["µ's", "ミューズ", "Muse"],
+      "colors": { "canonical": "#E4007F" },
+      "memberships": [
+        { "memberId": "ll-honoka", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-eli", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-kotori", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-umi", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-rin", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-maki", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-nozomi", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-hanayo", "joined": "2010-06-30", "left": null },
+        { "memberId": "ll-nico", "joined": "2010-06-30", "left": null }
+      ]
+    },
+    {
+      "id": "ll-printemps",
+      "kind": "subunit",
+      "parentId": "ll-muse",
+      "name": "Printemps",
+      "aliases": ["プランタン"],
+      "colors": { "canonical": "#FF9EBE" },
+      "memberships": [
+        { "memberId": "ll-honoka", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-kotori", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-hanayo", "joined": "2011-05-25", "left": null }
+      ]
+    },
+    {
+      "id": "ll-lily-white",
+      "kind": "subunit",
+      "parentId": "ll-muse",
+      "name": "lily white",
+      "aliases": ["リリーホワイト"],
+      "colors": { "canonical": "#A7F3D0" },
+      "memberships": [
+        { "memberId": "ll-umi", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-rin", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-nozomi", "joined": "2011-05-25", "left": null }
+      ]
+    },
+    {
+      "id": "ll-bibi",
+      "kind": "subunit",
+      "parentId": "ll-muse",
+      "name": "BiBi",
+      "aliases": ["ビビ"],
+      "colors": { "canonical": "#F43F5E" },
+      "memberships": [
+        { "memberId": "ll-eli", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-maki", "joined": "2011-05-25", "left": null },
+        { "memberId": "ll-nico", "joined": "2011-05-25", "left": null }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "id": "ll-snow-halation",
+      "franchiseId": "love-live",
+      "title": "Snow halation",
+      "aliases": ["スノハレ"],
+      "originalVersionId": "ll-snow-halation--orig"
+    },
+    {
+      "id": "ll-cutie-panther",
+      "franchiseId": "love-live",
+      "title": "Cutie Panther",
+      "aliases": ["キューティーパンサー"],
+      "originalVersionId": "ll-cutie-panther--orig"
+    }
+  ],
+  "versions": [
+    {
+      "id": "ll-snow-halation--orig",
+      "workId": "ll-snow-halation",
+      "kind": "original",
+      "unitId": "ll-muse",
+      "creditKind": "group",
+      "memberIds": [
+        "ll-honoka",
+        "ll-eli",
+        "ll-kotori",
+        "ll-umi",
+        "ll-rin",
+        "ll-maki",
+        "ll-nozomi",
+        "ll-hanayo",
+        "ll-nico"
+      ],
+      "releaseDate": "2010-12-22",
+      "expectedDurationMs": 259000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-snow-halation--orig",
+        "expectedDurationMs": 259000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": [
+          "ll-honoka",
+          "ll-eli",
+          "ll-kotori",
+          "ll-umi",
+          "ll-rin",
+          "ll-maki",
+          "ll-nozomi",
+          "ll-hanayo",
+          "ll-nico"
+        ],
+        "segments": [
+          [12000, 20000, [0], 0],
+          [20000, 28000, [3, 1], 0],
+          [28000, 36000, [2, 7], 0],
+          [36000, 44000, [4, 5, 6, 8], 0],
+          [44000, 68000, [-1], 0]
+        ]
+      }
+    },
+    {
+      "id": "ll-snow-halation--honoka-solo",
+      "workId": "ll-snow-halation",
+      "kind": "solo",
+      "unitId": null,
+      "creditKind": "solo",
+      "memberIds": ["ll-honoka"],
+      "releaseDate": "2012-01-25",
+      "expectedDurationMs": 259000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-snow-halation--honoka-solo",
+        "expectedDurationMs": 259000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-honoka"],
+        "segments": [[12000, 68000, [0], 0]]
+      }
+    },
+    {
+      "id": "ll-cutie-panther--orig",
+      "workId": "ll-cutie-panther",
+      "kind": "original",
+      "unitId": "ll-bibi",
+      "creditKind": "subunit",
+      "memberIds": ["ll-eli", "ll-maki", "ll-nico"],
+      "releaseDate": "2013-07-24",
+      "expectedDurationMs": 268000,
+      "defaultCast": {
+        "v": 1,
+        "versionId": "ll-cutie-panther--orig",
+        "expectedDurationMs": 268000,
+        "durationToleranceMs": 2500,
+        "source": "wiki",
+        "cast": ["ll-eli", "ll-maki", "ll-nico"],
+        "segments": [
+          [8000, 16000, [2], 0],
+          [16000, 24000, [0], 0],
+          [24000, 32000, [1], 0],
+          [32000, 56000, [-1], 0]
+        ]
+      }
+    }
+  ]
+}
