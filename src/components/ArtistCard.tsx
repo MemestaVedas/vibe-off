@@ -1,6 +1,7 @@
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import type React from 'react';
@@ -9,8 +10,12 @@ import { useCallback, useMemo } from 'react';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
+import { precacheFavouriteArtist } from '../lib/app-cache';
+import DatabaseBridge from '../lib/bridge-database';
+import { resolveFontExpression } from '../lib/font-expression';
 import type { ArtistSummary } from '../lib/library-collections';
 import player from '../lib/player';
+import { favouriteArtistsQuery, unitFontProfilesQuery } from '../lib/queries';
 import { logAndNotifyError } from '../lib/utils';
 import Icon from './Icon';
 
@@ -21,9 +26,40 @@ type Props = {
 export default function ArtistCard({ artist }: Props) {
   const { t } = useLingui();
   const navigate = useNavigate();
+  const rqClient = useQueryClient();
   const { ref, inView } = useInView<HTMLDivElement>();
   const coverUrl = useCover(artist.coverTrack, inView);
   const { tilePalette } = useCoverPalette(coverUrl, inView);
+  const { data: favouriteArtists = [] } = useQuery(favouriteArtistsQuery);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
+
+  const isFavourited = favouriteArtists.some(
+    (fav) => fav.artist_name === artist.name,
+  );
+
+  const toggleFav = useMutation({
+    mutationFn: async () => {
+      const next = await DatabaseBridge.toggleFavouriteArtist(artist.name);
+      if (next) {
+        await precacheFavouriteArtist(artist.name, artist.tracks);
+      }
+      return next;
+    },
+    onSuccess: async () => {
+      await rqClient.invalidateQueries({
+        queryKey: favouriteArtistsQuery.queryKey,
+      });
+    },
+  });
+
+  const fontExpr = useMemo(
+    () =>
+      resolveFontExpression({
+        artist: artist.name,
+        unitProfiles,
+      }),
+    [artist.name, unitProfiles],
+  );
 
   const openArtist = useCallback(() => {
     void navigate({
@@ -120,6 +156,44 @@ export default function ArtistCard({ artist }: Props) {
       style={cardStyle}
       {...stylex.props(styles.tile, stylex.defaultMarker())}
     >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={
+          isFavourited
+            ? t`Remove ${artist.name} from favourites`
+            : t`Favourite ${artist.name} and cache songs`
+        }
+        title={
+          isFavourited
+            ? t`Favourited & cached`
+            : t`Favourite artist & cache in app folder`
+        }
+        aria-pressed={isFavourited}
+        onClick={(event) => {
+          event.stopPropagation();
+          toggleFav.mutate();
+        }}
+        {...stylex.props(
+          styles.favButton,
+          isFavourited && styles.favButtonActive,
+        )}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="15"
+          height="15"
+          fill={isFavourited ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+      </button>
+
       <div {...stylex.props(styles.avatarWrap)}>
         {coverUrl != null ? (
           <img
@@ -150,7 +224,15 @@ export default function ArtistCard({ artist }: Props) {
       </div>
 
       <div {...stylex.props(styles.meta)}>
-        <div {...stylex.props(styles.name)}>{artist.name}</div>
+        <div
+          {...stylex.props(styles.name)}
+          style={{
+            fontWeight: fontExpr.fontWeight,
+            fontVariationSettings: fontExpr.fontVariationSettings,
+          }}
+        >
+          {artist.name}
+        </div>
         <div {...stylex.props(styles.sub)}>
           {plural(artist.trackCount, {
             one: '# song',
@@ -164,6 +246,7 @@ export default function ArtistCard({ artist }: Props) {
 
 const styles = stylex.create({
   tile: {
+    position: 'relative',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -284,5 +367,33 @@ const styles = stylex.create({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  favButton: {
+    position: 'absolute',
+    top: '10px',
+    right: '10px',
+    zIndex: 3,
+    width: '28px',
+    height: '28px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.36)',
+    color: '#ffffff',
+    cursor: 'pointer',
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(':hover')]: 1,
+      [stylex.when.ancestor(':focus-within')]: 1,
+    },
+    transitionProperty: 'opacity, background-color, color',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
+  },
+  favButtonActive: {
+    opacity: 1,
+    backgroundColor: 'var(--tile-accent, var(--md-sys-color-primary))',
+    color: 'var(--tile-on-accent, var(--md-sys-color-on-primary))',
   },
 });

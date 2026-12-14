@@ -1,7 +1,12 @@
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useMemo, useRef } from 'react';
 
@@ -13,9 +18,18 @@ import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
 import useCover from '../hooks/useCover';
 import useCoverPalette, { heroPaletteToStyle } from '../hooks/useCoverPalette';
+import { precacheFavouriteArtist } from '../lib/app-cache';
+import DatabaseBridge from '../lib/bridge-database';
+import { resolveFontExpression } from '../lib/font-expression';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
-import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  allTracksQuery,
+  configQuery,
+  favouriteArtistsQuery,
+  unitFontProfilesQuery,
+} from '../lib/queries';
 import type { QueueOrigin } from '../types/museeks';
 
 export const Route = createFileRoute('/artists/$artistID')({
@@ -26,9 +40,12 @@ export default function ViewArtistDetails() {
   const { artistID } = Route.useParams();
   const { t } = useLingui();
   const navigate = useNavigate();
+  const rqClient = useQueryClient();
   const config = useSuspenseQuery(configQuery).data;
   const { data: tracks = [] } = useQuery(allTracksQuery);
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
+  const { data: favouriteArtists = [] } = useQuery(favouriteArtistsQuery);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const artist = useMemo(() => {
@@ -42,6 +59,38 @@ export default function ViewArtistDetails() {
     () => heroPaletteToStyle(heroPalette),
     [heroPalette],
   );
+
+  const isFavourited =
+    artist != null &&
+    favouriteArtists.some((fav) => fav.artist_name === artist.name);
+
+  const toggleFav = useMutation({
+    mutationFn: async () => {
+      if (!artist) return false;
+      const next = await DatabaseBridge.toggleFavouriteArtist(artist.name);
+      if (next) {
+        await precacheFavouriteArtist(artist.name, artist.tracks);
+      }
+      return next;
+    },
+    onSuccess: async () => {
+      await rqClient.invalidateQueries({
+        queryKey: favouriteArtistsQuery.queryKey,
+      });
+    },
+  });
+
+  const heroFontStyle = useMemo(() => {
+    if (!artist) return undefined;
+    const expr = resolveFontExpression({
+      artist: artist.name,
+      unitProfiles,
+    });
+    return {
+      fontWeight: expr.fontWeight,
+      fontVariationSettings: expr.fontVariationSettings,
+    };
+  }, [artist, unitProfiles]);
 
   const queueOrigin = useMemo(
     () => ({ type: 'artist', artistID }) satisfies QueueOrigin,
@@ -108,6 +157,40 @@ export default function ViewArtistDetails() {
             onPlay={handlePlay}
             onShuffle={handleShuffle}
             onSearchClick={handleSearchClick}
+            titleStyle={heroFontStyle}
+            extraActions={
+              <button
+                type="button"
+                onClick={() => toggleFav.mutate()}
+                title={
+                  isFavourited
+                    ? t`Favourited & cached in app folder`
+                    : t`Favourite artist & cache in app folder`
+                }
+                aria-pressed={isFavourited}
+                {...stylex.props(
+                  styles.favPill,
+                  isFavourited && styles.favPillActive,
+                )}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill={isFavourited ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+                <span>
+                  {isFavourited ? t`Favourited` : t`Favourite & Cache`}
+                </span>
+              </button>
+            }
           />
 
           <CollectionTrackList
@@ -174,5 +257,32 @@ const styles = stylex.create({
     gridTemplateColumns: 'repeat(auto-fill, minmax(164px, 1fr))',
     rowGap: '14px',
     columnGap: '14px',
+  },
+  favPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: '7px',
+    height: '40px',
+    paddingInline: '16px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default:
+        'var(--hero-action-bg, var(--md-sys-color-surface-container-high))',
+      ':hover':
+        'var(--hero-action-hover-bg, var(--md-sys-color-surface-container-highest))',
+    },
+    color: 'var(--hero-action-fg, var(--md-sys-color-on-surface))',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    fontWeight: 650,
+    cursor: 'pointer',
+  },
+  favPillActive: {
+    backgroundColor: {
+      default: 'var(--hero-play-bg, var(--md-sys-color-primary))',
+      ':hover': 'var(--hero-play-bg, var(--md-sys-color-primary))',
+    },
+    color: 'var(--hero-play-fg, var(--md-sys-color-on-primary))',
   },
 });

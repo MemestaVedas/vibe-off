@@ -8,6 +8,7 @@ import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
 import Icon from './Icon';
 import PlayingIndicator from './PlayingIndicator';
+import TrackHeartButton from './TrackHeartButton';
 
 export type TrackRowEvents = {
   onTrackSelect: (
@@ -128,6 +129,7 @@ export default function TrackRow(props: Props) {
         isDropIndicatorVisible && trackStyles.isDraggedOver,
         isDropAbove && trackStyles.isDraggedOverAbove,
         isDropBelow && trackStyles.isDraggedOverBelow,
+        stylex.defaultMarker(),
       )}
       style={props.style}
     >
@@ -181,7 +183,8 @@ export default function TrackRow(props: Props) {
           props.simplified === true && cellStyles.rightAligned,
         )}
       >
-        {duration}
+        <TrackHeartButton trackId={track.id} />
+        <span>{duration}</span>
       </div>
       {props.simplified !== true && (
         <>
@@ -371,6 +374,10 @@ const cellStyles = stylex.create({
   },
   duration: {
     minWidth: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: '4px',
     fontVariantNumeric: 'tabular-nums',
     color: 'var(--md-sys-color-on-surface-variant)',
   },

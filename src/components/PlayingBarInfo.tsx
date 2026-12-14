@@ -1,8 +1,11 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import Link from '../elements/Link';
 import type { Track } from '../generated/typings';
+import DatabaseBridge from '../lib/bridge-database';
+import { favouriteTracksQuery } from '../lib/queries';
 import Cover from './Cover';
 import Icon from './Icon';
 
@@ -12,6 +15,22 @@ type Props = {
 
 export default function PlayingBarInfo({ trackPlaying }: Props) {
   const { t } = useLingui();
+  const rqClient = useQueryClient();
+  const { data: favouriteTracks = [] } = useQuery(favouriteTracksQuery);
+
+  const isLiked =
+    trackPlaying != null &&
+    favouriteTracks.some((fav) => fav.track_id === trackPlaying.id);
+
+  const toggleLike = useMutation({
+    mutationFn: (trackID: string) =>
+      DatabaseBridge.toggleFavouriteTrack(trackID),
+    onSuccess: async () => {
+      await rqClient.invalidateQueries({
+        queryKey: favouriteTracksQuery.queryKey,
+      });
+    },
+  });
 
   if (trackPlaying == null) {
     return (
@@ -55,27 +74,30 @@ export default function PlayingBarInfo({ trackPlaying }: Props) {
           >
             {trackPlaying.artists.join(', ')}
           </Link>
-          &nbsp;—&nbsp;
-          <Link
-            inheritColor
-            type="normal"
-            linkOptions={
-              trackPlaying.is_compilation
-                ? {
-                    to: '/artists/presets/compilations',
-                    search: { focused_album: trackPlaying.album },
-                  }
-                : {
-                    to: '/artists/$artistID',
-                    params: { artistID: trackPlaying.album_artist },
-                    search: { focused_album: trackPlaying.album },
-                  }
-            }
-          >
-            {trackPlaying.album}
-          </Link>
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => toggleLike.mutate(trackPlaying.id)}
+        title={isLiked ? t`Remove from Liked` : t`Add to Liked`}
+        aria-label={isLiked ? t`Remove from Liked` : t`Add to Liked`}
+        aria-pressed={isLiked}
+        {...stylex.props(styles.heartBtn, isLiked && styles.heartBtnActive)}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="17"
+          height="17"
+          fill={isLiked ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+      </button>
     </div>
   );
 }
@@ -91,15 +113,14 @@ const styles = stylex.create({
     width: '48px',
     height: '48px',
     flexShrink: 0,
-    borderRadius: 'var(--radius-md)',
+    borderRadius: 'var(--radius-sm)',
     overflow: 'hidden',
-    boxShadow: 'var(--elevation-1)',
   },
   placeholderCover: {
     width: '48px',
     height: '48px',
     flexShrink: 0,
-    borderRadius: 'var(--radius-md)',
+    borderRadius: 'var(--radius-sm)',
     backgroundColor: 'var(--md-sys-color-surface-container-highest)',
     color: 'var(--md-sys-color-on-surface-variant)',
     display: 'flex',
@@ -111,13 +132,12 @@ const styles = stylex.create({
     flexDirection: 'column',
     rowGap: '2px',
     minWidth: 0,
-    flexGrow: 1,
+    flexShrink: 1,
   },
   title: {
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
-    fontWeight: 620,
-    fontVariationSettings: '"ROND" 25',
+    fontWeight: 650,
     color: 'var(--md-sys-color-on-surface)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -135,5 +155,25 @@ const styles = stylex.create({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  heartBtn: {
+    flexShrink: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '30px',
+    height: '30px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent)',
+    },
+    color: 'var(--md-sys-color-on-surface-variant)',
+    cursor: 'pointer',
+  },
+  heartBtnActive: {
+    color: 'var(--md-sys-color-primary)',
   },
 });

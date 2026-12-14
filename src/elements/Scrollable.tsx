@@ -21,6 +21,6 @@ const styles = stylex.create({
     flexGrow: 1,
     minHeight: 0,
     overflowY: 'auto',
-    paddingBottom: '104px',
+    paddingBottom: '16px',
   },
 });

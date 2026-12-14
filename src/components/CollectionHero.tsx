@@ -27,6 +27,7 @@ type Props = {
   onShuffle: () => void;
   playDisabled?: boolean;
   onSearchClick?: () => void;
+  titleStyle?: React.CSSProperties;
   extraActions?: React.ReactNode;
   isRenaming?: boolean;
   renameValue?: string;
@@ -68,6 +69,7 @@ export default function CollectionHero({
   onShuffle,
   playDisabled = false,
   onSearchClick,
+  titleStyle,
   extraActions,
   isRenaming = false,
   renameValue = '',
@@ -147,7 +149,9 @@ export default function CollectionHero({
           )}
 
           <span {...stylex.props(styles.eyebrow)}>{eyebrow}</span>
-          <h1 {...stylex.props(styles.artistTitle)}>{title}</h1>
+          <h1 {...stylex.props(styles.artistTitle)} style={titleStyle}>
+            {title}
+          </h1>
 
           {summaryText != null && (
             <p {...stylex.props(styles.summaryText)}>{summaryText}</p>
@@ -299,7 +303,9 @@ export default function CollectionHero({
                   </button>
                 </form>
               ) : (
-                <h1 {...stylex.props(styles.standardTitle)}>{title}</h1>
+                <h1 {...stylex.props(styles.standardTitle)} style={titleStyle}>
+                  {title}
+                </h1>
               )}
 
               {subtitle != null && (
@@ -370,7 +376,7 @@ export default function CollectionHero({
 const styles = stylex.create({
   standardHero: {
     position: 'relative',
-    paddingTop: '56px',
+    paddingTop: '24px',
     paddingBottom: '20px',
     paddingInline: '24px',
     flexShrink: 0,
@@ -625,10 +631,10 @@ const styles = stylex.create({
   },
   artistHero: {
     position: 'relative',
-    minHeight: '292px',
+    minHeight: '264px',
     display: 'flex',
     alignItems: 'flex-end',
-    paddingTop: '58px',
+    paddingTop: '24px',
     paddingBottom: '24px',
     paddingInline: '24px',
     overflow: 'hidden',

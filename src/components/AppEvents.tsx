@@ -33,26 +33,24 @@ function AppEvents() {
       onSystemThemeChange,
     );
 
-    const unlistenCloseRequested = appWindow.onCloseRequested(
-      async (event) => {
-        if (isClosingRef.current) {
-          return;
-        }
-        isClosingRef.current = true;
-        event.preventDefault();
+    const unlistenCloseRequested = appWindow.onCloseRequested(async (event) => {
+      if (isClosingRef.current) {
+        return;
+      }
+      isClosingRef.current = true;
+      event.preventDefault();
 
-        const sleep = new Promise<void>((resolve) => {
-          setTimeout(resolve, 800);
-        });
-        await Promise.race([flushAppCacheAndSession(), sleep]);
+      const sleep = new Promise<void>((resolve) => {
+        setTimeout(resolve, 800);
+      });
+      await Promise.race([flushAppCacheAndSession(), sleep]);
 
-        try {
-          await appWindow.destroy();
-        } catch {
-          await appWindow.close();
-        }
-      },
-    );
+      try {
+        await appWindow.destroy();
+      } catch {
+        await appWindow.close();
+      }
+    });
 
     const onPauseOrTrackChange = () => {
       void flushAppCacheAndSession();

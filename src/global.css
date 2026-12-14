@@ -133,3 +133,7 @@ p {
   --active-item-bg: var(--md-sys-color-primary-container);
   --active-item-color: var(--md-sys-color-on-primary-container);
 }
+
+[data-smooth-scroll="true"] * {
+  scroll-behavior: smooth;
+}

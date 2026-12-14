@@ -177,7 +177,7 @@ const styles = stylex.create({
     borderColor: 'var(--border-color)',
     overflowX: 'auto',
     whiteSpace: 'pre',
-    width: '120%',
+    width: '100%',
   },
   libraryFoldersRemove: {
     color: 'red',

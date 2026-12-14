@@ -221,7 +221,9 @@ class DatabaseBridge implements DatabaseBridgeInterface {
     return [];
   }
 
-  async upsertAppCacheBatch(_entries: Array<AppCacheEntryInput>): Promise<void> {
+  async upsertAppCacheBatch(
+    _entries: Array<AppCacheEntryInput>,
+  ): Promise<void> {
     return;
   }
 

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './../routes/__root'
 import { Route as SettingsRouteImport } from './../routes/settings'
 import { Route as SearchRouteImport } from './../routes/search'
 import { Route as PlaylistsRouteImport } from './../routes/playlists'
+import { Route as LikedRouteImport } from './../routes/liked'
 import { Route as LibraryRouteImport } from './../routes/library'
 import { Route as FoldersRouteImport } from './../routes/folders'
 import { Route as ArtistsRouteImport } from './../routes/artists'
@@ -44,6 +45,11 @@ const SearchRoute = SearchRouteImport.update({
 const PlaylistsRoute = PlaylistsRouteImport.update({
   id: '/playlists',
   path: '/playlists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LikedRoute = LikedRouteImport.update({
+  id: '/liked',
+  path: '/liked',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LibraryRoute = LibraryRouteImport.update({
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/artists': typeof ArtistsRouteWithChildren
   '/folders': typeof FoldersRouteWithChildren
   '/library': typeof LibraryRoute
+  '/liked': typeof LikedRoute
   '/playlists': typeof PlaylistsRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
@@ -163,6 +170,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
+  '/liked': typeof LikedRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/albums/$albumID': typeof AlbumsAlbumIDRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/artists': typeof ArtistsRouteWithChildren
   '/folders': typeof FoldersRouteWithChildren
   '/library': typeof LibraryRoute
+  '/liked': typeof LikedRoute
   '/playlists': typeof PlaylistsRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/artists'
     | '/folders'
     | '/library'
+    | '/liked'
     | '/playlists'
     | '/search'
     | '/settings'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/library'
+    | '/liked'
     | '/search'
     | '/settings'
     | '/albums/$albumID'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/artists'
     | '/folders'
     | '/library'
+    | '/liked'
     | '/playlists'
     | '/search'
     | '/settings'
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   ArtistsRoute: typeof ArtistsRouteWithChildren
   FoldersRoute: typeof FoldersRouteWithChildren
   LibraryRoute: typeof LibraryRoute
+  LikedRoute: typeof LikedRoute
   PlaylistsRoute: typeof PlaylistsRouteWithChildren
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRouteWithChildren
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/playlists'
       fullPath: '/playlists'
       preLoaderRoute: typeof PlaylistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liked': {
+      id: '/liked'
+      path: '/liked'
+      fullPath: '/liked'
+      preLoaderRoute: typeof LikedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/library': {
@@ -513,6 +533,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArtistsRoute: ArtistsRouteWithChildren,
   FoldersRoute: FoldersRouteWithChildren,
   LibraryRoute: LibraryRoute,
+  LikedRoute: LikedRoute,
   PlaylistsRoute: PlaylistsRouteWithChildren,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRouteWithChildren,

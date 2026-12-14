@@ -16,12 +16,18 @@ import * as ViewMessage from '../elements/ViewMessage';
 import useCover from '../hooks/useCover';
 import useCoverPalette, { heroPaletteToStyle } from '../hooks/useCoverPalette';
 import useInvalidate from '../hooks/useInvalidate';
+import { resolveFontExpression } from '../lib/font-expression';
 import {
   buildAlbums,
   formatCollectionDuration,
 } from '../lib/library-collections';
 import player from '../lib/player';
-import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  allTracksQuery,
+  configQuery,
+  unitFontProfilesQuery,
+} from '../lib/queries';
 import toastManager from '../lib/toast-manager';
 import type { QueueOrigin } from '../types/museeks';
 
@@ -37,6 +43,7 @@ function ViewAlbumDetails() {
   const config = useSuspenseQuery(configQuery).data;
   const { data: tracks = [] } = useQuery(allTracksQuery);
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
 
   const album = useMemo(() => {
     const albums = buildAlbums(tracks);
@@ -49,6 +56,21 @@ function ViewAlbumDetails() {
     () => heroPaletteToStyle(heroPalette),
     [heroPalette],
   );
+
+  const heroFontStyle = useMemo(() => {
+    if (!album) return undefined;
+    const expr = resolveFontExpression({
+      title: album.name,
+      album: album.name,
+      artist: album.artist,
+      genres: album.tracks[0]?.genres,
+      unitProfiles,
+    });
+    return {
+      fontWeight: expr.fontWeight,
+      fontVariationSettings: expr.fontVariationSettings,
+    };
+  }, [album, unitProfiles]);
 
   const queueOrigin = useMemo(
     () => ({ type: 'album', albumID }) satisfies QueueOrigin,
@@ -232,6 +254,7 @@ function ViewAlbumDetails() {
             }}
             onPlay={handlePlay}
             onShuffle={handleShuffle}
+            titleStyle={heroFontStyle}
             extraActions={extraActions}
           />
 

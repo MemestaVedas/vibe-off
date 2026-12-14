@@ -15,7 +15,11 @@ import {
   buildArtists,
   buildFolders,
 } from '../lib/library-collections';
-import { allPlaylistsQuery, allTracksQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  allTracksQuery,
+  favouriteTracksQuery,
+} from '../lib/queries';
 import useLibraryStore from '../lib/store';
 import { logAndNotifyError } from '../lib/utils';
 import Icon from './Icon';
@@ -27,11 +31,30 @@ type NavItemProps = {
   to: LinkProps['to'];
   params?: Record<string, string>;
   label: string;
-  icon: IconName;
+  icon: IconName | 'heart';
   count?: number;
   collapsed: boolean;
   onContextMenu?: (event: React.MouseEvent) => void;
 };
+
+function HeartIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...stylex.props(styles.navIcon)}
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  );
+}
 
 function NavItem({
   to,
@@ -53,7 +76,11 @@ function NavItem({
         onContextMenu={onContextMenu}
         {...stylex.props(styles.navLink, collapsed && styles.navLinkCollapsed)}
       >
-        <Icon name={icon} size={20} xstyle={styles.navIcon} />
+        {icon === 'heart' ? (
+          <HeartIcon size={18} />
+        ) : (
+          <Icon name={icon} size={16} xstyle={styles.navIcon} />
+        )}
         {!collapsed && <span {...stylex.props(styles.navLabel)}>{label}</span>}
         {!collapsed && count != null && (
           <span {...stylex.props(styles.navCount)}>{count}</span>
@@ -63,54 +90,37 @@ function NavItem({
   );
 }
 
-function WavyDivider({ collapsed }: { collapsed: boolean }) {
-  if (collapsed) {
-    return null;
-  }
-
-  return (
-    <div {...stylex.props(styles.wavyDividerWrap)} aria-hidden="true">
-      <svg
-        viewBox="0 0 180 8"
-        width="100%"
-        height="8"
-        preserveAspectRatio="none"
-        {...stylex.props(styles.wavyDividerSvg)}
-      >
-        <path
-          d="M0 4 Q7.5 1 15 4 T30 4 T45 4 T60 4 T75 4 T90 4 T105 4 T120 4 T135 4 T150 4 T165 4 T180 4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    </div>
-  );
-}
-
 /**
- * Left column of the desktop shell: sits flat on the canvas with live library
- * section counts and quick playlist navigation.
+ * Sosu-style flat left sidebar over `--canvas` with collapsible Library and
+ * Playlists sections, live counts, Liked link, and Settings footer.
  */
 export default function Sidebar() {
   const { t } = useLingui();
   const [collapsed, setCollapsed] = useState(false);
+  const [libraryExpanded, setLibraryExpanded] = useState(true);
+  const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
   const invalidate = useInvalidate();
   const navigate = useNavigate();
 
   const { data: tracks = [] } = useQuery(allTracksQuery);
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
+  const { data: favouriteTracks = [] } = useQuery(favouriteTracksQuery);
 
   const counts = useMemo(() => {
+    const trackIdSet = new Set(tracks.map((tr) => tr.id));
+    const likedCount = favouriteTracks.filter((fav) =>
+      trackIdSet.has(fav.track_id),
+    ).length;
+
     return {
       songs: tracks.length,
       albums: buildAlbums(tracks).length,
       artists: buildArtists(tracks).length,
       folders: buildFolders(tracks).length,
       playlists: playlists.length,
+      liked: likedCount,
     };
-  }, [tracks, playlists.length]);
+  }, [tracks, playlists.length, favouriteTracks]);
 
   const handleCreatePlaylist = useCallback(async () => {
     const playlist = await PlaylistsAPI.create(t`New playlist`, [], false);
@@ -166,114 +176,151 @@ export default function Sidebar() {
     <aside
       {...stylex.props(styles.sidebar, collapsed && styles.sidebarCollapsed)}
     >
-      <div
-        {...stylex.props(styles.sidebarHeader, collapsed && styles.centered)}
-      >
-        {!collapsed && (
-          <span {...stylex.props(styles.sectionLabel)}>{t`Library`}</span>
-        )}
-        <button
-          type="button"
-          onClick={() => setCollapsed((value) => !value)}
-          title={collapsed ? t`Expand` : t`Collapse`}
-          aria-label={collapsed ? t`Expand` : t`Collapse`}
-          aria-expanded={!collapsed}
-          {...stylex.props(styles.collapseButton)}
-        >
-          <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={16} />
-        </button>
-      </div>
-
       <nav aria-label={t`Main navigation`} {...stylex.props(styles.nav)}>
-        <ul {...stylex.props(styles.navList)}>
-          <NavItem
-            to="/library"
-            label={t`Songs`}
-            icon="musicalNotes"
-            count={counts.songs}
-            collapsed={collapsed}
-          />
-          <NavItem
-            to="/albums"
-            label={t`Albums`}
-            icon="disc"
-            count={counts.albums}
-            collapsed={collapsed}
-          />
-          <NavItem
-            to="/artists"
-            label={t`Artists`}
-            icon="microphone"
-            count={counts.artists}
-            collapsed={collapsed}
-          />
-          <NavItem
-            to="/folders"
-            label={t`Folders`}
-            icon="folder"
-            count={counts.folders}
-            collapsed={collapsed}
-          />
-          <NavItem
-            to="/playlists"
-            label={t`Playlists`}
-            icon="playlist"
-            count={counts.playlists}
-            collapsed={collapsed}
-          />
-        </ul>
+        <div
+          {...stylex.props(
+            styles.sectionHeaderRow,
+            collapsed && styles.centered,
+          )}
+        >
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setLibraryExpanded((v) => !v)}
+              aria-expanded={libraryExpanded}
+              {...stylex.props(styles.sectionToggleBtn)}
+            >
+              <span {...stylex.props(styles.sectionTitleWrap)}>
+                <Icon name="disc" size={16} />
+                <span>{t`Library`}</span>
+              </span>
+              <Icon
+                name={libraryExpanded ? 'chevronDown' : 'chevronUp'}
+                size={12}
+              />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            title={collapsed ? t`Expand` : t`Collapse`}
+            aria-label={collapsed ? t`Expand` : t`Collapse`}
+            aria-expanded={!collapsed}
+            {...stylex.props(styles.collapseButton)}
+          >
+            <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={12} />
+          </button>
+        </div>
+
+        {(libraryExpanded || collapsed) && (
+          <ul {...stylex.props(styles.navList)}>
+            <NavItem
+              to="/library"
+              label={t`Songs`}
+              icon="musicalNotes"
+              count={counts.songs}
+              collapsed={collapsed}
+            />
+            <NavItem
+              to="/albums"
+              label={t`Albums`}
+              icon="disc"
+              count={counts.albums}
+              collapsed={collapsed}
+            />
+            <NavItem
+              to="/artists"
+              label={t`Artists`}
+              icon="microphone"
+              count={counts.artists}
+              collapsed={collapsed}
+            />
+            <NavItem
+              to="/folders"
+              label={t`Folders`}
+              icon="folder"
+              count={counts.folders}
+              collapsed={collapsed}
+            />
+            <NavItem
+              to="/playlists"
+              label={t`Playlists`}
+              icon="playlist"
+              count={counts.playlists}
+              collapsed={collapsed}
+            />
+            <NavItem
+              to="/liked"
+              label={t`Liked`}
+              icon="heart"
+              count={counts.liked > 0 ? counts.liked : undefined}
+              collapsed={collapsed}
+            />
+          </ul>
+        )}
 
         <div {...stylex.props(styles.playlistsGroup)}>
-          <WavyDivider collapsed={collapsed} />
-
           {!collapsed && (
-            <div {...stylex.props(styles.playlistsHeader)}>
-              <span {...stylex.props(styles.sectionLabel)}>{t`Playlists`}</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setPlaylistsExpanded((v) => !v)}
+              aria-expanded={playlistsExpanded}
+              {...stylex.props(styles.sectionToggleBtn)}
+            >
+              <span {...stylex.props(styles.sectionTitleWrap)}>
+                <Icon name="playlist" size={16} />
+                <span>{t`Playlists`}</span>
+              </span>
+              <Icon
+                name={playlistsExpanded ? 'chevronDown' : 'chevronUp'}
+                size={12}
+              />
+            </button>
           )}
 
-          <ul {...stylex.props(styles.navList)}>
-            <li {...stylex.props(styles.navItem)}>
-              <button
-                type="button"
-                onClick={handleCreatePlaylist}
-                title={t`New playlist`}
-                aria-label={t`New playlist`}
-                {...stylex.props(
-                  styles.actionButton,
-                  collapsed && styles.navLinkCollapsed,
-                )}
-              >
-                <Icon name="plus" size={20} xstyle={styles.navIcon} />
-                {!collapsed && (
-                  <span
-                    {...stylex.props(styles.navLabel)}
-                  >{t`New playlist`}</span>
-                )}
-              </button>
-            </li>
+          {(playlistsExpanded || collapsed) && (
+            <ul {...stylex.props(styles.navList)}>
+              <li {...stylex.props(styles.navItem)}>
+                <button
+                  type="button"
+                  onClick={handleCreatePlaylist}
+                  title={t`New playlist`}
+                  aria-label={t`New playlist`}
+                  {...stylex.props(
+                    styles.actionButton,
+                    collapsed && styles.navLinkCollapsed,
+                  )}
+                >
+                  <Icon name="plus" size={16} xstyle={styles.navIcon} />
+                  {!collapsed && (
+                    <span
+                      {...stylex.props(styles.navLabel)}
+                    >{t`New playlist`}</span>
+                  )}
+                </button>
+              </li>
 
-            {!collapsed &&
-              playlists.map((playlist) => (
-                <NavItem
-                  key={playlist.id}
-                  to="/playlists/$playlistID"
-                  params={{ playlistID: playlist.id }}
-                  label={playlist.name}
-                  icon="list"
-                  count={playlist.tracks.length}
-                  collapsed={collapsed}
-                  onContextMenu={(event) => {
-                    void handlePlaylistContextMenu(event, playlist.id);
-                  }}
-                />
-              ))}
-          </ul>
+              {!collapsed &&
+                playlists.map((playlist) => (
+                  <NavItem
+                    key={playlist.id}
+                    to="/playlists/$playlistID"
+                    params={{ playlistID: playlist.id }}
+                    label={playlist.name}
+                    icon="list"
+                    count={playlist.tracks.length}
+                    collapsed={collapsed}
+                    onContextMenu={(event) => {
+                      void handlePlaylistContextMenu(event, playlist.id);
+                    }}
+                  />
+                ))}
+            </ul>
+          )}
         </div>
       </nav>
 
       <div {...stylex.props(styles.sidebarFooter)}>
-        <WavyDivider collapsed={collapsed} />
         <SidebarStatus collapsed={collapsed} />
         <ul {...stylex.props(styles.navList)}>
           <NavItem
@@ -358,7 +405,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    paddingTop: '48px',
+    paddingTop: '4px',
     backgroundColor: 'transparent',
     overflow: 'hidden',
     transitionProperty: 'width',
@@ -368,32 +415,47 @@ const styles = stylex.create({
   sidebarCollapsed: {
     width: 'var(--shell-sidebar-collapsed-width)',
   },
-  sidebarHeader: {
+  sectionHeaderRow: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: {
       default: 'space-between',
       '@media (max-width: 1100px)': 'center',
     },
-    paddingBlock: '8px',
+    paddingBlock: '4px',
     paddingInline: {
-      default: '12px',
+      default: '8px',
       '@media (max-width: 1100px)': '0px',
     },
     flexShrink: 0,
   },
-  sectionLabel: {
+  sectionToggleBtn: {
     display: {
-      default: 'inline',
+      default: 'flex',
       '@media (max-width: 1100px)': 'none',
     },
-    fontSize: 'var(--md-sys-typescale-label-medium-size)',
-    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
-    fontWeight: 600,
-    letterSpacing: '0.04em',
-    textTransform: 'uppercase',
-    color: 'var(--md-sys-color-on-surface-variant)',
-    paddingInlineStart: '4px',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexGrow: 1,
+    minWidth: 0,
+    paddingBlock: '6px',
+    paddingInline: '6px',
+    borderRadius: 'var(--radius-sm)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--md-sys-color-surface-container)',
+    },
+    color: 'var(--md-sys-color-on-surface)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    fontWeight: 620,
+    cursor: 'pointer',
+  },
+  sectionTitleWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
   },
   centered: {
     justifyContent: 'center',
@@ -403,8 +465,8 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '28px',
-    height: '28px',
+    width: '26px',
+    height: '26px',
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
@@ -413,8 +475,7 @@ const styles = stylex.create({
     },
     color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',
-    transitionProperty: 'background-color, color',
-    transitionDuration: 'var(--md-sys-motion-duration-hover)',
+    flexShrink: 0,
   },
   nav: {
     flexGrow: 1,
@@ -428,7 +489,7 @@ const styles = stylex.create({
   navList: {
     display: 'flex',
     flexDirection: 'column',
-    rowGap: '3px',
+    rowGap: '2px',
     margin: 0,
     padding: 0,
     listStyle: 'none',
@@ -450,15 +511,12 @@ const styles = stylex.create({
       default: '12px',
       '@media (max-width: 1100px)': '0px',
     },
-    height: '38px',
+    height: '36px',
     paddingInline: {
-      default: '14px',
+      default: '12px',
       '@media (max-width: 1100px)': '0px',
     },
-    borderRadius: {
-      default: 'var(--radius-md)',
-      '[data-status="active"]': 'var(--radius-pill)',
-    },
+    borderRadius: 'var(--radius-md)',
     color: {
       default: 'var(--md-sys-color-on-surface-variant)',
       ':hover': 'var(--md-sys-color-on-surface)',
@@ -466,22 +524,12 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: 'transparent',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-surface-container-high) 65%, transparent)',
+      ':hover': 'var(--md-sys-color-surface-container)',
       '[data-status="active"]': 'var(--md-sys-color-secondary-container)',
-    },
-    boxShadow: {
-      default: 'none',
-      '[data-status="active"]': 'inset 0 1px 0 var(--surface-sheen)',
     },
     fontWeight: {
       default: 500,
-      '[data-status="active"]': 600,
-    },
-    fontVariationSettings: {
-      default: '"ROND" 20, "GRAD" 0',
-      ':hover': '"ROND" 20, "GRAD" 35',
-      '[data-status="active"]': '"ROND" 30, "GRAD" 45',
+      '[data-status="active"]': 620,
     },
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     lineHeight: 'var(--md-sys-typescale-body-medium-line-height)',
@@ -489,9 +537,8 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
     flexGrow: 1,
     minWidth: 0,
-    transitionProperty: 'border-radius, background-color, color',
-    transitionDuration: 'var(--motion-duration-spatial-fast)',
-    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
+    transitionProperty: 'background-color, color',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
   },
   actionButton: {
     display: 'flex',
@@ -504,9 +551,9 @@ const styles = stylex.create({
       default: '12px',
       '@media (max-width: 1100px)': '0px',
     },
-    height: '38px',
+    height: '36px',
     paddingInline: {
-      default: '14px',
+      default: '12px',
       '@media (max-width: 1100px)': '0px',
     },
     borderWidth: 0,
@@ -517,8 +564,7 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: 'transparent',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-surface-container-high) 65%, transparent)',
+      ':hover': 'var(--md-sys-color-surface-container)',
     },
     fontFamily: 'var(--font-sans)',
     fontWeight: 500,
@@ -559,44 +605,23 @@ const styles = stylex.create({
     opacity: 0.78,
   },
   playlistsGroup: {
-    marginTop: '8px',
+    marginTop: '14px',
     display: 'flex',
     flexDirection: 'column',
-    rowGap: '6px',
-  },
-  playlistsHeader: {
-    display: {
-      default: 'flex',
-      '@media (max-width: 1100px)': 'none',
-    },
-    alignItems: 'center',
-    paddingInline: '10px',
-    paddingTop: '2px',
+    rowGap: '4px',
   },
   sidebarFooter: {
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
-    rowGap: '8px',
+    rowGap: '6px',
     paddingTop: '8px',
-    paddingBottom: '96px',
+    paddingBottom: '6px',
     paddingInline: '6px',
-  },
-  wavyDividerWrap: {
-    display: {
-      default: 'flex',
-      '@media (max-width: 1100px)': 'none',
-    },
-    alignItems: 'center',
-    paddingInline: '10px',
-    paddingBlock: '2px',
-    color:
-      'color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
-  },
-  wavyDividerSvg: {
-    display: 'block',
-    width: '100%',
-    height: '8px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor:
+      'color-mix(in srgb, var(--md-sys-color-outline-variant) 24%, transparent)',
   },
   status: {
     display: {

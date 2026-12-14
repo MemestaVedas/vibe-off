@@ -254,36 +254,15 @@ export function resolveFontExpression(
   const moodHaystack = `${titleNorm} ${albumNorm} ${artistNorm} ${genresNorm}`;
 
   if (GRITTY_KEYWORDS.some((kw) => moodHaystack.includes(kw))) {
-    return buildResult(
-      'mood:gritty',
-      'Gritty & sharp',
-      840,
-      116,
-      0,
-      -7,
-    );
+    return buildResult('mood:gritty', 'Gritty & sharp', 840, 116, 0, -7);
   }
 
   if (BUBBLY_KEYWORDS.some((kw) => moodHaystack.includes(kw))) {
-    return buildResult(
-      'mood:bubbly',
-      'Bubbly & rounded',
-      780,
-      108,
-      95,
-      0,
-    );
+    return buildResult('mood:bubbly', 'Bubbly & rounded', 780, 108, 95, 0);
   }
 
   if (ELEGANT_KEYWORDS.some((kw) => moodHaystack.includes(kw))) {
-    return buildResult(
-      'mood:elegant',
-      'Elegant & italic',
-      420,
-      96,
-      22,
-      -8,
-    );
+    return buildResult('mood:elegant', 'Elegant & italic', 420, 96, 22, -8);
   }
 
   // 4. Default balanced display profile

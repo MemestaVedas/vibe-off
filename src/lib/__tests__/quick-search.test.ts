@@ -4,7 +4,9 @@ import type { Track } from '../../generated/typings';
 import { buildAlbums, buildArtists } from '../library-collections';
 import { runQuickSearch, scoreQueryMatch } from '../quick-search';
 
-function makeTrack(partial: Partial<Track> & { id: string; title: string }): Track {
+function makeTrack(
+  partial: Partial<Track> & { id: string; title: string },
+): Track {
   return {
     path: `/music/${partial.id}.flac`,
     album: 'Default Album',
@@ -76,7 +78,15 @@ describe('quick-search', () => {
     // Wait: tracks also match by artist field! Let's test pure artist vs pure album by checking dedicated lists)
     const artistOnlyRes = runQuickSearch(
       'AZALEA',
-      [makeTrack({ id: 'x', title: 'Other Song', artists: ['Other'], album_artist: 'Other', album: 'Other' })],
+      [
+        makeTrack({
+          id: 'x',
+          title: 'Other Song',
+          artists: ['Other'],
+          album_artist: 'Other',
+          album: 'Other',
+        }),
+      ],
       artists,
       albums,
     );
@@ -87,7 +97,15 @@ describe('quick-search', () => {
     // 3. No songs and no artists match -> falls back to albums
     const albumOnlyRes = runQuickSearch(
       'Amazing Travel DNA',
-      [makeTrack({ id: 'y', title: 'Unrelated', artists: ['Nobody'], album_artist: 'Nobody', album: 'Unrelated' })],
+      [
+        makeTrack({
+          id: 'y',
+          title: 'Unrelated',
+          artists: ['Nobody'],
+          album_artist: 'Nobody',
+          album: 'Unrelated',
+        }),
+      ],
       [artists[0]],
       albums,
     );

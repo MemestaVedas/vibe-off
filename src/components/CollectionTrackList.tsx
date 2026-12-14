@@ -34,6 +34,7 @@ import { filterTracks, stripAccents } from '../lib/utils-library';
 import type { QueueOrigin } from '../types/museeks';
 import Icon from './Icon';
 import PlayingIndicator from './PlayingIndicator';
+import TrackHeartButton from './TrackHeartButton';
 
 type Props = {
   tracks: Track[];
@@ -187,7 +188,10 @@ function CollectionTrackRow({
         </div>
       )}
 
-      <div {...stylex.props(styles.colDuration)}>{duration}</div>
+      <div {...stylex.props(styles.colDuration)}>
+        <TrackHeartButton trackId={track.id} />
+        <span>{duration}</span>
+      </div>
     </li>
   );
 }
@@ -791,15 +795,19 @@ const styles = stylex.create({
     textAlign: 'left',
   },
   colDuration: {
-    width: '56px',
+    width: '84px',
     flexShrink: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: '6px',
     textAlign: 'right',
     fontVariantNumeric: 'tabular-nums',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     color: 'var(--hero-fg-muted, var(--md-sys-color-on-surface-variant))',
   },
   colDurationLabel: {
-    width: '56px',
+    width: '84px',
     flexShrink: 0,
     display: 'flex',
     justifyContent: 'flex-end',

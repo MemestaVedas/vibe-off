@@ -37,22 +37,22 @@
 
 :root {
   --color-scheme: dark;
-  --canvas: #0b0a0e;
+  --canvas: #16151a;
 
   /* ------------------------------------------------------------------------
-   * Color roles (Material 3 Expressive, dark fallback)
+   * Color roles (Sosu dark fallback; overridden dynamically by cover palette)
    * ---------------------------------------------------------------------- */
 
-  --md-sys-color-surface: #0f0f14;
-  --md-sys-color-on-surface: #e6e1e9;
-  --md-sys-color-on-surface-variant: #c8c3d0;
+  --md-sys-color-surface: #100f14;
+  --md-sys-color-on-surface: #efedf4;
+  --md-sys-color-on-surface-variant: #a6a3b0;
 
-  --md-sys-color-surface-container-lowest: #09090d;
-  --md-sys-color-surface-container-low: #15151b;
-  --md-sys-color-surface-container: #1b1b23;
-  --md-sys-color-surface-container-high: #24242e;
-  --md-sys-color-surface-container-highest: #2e2e3a;
-  --md-sys-color-panel-base: #161e29;
+  --md-sys-color-surface-container-lowest: #0d0c11;
+  --md-sys-color-surface-container-low: #100f14;
+  --md-sys-color-surface-container: #1b1a22;
+  --md-sys-color-surface-container-high: #24232d;
+  --md-sys-color-surface-container-highest: #2e2d39;
+  --md-sys-color-panel-base: #1b1a22;
 
   --md-sys-color-primary: #8be4ff;
   --md-sys-color-on-primary: #003544;
@@ -115,7 +115,7 @@
 
   --tint-accent: var(--md-sys-color-primary);
   --tint-on-accent: var(--md-sys-color-on-primary);
-  --tint-bar-bg: var(--surface-glass-high);
+  --tint-bar-bg: #24232d;
   --tint-row-playing-bg: var(--md-sys-color-primary-container);
   --tint-row-playing-fg: var(--md-sys-color-on-primary-container);
 
@@ -270,6 +270,13 @@
   --button-bg: var(--md-sys-color-surface-container-high);
   --button-border: var(--md-sys-color-outline-variant);
   --button-color: var(--md-sys-color-on-surface);
+}
+
+:root[data-amoled="true"] {
+  --canvas: #000000;
+  --md-sys-color-surface: #000000;
+  --md-sys-color-surface-container-lowest: #000000;
+  --md-sys-color-surface-container-low: #050507;
 }
 
 @media (prefers-reduced-motion: reduce) {

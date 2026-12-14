@@ -1,5 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import type React from 'react';
@@ -8,8 +9,10 @@ import { useCallback, useMemo } from 'react';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
+import { resolveFontExpression } from '../lib/font-expression';
 import type { AlbumSummary } from '../lib/library-collections';
 import player from '../lib/player';
+import { unitFontProfilesQuery } from '../lib/queries';
 import { logAndNotifyError } from '../lib/utils';
 import Icon from './Icon';
 
@@ -23,6 +26,18 @@ export default function AlbumCard({ album }: Props) {
   const { ref, inView } = useInView<HTMLDivElement>();
   const coverUrl = useCover(album.coverTrack, inView);
   const { tilePalette } = useCoverPalette(coverUrl, inView);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
+
+  const fontExpr = useMemo(
+    () =>
+      resolveFontExpression({
+        title: album.name,
+        album: album.name,
+        artist: album.artist,
+        unitProfiles,
+      }),
+    [album.name, album.artist, unitProfiles],
+  );
 
   const openAlbum = useCallback(() => {
     void navigate({
@@ -169,7 +184,15 @@ export default function AlbumCard({ album }: Props) {
       </button>
 
       <div {...stylex.props(styles.meta)}>
-        <div {...stylex.props(styles.title)}>{album.name}</div>
+        <div
+          {...stylex.props(styles.title)}
+          style={{
+            fontWeight: fontExpr.fontWeight,
+            fontVariationSettings: fontExpr.fontVariationSettings,
+          }}
+        >
+          {album.name}
+        </div>
         <div {...stylex.props(styles.artist)}>{album.artist}</div>
       </div>
     </div>

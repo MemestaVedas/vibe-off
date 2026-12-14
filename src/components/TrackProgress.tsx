@@ -18,7 +18,6 @@ export default function TrackProgress({ trackPlaying }: Props) {
   const isPaused = usePlayerState((state) => state.isPaused);
   const elapsed = usePlayingTrackCurrentTime();
   const patternId = useId();
-  const gradientId = useId();
 
   const duration = trackPlaying?.duration ?? 0;
   const clampedElapsed = trackPlaying ? Math.min(duration, elapsed) : 0;
@@ -100,22 +99,6 @@ export default function TrackProgress({ trackPlaying }: Props) {
                     aria-hidden="true"
                   >
                     <defs>
-                      <linearGradient
-                        id={gradientId}
-                        x1="0%"
-                        y1="0%"
-                        x2="100%"
-                        y2="0%"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="var(--md-sys-color-energy-start)"
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="var(--md-sys-color-energy-end)"
-                        />
-                      </linearGradient>
                       <pattern
                         id={patternId}
                         width="20"
@@ -125,8 +108,8 @@ export default function TrackProgress({ trackPlaying }: Props) {
                         <path
                           d="M0 7 Q5 2.5 10 7 T20 7"
                           fill="none"
-                          stroke={`url(#${gradientId})`}
-                          strokeWidth="3"
+                          stroke="var(--md-sys-color-primary)"
+                          strokeWidth="2.8"
                           strokeLinecap="round"
                         />
                       </pattern>
@@ -233,8 +216,7 @@ const styles = stylex.create({
     width: '100%',
     height: '3px',
     borderRadius: 'var(--radius-pill)',
-    backgroundImage:
-      'linear-gradient(90deg, var(--md-sys-color-energy-start), var(--md-sys-color-energy-end))',
+    backgroundColor: 'var(--md-sys-color-primary)',
   },
   waveSvg: {
     display: 'block',

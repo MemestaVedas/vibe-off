@@ -1,15 +1,14 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useRouter } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
 
 import SettingsBridge from '../lib/bridge-settings';
 import useUIStore from '../lib/ui-store';
 import { logAndNotifyError } from '../lib/utils';
+import Icon from './Icon';
 import Search from './Search';
-
-type WindowControlKind = 'min' | 'max' | 'restore' | 'close';
 
 type ChromeButtonProps = {
   label: string;
@@ -31,10 +30,7 @@ function ChromeButton({
       title={label}
       aria-label={label}
       aria-pressed={active ? true : undefined}
-      {...stylex.props(
-        styles.chromeButton,
-        active && styles.chromeButtonActive,
-      )}
+      {...stylex.props(styles.circleBtn, active && styles.circleBtnActive)}
     >
       {children}
     </button>
@@ -42,16 +38,17 @@ function ChromeButton({
 }
 
 /**
- * Custom window title bar drawn over the living canvas as three balanced floating
- * frosted capsules: `[vibe-off | < >]`, the Breathing Energy Search pill, and
- * `[Panel Toggle] + M3E Window Controls Pill` with full-pill hover energy ripple.
+ * Sosu-style 48 px custom window title bar:
+ * - Normal mode: left brand menu button, center `< >` history circles + Search pill,
+ *   right panel toggle, settings gear, and Windows-style `- □ ×` controls.
+ * - Fullscreen Stage mode (`stageOpen`): floats over the stage with brand + exit-fullscreen
+ *   pill on left and window controls on right.
  */
 export default function TitleBar() {
   const { t } = useLingui();
   const router = useRouter();
+  const navigate = useNavigate();
   const [isMaximized, setIsMaximized] = useState(false);
-  const [hoveredControl, setHoveredControl] =
-    useState<WindowControlKind | null>(null);
   const panelOpen = useUIStore((state) => state.panelOpen);
   const togglePanel = useUIStore((state) => state.togglePanel);
   const stageOpen = useUIStore((state) => state.stageOpen);
@@ -87,81 +84,35 @@ export default function TitleBar() {
 
   const appWindow = getCurrentWindow();
 
-  const tooltipText =
-    hoveredControl === 'min'
-      ? t`Minimize`
-      : hoveredControl === 'max'
-        ? t`Maximize`
-        : hoveredControl === 'restore'
-          ? t`Restore`
-          : hoveredControl === 'close'
-            ? t`Close`
-            : null;
-
   return (
     <header
       {...stylex.props(styles.titleBar, stageOpen && styles.titleBarFullscreen)}
       data-tauri-drag-region
     >
       <div {...stylex.props(styles.leftZone)} data-tauri-drag-region>
-        <div
+        <button
+          type="button"
+          onClick={() => {
+            SettingsBridge.popupMenu().catch(logAndNotifyError);
+          }}
+          title={t`Menu`}
+          aria-label={t`Menu`}
           {...stylex.props(
-            styles.brandCapsule,
-            stageOpen && styles.brandCapsuleFullscreen,
+            styles.brandButton,
+            stageOpen && styles.brandButtonFullscreen,
           )}
         >
-          <button
-            type="button"
-            onClick={() => {
-              SettingsBridge.popupMenu().catch(logAndNotifyError);
-            }}
-            title={t`Menu`}
-            aria-label={t`Menu`}
+          <span
             {...stylex.props(
-              styles.brandButton,
-              stageOpen && styles.brandButtonFullscreen,
+              styles.brandBadge,
+              stageOpen && styles.brandBadgeFullscreen,
             )}
+            aria-hidden="true"
           >
-            <span
-              {...stylex.props(
-                styles.brandBadge,
-                stageOpen && styles.brandBadgeFullscreen,
-              )}
-              aria-hidden="true"
-            >
-              <svg {...menuIconProps}>
-                <circle cx="12" cy="12" r="3" />
-                <path d="M5 7h14M5 17h14" />
-              </svg>
-            </span>
-            <span {...stylex.props(styles.brandText)}>vibe-off</span>
-          </button>
-        </div>
-
-        {!stageOpen && (
-          <div {...stylex.props(styles.historyCapsule)}>
-            <ChromeButton
-              label={t`Back`}
-              onClick={() => {
-                router.history.back();
-              }}
-            >
-              <svg {...iconProps}>
-                <path d="M15 6l-6 6 6 6" />
-              </svg>
-            </ChromeButton>
-            <ChromeButton
-              label={t`Forward`}
-              onClick={() => {
-                router.history.forward();
-              }}
-            >
-              <svg {...iconProps}>
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </ChromeButton>
-          </div>
-        )}
+            <Icon name="musicalNotes" size={16} />
+          </span>
+          <span {...stylex.props(styles.brandText)}>vibe-off</span>
+        </button>
 
         {stageOpen && (
           <button
@@ -180,197 +131,176 @@ export default function TitleBar() {
 
       <div {...stylex.props(styles.centerZone)} data-tauri-drag-region>
         {!stageOpen && (
-          <div {...stylex.props(styles.searchWrap)}>
-            <Search />
-          </div>
+          <>
+            <div {...stylex.props(styles.historyGroup)}>
+              <ChromeButton
+                label={t`Back`}
+                onClick={() => {
+                  router.history.back();
+                }}
+              >
+                <svg {...iconProps}>
+                  <path d="M15 6l-6 6 6 6" />
+                </svg>
+              </ChromeButton>
+              <ChromeButton
+                label={t`Forward`}
+                onClick={() => {
+                  router.history.forward();
+                }}
+              >
+                <svg {...iconProps}>
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </ChromeButton>
+            </div>
+            <div {...stylex.props(styles.searchWrap)}>
+              <Search />
+            </div>
+          </>
         )}
       </div>
 
       <div {...stylex.props(styles.rightZone)} data-tauri-drag-region>
         {!stageOpen && (
-          <button
-            type="button"
-            title={t`Toggle now playing panel`}
-            aria-label={t`Toggle now playing panel`}
-            aria-pressed={panelOpen}
-            onClick={togglePanel}
-            {...stylex.props(
-              styles.panelToggle,
-              panelOpen && styles.panelToggleActive,
-            )}
-          >
-            <svg {...iconProps}>
-              <rect x="3" y="4" width="18" height="16" rx="3" />
-              <path d="M14 4v16" />
-            </svg>
-          </button>
+          <>
+            <button
+              type="button"
+              title={t`Toggle now playing panel`}
+              aria-label={t`Toggle now playing panel`}
+              aria-pressed={panelOpen}
+              onClick={togglePanel}
+              {...stylex.props(
+                styles.actionIconBtn,
+                panelOpen && styles.actionIconBtnActive,
+              )}
+            >
+              <svg {...iconProps}>
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="M14 4v16" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              title={t`Settings`}
+              aria-label={t`Settings`}
+              onClick={() => {
+                void navigate({ to: '/settings/ui' });
+              }}
+              {...stylex.props(styles.actionIconBtn)}
+            >
+              <Icon name="settings" size={16} />
+            </button>
+          </>
         )}
 
-        <div {...stylex.props(styles.windowPillOuter)}>
-          <div {...stylex.props(styles.windowPill)}>
-            <div
-              aria-hidden="true"
-              {...stylex.props(
-                styles.pillRipple,
-                hoveredControl === 'min' && styles.pillRippleMin,
-                hoveredControl === 'max' && styles.pillRippleMax,
-                hoveredControl === 'restore' && styles.pillRippleRestore,
-                hoveredControl === 'close' && styles.pillRippleClose,
-              )}
-            />
-
-            <button
-              type="button"
-              aria-label={t`Minimize`}
-              onMouseEnter={() => setHoveredControl('min')}
-              onMouseLeave={() => setHoveredControl(null)}
-              onFocus={() => setHoveredControl('min')}
-              onBlur={() => setHoveredControl(null)}
-              onClick={() => {
-                appWindow.minimize().catch(logAndNotifyError);
-              }}
-              {...stylex.props(
-                styles.winCtrlButton,
-                styles.winCtrlMin,
-                hoveredControl === 'min' && styles.winCtrlButtonHoveredMin,
-              )}
-            >
-              {/* M3E rounded inverted triangle */}
-              <svg
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                aria-hidden="true"
-              >
-                <path
-                  d="M6.8 6.5h10.4c1.7 0 2.7 1.9 1.8 3.3l-5.2 8.2c-.8 1.3-2.8 1.3-3.6 0L5 9.8C4.1 8.4 5.1 6.5 6.8 6.5Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </button>
-
-            <span
-              aria-hidden="true"
-              {...stylex.props(
-                styles.winDivider,
-                hoveredControl != null && styles.winDividerSoft,
-              )}
-            />
-
-            <button
-              type="button"
-              aria-label={isMaximized ? t`Restore` : t`Maximize`}
-              onMouseEnter={() =>
-                setHoveredControl(isMaximized ? 'restore' : 'max')
-              }
-              onMouseLeave={() => setHoveredControl(null)}
-              onFocus={() => setHoveredControl(isMaximized ? 'restore' : 'max')}
-              onBlur={() => setHoveredControl(null)}
-              onClick={() => {
-                appWindow.toggleMaximize().catch(logAndNotifyError);
-              }}
-              {...stylex.props(
-                styles.winCtrlButton,
-                isMaximized ? styles.winCtrlRestore : styles.winCtrlMax,
-                hoveredControl === 'max' && styles.winCtrlButtonHoveredMax,
-                hoveredControl === 'restore' &&
-                  styles.winCtrlButtonHoveredRestore,
-              )}
-            >
-              {isMaximized ? (
-                /* M3E Bun (stacked rounded double-pill) */
-                <svg
-                  viewBox="0 0 24 24"
-                  width="15"
-                  height="15"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="4.5"
-                    y="4.5"
-                    width="15"
-                    height="7"
-                    rx="3.5"
-                    fill="currentColor"
-                  />
-                  <rect
-                    x="4.5"
-                    y="12.5"
-                    width="15"
-                    height="7"
-                    rx="3.5"
-                    fill="currentColor"
-                  />
-                </svg>
-              ) : (
-                /* M3E Very Sunny (8-lobed scalloped sun) */
-                <svg
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 2.2c.8 0 1.4.6 1.8 1.2.4.7 1.3.9 2 .6.7-.3 1.5-.1 1.9.5.5.6.5 1.4.3 2.1-.2.7.2 1.5.9 1.8.7.3 1.2 1 1.1 1.8-.1.8-.7 1.4-1.3 1.8-.6.4-.8 1.3-.4 2 .4.7.2 1.5-.4 2-.6.5-1.4.5-2.1.3-.7-.2-1.5.2-1.8.9-.3.7-1 1.2-1.8 1.1-.8-.1-1.4-.7-1.8-1.3-.4-.6-1.3-.8-2-.4-.7.4-1.5.2-2-.4-.5-.6-.5-1.4-.3-2.1.2-.7-.2-1.5-.9-1.8-.7-.3-1.2-1-1.1-1.8.1-.8.7-1.4 1.3-1.8.6-.4.8-1.3.4-2-.4-.7-.2-1.5.4-2 .6-.5 1.4-.5 2.1-.3.7.2 1.5-.2 1.8-.9.3-.7 1-1.2 1.8-1.2Z"
-                    fill="currentColor"
-                  />
-                </svg>
-              )}
-            </button>
-
-            <span
-              aria-hidden="true"
-              {...stylex.props(
-                styles.winDivider,
-                hoveredControl != null && styles.winDividerSoft,
-              )}
-            />
-
-            <button
-              type="button"
-              aria-label={t`Close`}
-              onMouseEnter={() => setHoveredControl('close')}
-              onMouseLeave={() => setHoveredControl(null)}
-              onFocus={() => setHoveredControl('close')}
-              onBlur={() => setHoveredControl(null)}
-              onClick={() => {
-                appWindow.close().catch(logAndNotifyError);
-              }}
-              {...stylex.props(
-                styles.winCtrlButton,
-                styles.winCtrlClose,
-                hoveredControl === 'close' && styles.winCtrlButtonHoveredClose,
-              )}
-            >
-              {/* M3E 4-sided Cookie scalloped clover */}
-              <svg
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                aria-hidden="true"
-              >
-                <path
-                  d="M7.6 4.4c1.6 0 2.6.8 4.4.8s2.8-.8 4.4-.8c1.8 0 3.2 1.4 3.2 3.2 0 1.6-.8 2.6-.8 4.4s.8 2.8.8 4.4c0 1.8-1.4 3.2-3.2 3.2-1.6 0-2.6-.8-4.4-.8s-2.8.8-4.4.8c-1.8 0-3.2-1.4-3.2-3.2 0-1.6.8-2.6.8-4.4s-.8-2.8-.8-4.4c0-1.8 1.4-3.2 3.2-3.2Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </button>
-          </div>
-
-          {tooltipText != null && (
-            <div
-              role="tooltip"
-              {...stylex.props(
-                styles.tooltip,
-                hoveredControl === 'min' && styles.tooltipMin,
-                (hoveredControl === 'max' || hoveredControl === 'restore') &&
-                  styles.tooltipMid,
-                hoveredControl === 'close' && styles.tooltipClose,
-              )}
-            >
-              {tooltipText}
-            </div>
+        <div
+          {...stylex.props(
+            styles.windowControls,
+            stageOpen && styles.windowControlsFullscreen,
           )}
+        >
+          <button
+            type="button"
+            title={t`Minimize`}
+            aria-label={t`Minimize`}
+            onClick={() => {
+              appWindow.minimize().catch(logAndNotifyError);
+            }}
+            {...stylex.props(
+              styles.winBtn,
+              stageOpen && styles.winBtnFullscreen,
+            )}
+          >
+            <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+              <path
+                d="M2 6h8"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            title={isMaximized ? t`Restore` : t`Maximize`}
+            aria-label={isMaximized ? t`Restore` : t`Maximize`}
+            onClick={() => {
+              appWindow.toggleMaximize().catch(logAndNotifyError);
+            }}
+            {...stylex.props(
+              styles.winBtn,
+              stageOpen && styles.winBtnFullscreen,
+            )}
+          >
+            {isMaximized ? (
+              <svg
+                viewBox="0 0 12 12"
+                width="11"
+                height="11"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="4"
+                  width="6"
+                  height="6"
+                  rx="1"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M4 4V2.5A.5.5 0 0 1 4.5 2H9.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5H8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 12 12"
+                width="11"
+                height="11"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="8"
+                  height="8"
+                  rx="1.2"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+              </svg>
+            )}
+          </button>
+
+          <button
+            type="button"
+            title={t`Close`}
+            aria-label={t`Close`}
+            onClick={() => {
+              appWindow.close().catch(logAndNotifyError);
+            }}
+            {...stylex.props(
+              styles.winBtn,
+              styles.winBtnClose,
+              stageOpen && styles.winBtnFullscreen,
+            )}
+          >
+            <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+              <path
+                d="M2.5 2.5l7 7M9.5 2.5l-7 7"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -389,36 +319,26 @@ const iconProps = {
   'aria-hidden': true,
 } as const;
 
-const menuIconProps = {
-  viewBox: '0 0 24 24',
-  width: 13,
-  height: 13,
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-} as const;
-
 const styles = stylex.create({
   titleBar: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
+    position: 'relative',
+    flexShrink: 0,
     zIndex: 70,
     display: 'grid',
     gridTemplateColumns: '1fr auto 1fr',
     alignItems: 'center',
     columnGap: '12px',
     height: '48px',
-    paddingInline: '12px',
+    paddingInline: '14px',
     backgroundColor: 'transparent',
     userSelect: 'none',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   titleBarFullscreen: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
     color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   leftZone: {
@@ -428,76 +348,54 @@ const styles = stylex.create({
     columnGap: '8px',
     minWidth: 0,
   },
-  brandCapsule: {
-    display: 'flex',
-    alignItems: 'center',
-    height: '32px',
-    paddingInline: '4px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
-  },
-  brandCapsuleFullscreen: {
-    backgroundColor:
-      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)))',
-    boxShadow:
-      'var(--elevation-1), inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent))',
-  },
-  historyCapsule: {
-    display: 'flex',
-    alignItems: 'center',
-    columnGap: '2px',
-    height: '32px',
-    paddingInline: '4px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
-    flexShrink: 0,
-  },
   brandButton: {
     display: 'flex',
     alignItems: 'center',
-    columnGap: '7px',
-    height: '24px',
-    paddingInlineStart: '3px',
-    paddingInlineEnd: '8px',
-    borderRadius: 'var(--radius-pill)',
+    columnGap: '9px',
+    height: '32px',
+    paddingInlineStart: '4px',
+    paddingInlineEnd: '10px',
+    borderRadius: 'var(--radius-md)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)',
+      ':hover': 'var(--md-sys-color-surface-container)',
     },
     color: 'var(--md-sys-color-on-surface)',
     cursor: 'pointer',
-    transitionProperty: 'background-color',
-    transitionDuration: 'var(--motion-duration-effects-fast)',
-    transitionTimingFunction: 'var(--motion-spring-effects-fast)',
   },
   brandButtonFullscreen: {
-    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    borderRadius: 'var(--radius-pill)',
     backgroundColor: {
-      default: 'transparent',
+      default:
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)))',
       ':hover':
-        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-primary) 42%, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent)))',
     },
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   brandBadge: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '20px',
-    height: '20px',
-    borderRadius: 'var(--radius-pill)',
+    width: '24px',
+    height: '24px',
+    borderRadius: 'var(--radius-sm)',
     backgroundColor: 'var(--md-sys-color-primary-container)',
     color: 'var(--md-sys-color-on-primary-container)',
   },
   brandBadgeFullscreen: {
+    borderRadius: 'var(--radius-pill)',
     backgroundColor:
       'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
     color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+  },
+  brandText: {
+    fontFamily: 'var(--font-display)',
+    fontSize: '14px',
+    lineHeight: '18px',
+    fontWeight: 780,
+    letterSpacing: '0.01em',
   },
   exitFullscreenBtn: {
     display: 'flex',
@@ -513,79 +411,23 @@ const styles = stylex.create({
       ':hover':
         'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-primary) 42%, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent)))',
     },
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow:
-      'var(--elevation-1), inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent))',
     color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     cursor: 'pointer',
-    transform: {
-      default: 'scale(1)',
-      ':active': 'scale(0.92)',
-    },
-    transitionProperty: 'background-color, transform',
-    transitionDuration: 'var(--motion-duration-effects-fast)',
-    transitionTimingFunction: 'var(--motion-spring-effects-fast)',
-  },
-  brandText: {
-    fontFamily: 'var(--font-sans)',
-    fontSize: 'var(--md-sys-typescale-label-large-size)',
-    lineHeight: 'var(--md-sys-typescale-label-large-line-height)',
-    fontWeight: 650,
-    fontVariationSettings: '"ROND" 50',
-    letterSpacing: '0.02em',
-  },
-  chromeButton: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '26px',
-    height: '24px',
-    borderRadius: 'var(--radius-pill)',
-    borderWidth: 0,
-    backgroundColor: {
-      default: 'transparent',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
-    },
-    color: 'var(--md-sys-color-on-surface-variant)',
-    cursor: 'pointer',
-    transform: {
-      default: 'scale(1)',
-      ':active': 'scale(0.92)',
-    },
-    transitionProperty: 'background-color, color, transform',
-    transitionDuration: 'var(--motion-duration-effects-fast)',
-    transitionTimingFunction: 'var(--motion-spring-effects-fast)',
-  },
-  chromeButtonActive: {
-    backgroundColor: {
-      default: 'var(--md-sys-color-secondary-container)',
-      ':hover': 'var(--md-sys-color-secondary-container)',
-    },
-    color: 'var(--md-sys-color-on-secondary-container)',
   },
   centerZone: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 0,
-  },
-  searchWrap: {
-    width: {
-      default: '360px',
-      '@media (max-width: 960px)': '240px',
-    },
-    minWidth: '180px',
-    flexShrink: 1,
-  },
-  rightZone: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
     columnGap: '8px',
     minWidth: 0,
   },
-  panelToggle: {
+  historyGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '4px',
+    flexShrink: 0,
+  },
+  circleBtn: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -594,164 +436,97 @@ const styles = stylex.create({
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
-      default: 'var(--surface-glass-bg)',
-      ':hover': 'var(--surface-glass-high)',
+      default: 'var(--md-sys-color-surface-container)',
+      ':hover': 'var(--md-sys-color-surface-container-high)',
     },
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
     color: 'var(--md-sys-color-on-surface-variant)',
     cursor: 'pointer',
-    transform: {
-      default: 'scale(1)',
-      ':active': 'scale(0.93)',
-    },
-    transitionProperty: 'border-radius, background-color, color, transform',
-    transitionDuration: 'var(--motion-duration-spatial-fast)',
-    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
   },
-  panelToggleActive: {
-    borderRadius: 'var(--radius-md)',
-    backgroundColor: {
-      default: 'var(--md-sys-color-secondary-container)',
-      ':hover': 'var(--md-sys-color-secondary-container)',
-    },
+  circleBtnActive: {
+    backgroundColor: 'var(--md-sys-color-secondary-container)',
     color: 'var(--md-sys-color-on-secondary-container)',
   },
-  windowPillOuter: {
-    position: 'relative',
-    overflow: 'visible',
-    flexShrink: 0,
+  searchWrap: {
+    width: {
+      default: '340px',
+      '@media (max-width: 960px)': '220px',
+    },
+    minWidth: '170px',
+    flexShrink: 1,
   },
-  windowPill: {
-    position: 'relative',
-    overflow: 'hidden',
+  rightZone: {
     display: 'flex',
     alignItems: 'center',
-    height: '32px',
-    paddingInline: '4px',
-    columnGap: '2px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--surface-glass-bg)',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+    justifyContent: 'flex-end',
+    columnGap: '6px',
+    minWidth: 0,
   },
-  pillRipple: {
-    position: 'absolute',
-    inset: 0,
-    pointerEvents: 'none',
-    zIndex: 0,
-    opacity: 0,
-    transitionProperty: 'opacity, background-image',
-    transitionDuration: 'var(--motion-duration-effects-default)',
-    transitionTimingFunction: 'var(--motion-spring-effects-default)',
-  },
-  pillRippleMin: {
-    opacity: 1,
-    backgroundImage:
-      'radial-gradient(125% 180% at 17% 50%, color-mix(in srgb, var(--win-ctrl-min) 34%, transparent) 0%, color-mix(in srgb, var(--win-ctrl-min) 12%, transparent) 55%, transparent 100%)',
-  },
-  pillRippleMax: {
-    opacity: 1,
-    backgroundImage:
-      'radial-gradient(125% 180% at 50% 50%, color-mix(in srgb, var(--win-ctrl-max) 34%, transparent) 0%, color-mix(in srgb, var(--win-ctrl-max) 12%, transparent) 58%, transparent 100%)',
-  },
-  pillRippleRestore: {
-    opacity: 1,
-    backgroundImage:
-      'radial-gradient(125% 180% at 50% 50%, color-mix(in srgb, var(--win-ctrl-restore) 34%, transparent) 0%, color-mix(in srgb, var(--win-ctrl-restore) 12%, transparent) 58%, transparent 100%)',
-  },
-  pillRippleClose: {
-    opacity: 1,
-    backgroundImage:
-      'radial-gradient(125% 180% at 83% 50%, color-mix(in srgb, var(--win-ctrl-close) 36%, transparent) 0%, color-mix(in srgb, var(--win-ctrl-close) 14%, transparent) 55%, transparent 100%)',
-  },
-  winDivider: {
-    position: 'relative',
-    zIndex: 1,
-    width: '1px',
-    height: '12px',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
-    transitionProperty: 'opacity',
-    transitionDuration: 'var(--motion-duration-effects-default)',
-  },
-  winDividerSoft: {
-    opacity: 0.25,
-  },
-  winCtrlButton: {
-    position: 'relative',
-    zIndex: 1,
+  actionIconBtn: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '28px',
-    height: '24px',
-    padding: 0,
-    borderRadius: 'var(--radius-pill)',
+    width: '32px',
+    height: '32px',
+    borderRadius: 'var(--radius-sm)',
     borderWidth: 0,
-    backgroundColor: 'transparent',
-    cursor: 'pointer',
-    transform: {
-      default: 'scale(1)',
-      ':hover': 'scale(1.1)',
-      ':active': 'scale(0.92)',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--md-sys-color-surface-container)',
     },
-    transitionProperty: 'transform, background-color',
-    transitionDuration: 'var(--motion-duration-spatial-fast)',
-    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    cursor: 'pointer',
   },
-  winCtrlMin: {
-    color: 'var(--win-ctrl-min)',
+  actionIconBtnActive: {
+    backgroundColor: 'var(--md-sys-color-secondary-container)',
+    color: 'var(--md-sys-color-on-secondary-container)',
   },
-  winCtrlMax: {
-    color: 'var(--win-ctrl-max)',
+  windowControls: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '2px',
+    marginLeft: '4px',
   },
-  winCtrlRestore: {
-    color: 'var(--win-ctrl-restore)',
-  },
-  winCtrlClose: {
-    color: 'var(--win-ctrl-close)',
-  },
-  winCtrlButtonHoveredMin: {
-    backgroundColor: 'color-mix(in srgb, var(--win-ctrl-min) 22%, transparent)',
-  },
-  winCtrlButtonHoveredMax: {
-    backgroundColor: 'color-mix(in srgb, var(--win-ctrl-max) 22%, transparent)',
-  },
-  winCtrlButtonHoveredRestore: {
-    backgroundColor:
-      'color-mix(in srgb, var(--win-ctrl-restore) 22%, transparent)',
-  },
-  winCtrlButtonHoveredClose: {
-    backgroundColor:
-      'color-mix(in srgb, var(--win-ctrl-close) 22%, transparent)',
-  },
-  tooltip: {
-    position: 'absolute',
-    top: '38px',
-    transform: 'translateX(-50%)',
-    paddingBlock: '3px',
-    paddingInline: '9px',
+  windowControlsFullscreen: {
+    paddingInline: '4px',
+    height: '32px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--surface-glass-high)',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow: 'var(--elevation-2), inset 0 1px 0 var(--surface-sheen)',
-    color: 'var(--md-sys-color-on-surface)',
-    fontFamily: 'var(--font-sans)',
-    fontSize: 'var(--md-sys-typescale-label-medium-size)',
-    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
-    fontWeight: 550,
-    whiteSpace: 'nowrap',
-    pointerEvents: 'none',
-    zIndex: 60,
+    backgroundColor:
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)))',
   },
-  tooltipMin: {
-    left: '18%',
+  winBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '34px',
+    height: '30px',
+    borderRadius: 'var(--radius-sm)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--md-sys-color-surface-container-high)',
+    },
+    color: 'var(--md-sys-color-on-surface-variant)',
+    cursor: 'pointer',
   },
-  tooltipMid: {
-    left: '50%',
+  winBtnFullscreen: {
+    borderRadius: 'var(--radius-pill)',
+    width: '28px',
+    height: '26px',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
+    },
   },
-  tooltipClose: {
-    left: '82%',
+  winBtnClose: {
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': '#e81123',
+    },
+    color: {
+      default: 'var(--md-sys-color-on-surface-variant)',
+      ':hover': '#ffffff',
+    },
   },
 });

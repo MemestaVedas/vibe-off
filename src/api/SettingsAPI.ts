@@ -164,7 +164,10 @@ function applySmoothScrollToUI(smooth: boolean): void {
 }
 
 async function applyZoomToUI(zoom: number): Promise<void> {
-  const clamped = Math.max(0.5, Math.min(2.0, Number.isFinite(zoom) ? zoom : 1));
+  const clamped = Math.max(
+    0.5,
+    Math.min(2.0, Number.isFinite(zoom) ? zoom : 1),
+  );
   useUIStore.getState().setZoom(clamped);
   try {
     await getCurrentWebview().setZoom(clamped);
