@@ -32,15 +32,15 @@ tokens in the same change.
 
 ## M3E Motion Physics
 
-| Action                         | Token / Curve             | Duration |
-| ------------------------------ | ------------------------- | -------- |
-| Hover, `GRAD` optical lift     | Effects fast (no bounce)  | 100 ms   |
-| Shape morph, Play/Pause toggle | Spatial fast (overshoot)  | ~220 ms  |
-| Window-pill hover energy ripple| Effects default (radial)  | ~240 ms  |
-| Panel / lightbox open-close    | Spatial default           | ~300 ms  |
-| Route change                   | Ease-out opacity fade     | 160 ms   |
-| Whole-UI M3 & aura cross-fade  | Non-blocking ambient fade | 450 ms   |
-| Grounded bar breathing glow    | Non-blocking ambient loop | 6 s      |
+| Action                          | Token / Curve             | Duration |
+| ------------------------------- | ------------------------- | -------- |
+| Hover, `GRAD` optical lift      | Effects fast (no bounce)  | 100 ms   |
+| Shape morph, Play/Pause toggle  | Spatial fast (overshoot)  | ~220 ms  |
+| Window-pill hover energy ripple | Effects default (radial)  | ~240 ms  |
+| Panel / lightbox open-close     | Spatial default           | ~300 ms  |
+| Route change                    | Ease-out opacity fade     | 160 ms   |
+| Whole-UI M3 & aura cross-fade   | Non-blocking ambient fade | 450 ms   |
+| Grounded bar breathing glow     | Non-blocking ambient loop | 6 s      |
 
 Rules: interactive transitions <= 400 ms, ambient fades <= 600 ms.
 `prefers-reduced-motion` disables transforms, spring overshoot, wave motion,

@@ -43,7 +43,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-126 Lossless and hi-res flags
 - [x] T-127 ISRC
 - [x] T-128 Embedded lyrics capture
-- [ ] T-129 Cover cache path, stored per album
+- [x] T-129 Cover cache path, stored per album (app-local cache dir)
 - [ ] T-130 Column set for the new fields in the track list
 
 ## M2 — Playback core (F03)
@@ -56,7 +56,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [ ] T-206 Gapless playback (preload next track)
 - [ ] T-207 Crossfade with a 0-12 s setting
 - [ ] T-208 AutoMix: tempo and key aware transition
-- [ ] T-209 Restore queue and position on start
+- [x] T-209 Restore queue and position on start
 - [~] T-210 Now-playing panel: art, title, artist, album, format badge
 
 ## M3 — Sound (F04, F05)
@@ -85,14 +85,14 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 - [x] T-401 Playlists with create, rename, delete
 - [x] T-402 Drag tracks into a playlist
 - [x] T-403 M3U import
-- [ ] T-404 Favourites with a heart toggle
+- [x] T-404 Favourites with a heart toggle
 - [ ] T-405 5-star rating in the row and the now-playing panel
 - [ ] T-406 Favourites and rating filters
 - [ ] T-407 Smart playlists: rule builder (field, operator, value)
 - [ ] T-408 Smart playlist live preview and save
 - [ ] T-409 M3U8 and relative path support
 - [ ] T-410 Export a playlist to M3U8
-- [ ] T-411 Liked page: header, play, shuffle, empty state
+- [x] T-411 Liked page: header, play, shuffle, empty state
 
 ## M5 — Insight (F07, F08)
 
@@ -156,19 +156,19 @@ tasks below.
 - [x] T-804 Now-playing panel card with Info, Lyrics and Queue tabs
 - [x] T-805 Songs table restyle: tinted playing row, quality badge
 - [x] T-806 Album and artist pages: dissolved hero, row cards, in-page search
-- [ ] T-807 Settings dialog: left nav, settings search, grouped rows
-- [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember position
+- [x] T-807 Settings dialog: left nav, settings search, grouped rows
+- [x] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember position
 - [ ] T-809 Home: mood chips and shelves
 - [ ] T-810 Visual pass against concept & captures at 780x520, 1280x800, 1920x1080
 - [x] T-811 Google Sans Flex (6 axes, self-hosted) + M3E spring, blur & noise tokens
 - [x] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window Controls pill
 - [x] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause, wavy progress
 - [x] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted tabs
-- [ ] T-815 Sosu 1-to-1 main UI restyle (ADR-0008: rounded cards, title bar, panel, playing bar)
-- [ ] T-816 `/` Living Flow search curtain (voice mic, fuzzy spaced match, Songs->Artists->Albums)
-- [ ] T-817 Dynamic Google Sans Flex mood & pack `fontAxes` (Printemps/BiBi/lily white)
-- [ ] T-818 App-local SQLite/disk cache & save-on-close session/palette/position restore
-- [ ] T-819 Favourite artists with one-click app-folder precache (covers, palettes, fonts, lyrics)
+- [x] T-815 Sosu 1-to-1 main UI restyle (ADR-0008: rounded cards, title bar, panel, playing bar)
+- [x] T-816 `/` Living Flow search curtain (voice mic, fuzzy spaced match, Songs->Artists->Albums)
+- [x] T-817 Dynamic Google Sans Flex mood & pack `fontAxes` (Printemps/BiBi/lily white)
+- [x] T-818 App-local SQLite/disk cache & save-on-close session/palette/position restore
+- [x] T-819 Favourite artists with one-click app-folder precache (covers, palettes, fonts, lyrics)
 
 ## Cross-cutting
 
