@@ -41,6 +41,8 @@
     "config:allow-get-config",
     "cover:allow-get-cover",
     "cover:allow-precache-covers",
+    "cover:allow-get-upscaled-cover",
+    "cover:allow-save-upscaled-cover",
     "cover:allow-clear-cover-cache",
     "database:allow-scan-library",
     "database:allow-cancel-scan",

@@ -22,6 +22,8 @@ fn main() {
                 tauri_build::InlinedPlugin::new().commands(&[
                     "get_cover",
                     "precache_covers",
+                    "get_upscaled_cover",
+                    "save_upscaled_cover",
                     "clear_cover_cache",
                 ]),
             )
