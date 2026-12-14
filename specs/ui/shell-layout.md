@@ -1,51 +1,43 @@
 # Shell Layout
 
-Status: `active`, partly built · Owner: frontend
-Related: F10 windows shell, ADR-0002, ADR-0006.
+Status: `active` · Owner: frontend
+Related: F10 windows shell, ADR-0002, ADR-0008.
 
 ## The window
 
 ```
 +----------------------------------------------------------------------+
-| [vibe-off] [<|>]     (Energy Search Pill)      [Panel] [Min|Max|Cls] |
-| ~~~~~~~~~~~~~~~~ top progressive blur veil (64 px) ~~~~~~~~~~~~~~~~~ |
-| Sidebar   | Edge-to-edge Content               | Edge-to-edge Panel  |
+| [vibe-off]        [<|>] (Search songs, artists or albums)   [P][S]-[]x|
++----------------------------------------------------------------------+
+| Sidebar   | Rounded Content Card               | Rounded Right Panel |
 | 220, flat | hero (dissolved) or page header    | [Info|Lyrics|Queue] |
-| ~wavy~div | calm row cards or grid, scrolls    | Android Auto art +  |
-| on canvas | underneath top & bottom blurs      | lightbox, prog, lyr |
-| ~~~~~~~~~~~~~~~~ bottom progressive blur mist ~~~~~~~~~~~~~~~~~~~~~~ |
-|              [Floating PlayingBar capsule over bottom mist]          |
+| Library   | calm row cards or grid, scrolls    | Square art + WxH    |
+| Playlists | cleanly inside card bounds         | About / Lyrics / Q  |
++----------------------------------------------------------------------+
+| [Art Title/Artist ♥ |   Shuffle Prev Play Next Repeat + Wavy   | Controls] |
 +----------------------------------------------------------------------+
 ```
 
 ## Rules
 
-- **Title Bar (48 px, fixed floating)**: full-width transparent drag region
-  floating over a top progressive blur veil (`64 px`), holding standalone
-  frosted capsules — `[vibe-off]` app-name pill + sibling `[< | >]` history
-  pill, center **Breathing Energy Search Pill** (`/search`), and right
-  `[Panel toggle]` + **M3E Window Controls Pill** (`Minimize` tertiary /
-  `Maximize` <-> `Restore` secondary / `Close` error). In **Fullscreen Stage
-  mode**, the overlay extends edge-to-edge (`inset: 0`) under the same
-  floating drag bar, keeping only the top-left `vibe-off` app-name pill +
-  exit-fullscreen pill and the top-right M3E Window Controls pill (hiding
-  `< >`, Search, and the right-panel toggle).
-- **Sidebar**: 220 px, flat directly on the living canvas with M3E wavy dividers
-  between groups and top/bottom clearance under the floating chrome; collapses
-  to 64 px below 1100 px.
-- **Right Panel**: 320 px default, flush edge-to-edge vertically, resizable via
-  left handle (clamped so square art stays visible), closed by default, overlay
-  below 900 px. Dedicated frosted top header (`Info | Lyrics | Queue`) floats
-  below the top window controls above the edge-to-edge content. `Info` holds a
-  progressive-blur square art hero (hover details, click for cover lightbox),
-  slim progress + format badge, inline lyrics, About.
-- **Floating Playing Bar**: anchored above the bottom edge over a seamless
-  bottom progressive-blur mist (always visible and directly clickable, no
-  hover-only mini-pill), with breathing bloom, cover bleed, micro-noise,
-  morphing Play/Pause, and hue-shifted wavy progress.
-- **Scrolling & Sizing**: edge-to-edge content and panel scroll cleanly beneath
-  the top and bottom progressive blurs with safe top/bottom clearances; sidebar
-  scrolls inside itself. Min `780 x 520`. Tokens live in `src/m3-tokens.css`.
+- **Title Bar (48 px)**: full-width drag region on `--canvas`, holding left
+  `[vibe-off]` menu trigger, center `< | >` history circles + flat Search pill
+  (with `/` curtain shortcut), and right `[Panel] [Settings] [- | □ | ×]`.
+  In **Fullscreen Stage mode**, floats over the stage with `[vibe-off]` +
+  exit-fullscreen pill and window controls.
+- **`/` Quick Search Curtain**: pressing `/` drops a top-anchored Living Flow
+  search curtain over the shell with optional speech mic and Songs → Artists →
+  Albums cascade.
+- **Sidebar**: 220 px flat on `--canvas`, collapsible `Library` (Songs, Albums,
+  Artists, Folders, Playlists, Liked) and `Playlists`; collapses to 64 px below
+  1100 px.
+- **Content & Right Panel Cards**: rounded (`--radius-lg`, 20 px) cards over
+  `--canvas` with `8 px` gaps. Right panel is 320 px default, resizable via left
+  handle, closed by default, overlay below 900 px.
+- **Playing Bar**: full-width rounded card (`--radius-lg`, 76 px) tinted from
+  the playing cover (`--tint-bar-bg`), always visible and directly clickable.
+- **Scrolling & Sizing**: content and panel scroll cleanly inside their own
+  cards without chrome overlap. Min `780 x 520`. Tokens in `src/m3-tokens.css`.
 
 ## States & Focus
 
@@ -55,8 +47,8 @@ Related: F10 windows shell, ADR-0002, ADR-0006.
 | Now playing | "Nothing playing" and a hint | —                         | —                  |
 | Playing bar | Disabled controls, 0:00      | —                         | Disabled controls  |
 
-Focus follows visual order: Title bar pills -> sidebar -> header actions ->
-list -> now-playing panel -> playing bar.
+Focus follows visual order: Title bar -> sidebar -> header actions -> list ->
+now-playing panel -> playing bar.
 
 ## Checklist for a shell change
 

@@ -157,17 +157,18 @@ tasks below.
 - [x] T-805 Songs table restyle: tinted playing row, quality badge
 - [x] T-806 Album and artist pages: dissolved hero, row cards, in-page search
 - [ ] T-807 Settings dialog: left nav, settings search, grouped rows
-- [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember
-      position
+- [ ] T-808 Appearance: pure black, app colour, zoom, smooth scroll, remember position
 - [ ] T-809 Home: mood chips and shelves
 - [ ] T-810 Visual pass against concept & captures at 780x520, 1280x800, 1920x1080
 - [x] T-811 Google Sans Flex (6 axes, self-hosted) + M3E spring, blur & noise tokens
-- [x] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window
-      Controls pill (triangle / Very Sunny <-> Bun / Cookie) with hover ripple
-- [x] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause,
-      hue-shifted wavy progress, optional 2-3 line lyrics whisper
-- [x] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted
-      tabs, embedded 2-3 line synced lyrics peek
+- [x] T-812 Three-capsule TitleBar: Nav pill, Energy Search pill, M3E Window Controls pill
+- [x] T-813 Borealis Playing Dock: frosted noise + cover bleed, morphing Play/Pause, wavy progress
+- [x] T-814 Boundary-dissolved Right Panel: feathered cover melt, floating frosted tabs
+- [ ] T-815 Sosu 1-to-1 main UI restyle (ADR-0008: rounded cards, title bar, panel, playing bar)
+- [ ] T-816 `/` Living Flow search curtain (voice mic, fuzzy spaced match, Songs->Artists->Albums)
+- [ ] T-817 Dynamic Google Sans Flex mood & pack `fontAxes` (Printemps/BiBi/lily white)
+- [ ] T-818 App-local SQLite/disk cache & save-on-close session/palette/position restore
+- [ ] T-819 Favourite artists with one-click app-folder precache (covers, palettes, fonts, lyrics)
 
 ## Cross-cutting
 
