@@ -1601,13 +1601,13 @@ async fn match_version_for_track(
 }
 
 /// Resolves a track's vocal stage binding, running the 4-tier matcher when unbound.
-pub async fn resolve_track_cast(db: &mut DB, track_id: &str) -> AnyResult<ResolvedTrackCast> {
+pub async fn resolve_track_cast(db: &DB, track_id: &str) -> AnyResult<ResolvedTrackCast> {
     let track = db.get_track(track_id).await?;
     let stream_identity = track
         .as_ref()
         .and_then(|t| compute_zero_decode_stream_id(Path::new(&t.path)));
 
-    let conn = &mut db.connection;
+    let mut conn = db.pool.acquire().await?;
     let mut binding: Option<BindingRow> = sqlx::query_as(
         r#"
         SELECT version_id, stream_identity, offset_ms, pack_cast_json, user_cast_json, base_pack_crc32
@@ -1630,7 +1630,7 @@ pub async fn resolve_track_cast(db: &mut DB, track_id: &str) -> AnyResult<Resolv
     if needs_match
         && let Some(ref trk) = track
         && let Some((version_id, tier)) =
-            match_version_for_track(conn, trk, stream_identity.as_deref()).await?
+            match_version_for_track(&mut conn, trk, stream_identity.as_deref()).await?
     {
         let pack_cast_json: Option<(Option<String>,)> =
             sqlx::query_as("SELECT default_cast_json FROM cast_versions WHERE id = ?1")
@@ -1748,8 +1748,8 @@ pub async fn resolve_track_cast(db: &mut DB, track_id: &str) -> AnyResult<Resolv
                 unit = u_row.map(Into::into);
             }
 
-            let member_ids = resolve_version_member_ids(conn, &ver_row).await?;
-            members = load_members_by_ids(conn, &member_ids).await?;
+            let member_ids = resolve_version_member_ids(&mut conn, &ver_row).await?;
+            members = load_members_by_ids(&mut conn, &member_ids).await?;
         }
     }
 
@@ -1784,7 +1784,7 @@ pub async fn resolve_track_cast(db: &mut DB, track_id: &str) -> AnyResult<Resolv
 }
 
 pub async fn save_user_override(
-    db: &mut DB,
+    db: &DB,
     track_id: &str,
     user_cast_json: &str,
 ) -> AnyResult<ResolvedTrackCast> {
@@ -1821,13 +1821,13 @@ pub async fn save_user_override(
     .bind(user_cast_json)
     .bind(base_crc)
     .bind(&now)
-    .execute(&mut db.connection)
+    .execute(&db.pool)
     .await?;
 
     resolve_track_cast(db, track_id).await
 }
 
-pub async fn reset_user_override(db: &mut DB, track_id: &str) -> AnyResult<ResolvedTrackCast> {
+pub async fn reset_user_override(db: &DB, track_id: &str) -> AnyResult<ResolvedTrackCast> {
     let now = unix_timestamp_string();
     sqlx::query(
         r#"
@@ -1840,14 +1840,14 @@ pub async fn reset_user_override(db: &mut DB, track_id: &str) -> AnyResult<Resol
     )
     .bind(&now)
     .bind(track_id)
-    .execute(&mut db.connection)
+    .execute(&db.pool)
     .await?;
 
     resolve_track_cast(db, track_id).await
 }
 
 pub async fn set_track_offset(
-    db: &mut DB,
+    db: &DB,
     track_id: &str,
     offset_ms: i32,
 ) -> AnyResult<ResolvedTrackCast> {
@@ -1874,7 +1874,7 @@ pub async fn set_track_offset(
     .bind(&existing.user_cast_json)
     .bind(existing.base_pack_crc32.map(i64::from))
     .bind(&now)
-    .execute(&mut db.connection)
+    .execute(&db.pool)
     .await?;
 
     resolve_track_cast(db, track_id).await
@@ -1971,8 +1971,7 @@ pub async fn get_connection_graph(conn: &mut SqliteConnection) -> AnyResult<Conn
 mod tests {
     use super::*;
     use crate::libs::track::Track;
-    use sqlx::sqlite::SqliteConnectOptions;
-    use sqlx::ConnectOptions;
+    use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
     use std::io::Write;
     use std::str::FromStr;
 
@@ -1980,12 +1979,16 @@ mod tests {
         let opts = SqliteConnectOptions::from_str(":memory:")
             .expect("valid sqlite uri")
             .create_if_missing(true);
-        let mut connection = opts.connect().await.expect("connect sqlite");
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await
+            .expect("connect sqlite");
         sqlx::migrate!("src/migrations")
-            .run(&mut connection)
+            .run(&pool)
             .await
             .expect("run migrations");
-        DB { connection }
+        DB { pool }
     }
 
     #[test]
@@ -2051,10 +2054,11 @@ mod tests {
 
     #[tokio::test]
     async fn starter_pack_compiles_dates_graph_and_conflicts() {
-        let mut db = setup_test_db().await;
+        let db = setup_test_db().await;
         let starter_json = include_str!("../../../packs/liella-starter.pack.json");
 
-        let summary = compile_pack_into_db(&mut db.connection, starter_json, Some(100))
+        let mut conn = db.pool.acquire().await.unwrap();
+        let summary = compile_pack_into_db(&mut conn, starter_json, Some(100))
             .await
             .expect("compile starter pack");
         assert_eq!(summary.pack.member_count, 11);
@@ -2063,25 +2067,26 @@ mod tests {
 
         // Dated membership checks: 5 members in 2021, 9 in late 2022, 11 in 2023
         let lineup_2021 =
-            resolve_dated_members(&mut db.connection, "ll-liella", Some("2021-08-04"))
+            resolve_dated_members(&mut conn, "ll-liella", Some("2021-08-04"))
                 .await
                 .unwrap();
         assert_eq!(lineup_2021.len(), 5);
 
         let lineup_2022 =
-            resolve_dated_members(&mut db.connection, "ll-liella", Some("2022-07-01"))
+            resolve_dated_members(&mut conn, "ll-liella", Some("2022-07-01"))
                 .await
                 .unwrap();
         assert_eq!(lineup_2022.len(), 9);
 
         let lineup_2023 =
-            resolve_dated_members(&mut db.connection, "ll-liella", Some("2023-08-02"))
+            resolve_dated_members(&mut conn, "ll-liella", Some("2023-08-02"))
                 .await
                 .unwrap();
         assert_eq!(lineup_2023.len(), 11);
 
         // Split graph edges: Kanon+Sumire share Mirai (group: 1/4 = 0.25) AND Alternative (subunit: 1/2 = 0.5)
-        let graph = get_connection_graph(&mut db.connection).await.unwrap();
+        let graph = get_connection_graph(&mut conn).await.unwrap();
+        drop(conn);
         let kanon_sumire = graph
             .edges
             .iter()
@@ -2118,7 +2123,7 @@ mod tests {
         };
         db.insert_tracks(vec![track]).await.unwrap();
 
-        let resolved = resolve_track_cast(&mut db, "trk-1").await.unwrap();
+        let resolved = resolve_track_cast(&db, "trk-1").await.unwrap();
         assert_eq!(
             resolved.version_id.as_deref(),
             Some("ll-mirai-wa-kaze-no-you-ni--orig-5")
@@ -2128,7 +2133,7 @@ mod tests {
         assert!(!resolved.has_conflict);
 
         // Save user override -> sets base_pack_crc32
-        let overridden = save_user_override(&mut db, "trk-1", r#"{"v":1,"segments":[]}"#)
+        let overridden = save_user_override(&db, "trk-1", r#"{"v":1,"segments":[]}"#)
             .await
             .unwrap();
         assert!(!overridden.has_conflict);
@@ -2138,27 +2143,28 @@ mod tests {
         sqlx::query(
             "UPDATE track_cast_bindings SET pack_cast_json = '{\"v\":1,\"segments\":[[0,1000,[0],0]]}' WHERE track_id = 'trk-1'",
         )
-        .execute(&mut db.connection)
+        .execute(&db.pool)
         .await
         .unwrap();
 
-        let conflicted = resolve_track_cast(&mut db, "trk-1").await.unwrap();
+        let conflicted = resolve_track_cast(&db, "trk-1").await.unwrap();
         assert!(conflicted.has_conflict, "pack update must flag conflict without deleting user edit");
 
-        let reset = reset_user_override(&mut db, "trk-1").await.unwrap();
+        let reset = reset_user_override(&db, "trk-1").await.unwrap();
         assert!(!reset.has_conflict);
         assert!(reset.user_cast_json.is_none());
     }
 
     #[tokio::test]
     async fn muse_and_aqours_packs_compile_with_shared_franchise_and_graph() {
-        let mut db = setup_test_db().await;
+        let db = setup_test_db().await;
+        let mut conn = db.pool.acquire().await.unwrap();
         for json in [
             include_str!("../../../packs/liella-starter.pack.json"),
             include_str!("../../../packs/muse-starter.pack.json"),
             include_str!("../../../packs/aqours-starter.pack.json"),
         ] {
-            let summary = compile_pack_into_db(&mut db.connection, json, Some(100))
+            let summary = compile_pack_into_db(&mut conn, json, Some(100))
                 .await
                 .expect("compile Love Live starter packs");
             assert!(
@@ -2168,10 +2174,11 @@ mod tests {
             );
         }
 
-        let packs = list_packs(&mut db.connection).await.unwrap();
+        let packs = list_packs(&mut conn).await.unwrap();
         assert_eq!(packs.len(), 3);
 
-        let graph = get_connection_graph(&mut db.connection).await.unwrap();
+        let graph = get_connection_graph(&mut conn).await.unwrap();
+        drop(conn);
         assert_eq!(graph.nodes.len(), 29);
 
         let eli_maki = graph
@@ -2240,7 +2247,7 @@ mod tests {
         };
         db.insert_tracks(vec![snow_track, strawberry_track]).await.unwrap();
 
-        let snow_resolved = resolve_track_cast(&mut db, "trk-snow").await.unwrap();
+        let snow_resolved = resolve_track_cast(&db, "trk-snow").await.unwrap();
         assert_eq!(
             snow_resolved.version_id.as_deref(),
             Some("ll-snow-halation--orig")
@@ -2248,7 +2255,7 @@ mod tests {
         assert_eq!(snow_resolved.match_tier.as_deref(), Some("tier3_metadata"));
         assert_eq!(snow_resolved.members.len(), 9);
 
-        let trapper_resolved = resolve_track_cast(&mut db, "trk-trapper").await.unwrap();
+        let trapper_resolved = resolve_track_cast(&db, "trk-trapper").await.unwrap();
         assert_eq!(
             trapper_resolved.version_id.as_deref(),
             Some("ll-strawberry-trapper--orig")

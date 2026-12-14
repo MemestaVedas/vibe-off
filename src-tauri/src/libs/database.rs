@@ -2,7 +2,8 @@ use indexmap::IndexMap;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::{Connection, FromRow, SqliteConnection};
+use sqlx::{FromRow, SqlitePool};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use ts_rs::TS;
@@ -64,35 +65,46 @@ fn build_fts_query(query: &str) -> Option<String> {
 // Databases - exposes databases for tracks and playlists
 // ----------------------------------------------------------------------------
 
+#[derive(Clone)]
 pub struct DB {
-    pub connection: SqliteConnection,
+    pub pool: SqlitePool,
 }
 
 impl DB {
     /**
      * Get only the file paths of all tracks in the database (cheaper than get_all_tracks)
      */
-    pub async fn get_all_track_paths(&mut self) -> AnyResult<Vec<String>> {
+    pub async fn get_all_track_paths(&self) -> AnyResult<Vec<String>> {
         let paths = sqlx::query_scalar("SELECT path FROM tracks")
-            .fetch_all(&mut self.connection)
+            .fetch_all(&self.pool)
             .await?;
         Ok(paths)
     }
 
     /**
-     * Get all the tracks (and their content) from the database
+     * Get all the tracks (without the heavy lyrics column) from the database.
+     * Lyrics are lazy-loaded per track via `get_track` / `get_track_lyrics`.
      */
-    pub async fn get_all_tracks(&mut self) -> AnyResult<Vec<Track>> {
-        let tracks = sqlx::query_as::<_, Track>("SELECT * FROM tracks")
-            .fetch_all(&mut self.connection)
-            .await?;
+    pub async fn get_all_tracks(&self) -> AnyResult<Vec<Track>> {
+        let tracks = sqlx::query_as::<_, Track>(
+            r#"
+            SELECT
+                id, path, title, album, album_artist, artists, genres, year,
+                duration, track_no, track_of, disk_no, disk_of, is_compilation,
+                sample_rate, bit_depth, bitrate, format_label, is_lossless,
+                is_hires, isrc, NULL AS lyrics
+            FROM tracks
+            "#,
+        )
+        .fetch_all(&self.pool)
+        .await?;
         Ok(tracks)
     }
 
     /**
      * Get tracks (and their content) given a set of document IDs
      */
-    pub async fn get_tracks(&mut self, track_ids: &Vec<String>) -> AnyResult<Vec<Track>> {
+    pub async fn get_tracks(&self, track_ids: &Vec<String>) -> AnyResult<Vec<Track>> {
         if track_ids.is_empty() {
             return Ok(vec![]);
         }
@@ -126,7 +138,7 @@ impl DB {
             query = query.bind(id); // for ORDER BY CASE
         }
 
-        let tracks = query.fetch_all(&mut self.connection).await?;
+        let tracks = query.fetch_all(&self.pool).await?;
         Ok(tracks)
     }
 
@@ -134,7 +146,7 @@ impl DB {
      * Search tracks by title, artists or album, using the FTS5 index.
      * Best matches come first. An empty or unsearchable query returns nothing.
      */
-    pub async fn search_tracks(&mut self, query: &str, limit: u32) -> AnyResult<Vec<Track>> {
+    pub async fn search_tracks(&self, query: &str, limit: u32) -> AnyResult<Vec<Track>> {
         let Some(match_query) = build_fts_query(query) else {
             return Ok(vec![]);
         };
@@ -151,7 +163,7 @@ impl DB {
         )
         .bind(match_query)
         .bind(limit)
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
 
         Ok(tracks)
@@ -160,10 +172,10 @@ impl DB {
     /**
      * Get a single track by ID
      */
-    pub async fn get_track(&mut self, track_id: &str) -> AnyResult<Option<Track>> {
+    pub async fn get_track(&self, track_id: &str) -> AnyResult<Option<Track>> {
         let track = sqlx::query_as::<_, Track>("SELECT * FROM tracks WHERE id = ?")
             .bind(track_id)
-            .fetch_optional(&mut self.connection)
+            .fetch_optional(&self.pool)
             .await?;
 
         Ok(track)
@@ -172,7 +184,7 @@ impl DB {
     /**
      * Get tracks (and their content) given a set of document IDs
      */
-    pub async fn update_track(&mut self, track: Track) -> AnyResult<Track> {
+    pub async fn update_track(&self, track: Track) -> AnyResult<Track> {
         sqlx::query(
             r#"
             UPDATE tracks SET
@@ -222,14 +234,14 @@ impl DB {
         .bind(&track.isrc)
         .bind(&track.lyrics)
         .bind(&track.id)
-        .execute(&mut self.connection)
+        .execute(&self.pool)
         .await?;
 
         Ok(track)
     }
 
     /** Delete multiple tracks by ID */
-    pub async fn remove_tracks(&mut self, track_ids: &Vec<String>) -> AnyResult<()> {
+    pub async fn remove_tracks(&self, track_ids: &Vec<String>) -> AnyResult<()> {
         let placeholders = track_ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
         let query = format!("DELETE FROM tracks WHERE id IN ({})", placeholders);
 
@@ -239,7 +251,7 @@ impl DB {
             query_builder = query_builder.bind(id);
         }
 
-        query_builder.execute(&mut self.connection).await?;
+        query_builder.execute(&self.pool).await?;
 
         Ok(())
     }
@@ -248,8 +260,8 @@ impl DB {
      * Insert multiple tracks in the DB, will fail in case there is a duplicate
      * unique key (like track.path)
      */
-    pub async fn insert_tracks(&mut self, tracks: Vec<Track>) -> AnyResult<()> {
-        let mut tx = self.connection.begin().await?;
+    pub async fn insert_tracks(&self, tracks: Vec<Track>) -> AnyResult<()> {
+        let mut tx = self.pool.begin().await?;
 
         for track in tracks {
             sqlx::query(
@@ -295,8 +307,8 @@ impl DB {
     /**
      * Update a list of tracks in the database by just overriding everything
      */
-    pub async fn update_tracks(&mut self, tracks: Vec<Track>) -> AnyResult<()> {
-        let mut tx = self.connection.begin().await?;
+    pub async fn update_tracks(&self, tracks: Vec<Track>) -> AnyResult<()> {
+        let mut tx = self.pool.begin().await?;
 
         for track in tracks {
             sqlx::query(
@@ -359,7 +371,7 @@ impl DB {
     /**
      * Get the list of artists registered in the database, excluding compilation tracks.
      */
-    pub async fn get_artists(&mut self) -> AnyResult<Vec<String>> {
+    pub async fn get_artists(&self) -> AnyResult<Vec<String>> {
         let result: Vec<String> = sqlx::query_scalar(
             "SELECT DISTINCT album_artist
              FROM tracks
@@ -368,7 +380,7 @@ impl DB {
                CASE WHEN upper(substr(album_artist, 1, 1)) BETWEEN 'A' AND 'Z' THEN 0 ELSE 1 END,
                album_artist COLLATE NOCASE;",
         )
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
 
         Ok(result)
@@ -377,10 +389,10 @@ impl DB {
     /**
      * Returns true if any tracks are flagged as compilations.
      */
-    pub async fn has_compilations(&mut self) -> AnyResult<bool> {
+    pub async fn has_compilations(&self) -> AnyResult<bool> {
         let result: bool =
             sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM tracks WHERE is_compilation = 1)")
-                .fetch_one(&mut self.connection)
+                .fetch_one(&self.pool)
                 .await?;
 
         Ok(result)
@@ -389,12 +401,12 @@ impl DB {
     /**
      * Get all tracks for a given artist, excluding compilation tracks.
      */
-    pub async fn get_artist_tracks(&mut self, artist: String) -> AnyResult<Vec<TrackGroup>> {
+    pub async fn get_artist_tracks(&self, artist: String) -> AnyResult<Vec<TrackGroup>> {
         let tracks = sqlx::query_as::<_, Track>(
             "SELECT * FROM tracks WHERE album_artist = ? AND is_compilation = 0 ORDER BY album, disk_no, track_no",
         )
         .bind(&artist)
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
 
         let mut groups: IndexMap<String, Vec<Track>> = IndexMap::new();
@@ -431,11 +443,11 @@ impl DB {
     /**
      * Get all compilation albums, grouped by album name, sorted by year.
      */
-    pub async fn get_compilation_albums(&mut self) -> AnyResult<Vec<TrackGroup>> {
+    pub async fn get_compilation_albums(&self) -> AnyResult<Vec<TrackGroup>> {
         let tracks = sqlx::query_as::<_, Track>(
             "SELECT * FROM tracks WHERE is_compilation = 1 ORDER BY album, disk_no, track_no",
         )
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
 
         let mut groups: IndexMap<String, Vec<Track>> = IndexMap::new();
@@ -466,9 +478,9 @@ impl DB {
     }
 
     /** Get all the playlists (and their content) from the database */
-    pub async fn get_all_playlists(&mut self) -> AnyResult<Vec<Playlist>> {
+    pub async fn get_all_playlists(&self) -> AnyResult<Vec<Playlist>> {
         let mut playlists = sqlx::query_as::<_, Playlist>("SELECT * FROM playlists ORDER BY name")
-            .fetch_all(&mut self.connection)
+            .fetch_all(&self.pool)
             .await?;
 
         // Ensure the playlists are sorted alphabetically (case-insensitive) for better UX
@@ -478,10 +490,10 @@ impl DB {
     }
 
     /** Get a single playlist by ID */
-    pub async fn get_playlist(&mut self, playlist_id: &String) -> AnyResult<Option<Playlist>> {
+    pub async fn get_playlist(&self, playlist_id: &String) -> AnyResult<Option<Playlist>> {
         let playlist = sqlx::query_as::<_, Playlist>("SELECT * FROM playlists WHERE id = ?")
             .bind(playlist_id)
-            .fetch_optional(&mut self.connection)
+            .fetch_optional(&self.pool)
             .await?;
 
         Ok(playlist)
@@ -489,7 +501,7 @@ impl DB {
 
     /** Create a playlist given a name and a set of track IDs */
     pub async fn create_playlist(
-        &mut self,
+        &self,
         name: String,
         tracks_ids: Vec<String>,
         import_path: Option<PathBuf>,
@@ -514,7 +526,7 @@ impl DB {
         .bind(&playlist.name)
         .bind(json!(&playlist.tracks))
         .bind(&playlist.import_path)
-        .execute(&mut self.connection)
+        .execute(&self.pool)
         .await?;
 
         Ok(playlist)
@@ -522,45 +534,45 @@ impl DB {
 
     /** Set the tracks of a playlist given its ID and tracks IDs */
     pub async fn set_playlist_tracks(
-        &mut self,
+        &self,
         id: &String,
         tracks: Vec<String>,
     ) -> AnyResult<Playlist> {
         sqlx::query("UPDATE playlists SET tracks = ? WHERE id = ?")
             .bind(json!(&tracks))
             .bind(id)
-            .execute(&mut self.connection)
+            .execute(&self.pool)
             .await?;
 
         let playlist = sqlx::query_as::<_, Playlist>("SELECT * FROM playlists WHERE id = ?")
             .bind(id)
-            .fetch_one(&mut self.connection)
+            .fetch_one(&self.pool)
             .await?;
 
         Ok(playlist)
     }
 
     /** Update a playlist name by ID */
-    pub async fn rename_playlist(&mut self, id: &String, name: String) -> AnyResult<Playlist> {
+    pub async fn rename_playlist(&self, id: &String, name: String) -> AnyResult<Playlist> {
         sqlx::query("UPDATE playlists SET name = ? WHERE id = ?")
             .bind(&name)
             .bind(id)
-            .execute(&mut self.connection)
+            .execute(&self.pool)
             .await?;
 
         let playlist = sqlx::query_as::<_, Playlist>("SELECT * FROM playlists WHERE id = ?")
             .bind(id)
-            .fetch_one(&mut self.connection)
+            .fetch_one(&self.pool)
             .await?;
 
         Ok(playlist)
     }
 
     /** Delete a playlist by ID */
-    pub async fn delete_playlist(&mut self, id: &String) -> AnyResult<()> {
+    pub async fn delete_playlist(&self, id: &String) -> AnyResult<()> {
         sqlx::query("DELETE FROM playlists WHERE id = ?")
             .bind(id)
-            .execute(&mut self.connection)
+            .execute(&self.pool)
             .await?;
 
         Ok(())
@@ -570,58 +582,58 @@ impl DB {
     // Favourites, App Cache & Playback Session
     // ------------------------------------------------------------------------
 
-    pub async fn get_favourite_tracks(&mut self) -> AnyResult<Vec<FavouriteTrack>> {
+    pub async fn get_favourite_tracks(&self) -> AnyResult<Vec<FavouriteTrack>> {
         let rows = sqlx::query_as::<_, FavouriteTrack>(
             "SELECT track_id, liked_at FROM favourite_tracks ORDER BY liked_at DESC",
         )
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
         Ok(rows)
     }
 
-    pub async fn toggle_favourite_track(&mut self, track_id: &str) -> AnyResult<bool> {
+    pub async fn toggle_favourite_track(&self, track_id: &str) -> AnyResult<bool> {
         let existing: Option<(String,)> =
             sqlx::query_as("SELECT track_id FROM favourite_tracks WHERE track_id = ?")
                 .bind(track_id)
-                .fetch_optional(&mut self.connection)
+                .fetch_optional(&self.pool)
                 .await?;
 
         if existing.is_some() {
             sqlx::query("DELETE FROM favourite_tracks WHERE track_id = ?")
                 .bind(track_id)
-                .execute(&mut self.connection)
+                .execute(&self.pool)
                 .await?;
             Ok(false)
         } else {
             sqlx::query("INSERT INTO favourite_tracks (track_id, liked_at) VALUES (?, ?)")
                 .bind(track_id)
                 .bind(unix_now_secs())
-                .execute(&mut self.connection)
+                .execute(&self.pool)
                 .await?;
             Ok(true)
         }
     }
 
-    pub async fn get_favourite_artists(&mut self) -> AnyResult<Vec<FavouriteArtist>> {
+    pub async fn get_favourite_artists(&self) -> AnyResult<Vec<FavouriteArtist>> {
         let rows = sqlx::query_as::<_, FavouriteArtist>(
             "SELECT artist_name, favourited_at, cached_at FROM favourite_artists ORDER BY favourited_at DESC",
         )
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
         Ok(rows)
     }
 
-    pub async fn toggle_favourite_artist(&mut self, artist_name: &str) -> AnyResult<bool> {
+    pub async fn toggle_favourite_artist(&self, artist_name: &str) -> AnyResult<bool> {
         let existing: Option<(String,)> =
             sqlx::query_as("SELECT artist_name FROM favourite_artists WHERE artist_name = ?")
                 .bind(artist_name)
-                .fetch_optional(&mut self.connection)
+                .fetch_optional(&self.pool)
                 .await?;
 
         if existing.is_some() {
             sqlx::query("DELETE FROM favourite_artists WHERE artist_name = ?")
                 .bind(artist_name)
-                .execute(&mut self.connection)
+                .execute(&self.pool)
                 .await?;
             Ok(false)
         } else {
@@ -630,13 +642,13 @@ impl DB {
             )
             .bind(artist_name)
             .bind(unix_now_secs())
-            .execute(&mut self.connection)
+            .execute(&self.pool)
             .await?;
             Ok(true)
         }
     }
 
-    pub async fn mark_artist_cached(&mut self, artist_name: &str) -> AnyResult<()> {
+    pub async fn mark_artist_cached(&self, artist_name: &str) -> AnyResult<()> {
         let now = unix_now_secs();
         sqlx::query(
             r#"
@@ -647,29 +659,29 @@ impl DB {
         )
         .bind(artist_name)
         .bind(now)
-        .execute(&mut self.connection)
+        .execute(&self.pool)
         .await?;
         Ok(())
     }
 
-    pub async fn get_app_cache(&mut self) -> AnyResult<Vec<AppCacheEntry>> {
+    pub async fn get_app_cache(&self) -> AnyResult<Vec<AppCacheEntry>> {
         let rows = sqlx::query_as::<_, AppCacheEntry>(
             "SELECT cache_key, kind, value_json, updated_at FROM app_cache_entries",
         )
-        .fetch_all(&mut self.connection)
+        .fetch_all(&self.pool)
         .await?;
         Ok(rows)
     }
 
     pub async fn upsert_app_cache_batch(
-        &mut self,
+        &self,
         entries: Vec<AppCacheEntryInput>,
     ) -> AnyResult<()> {
         if entries.is_empty() {
             return Ok(());
         }
         let now = unix_now_secs();
-        let mut tx = self.connection.begin().await?;
+        let mut tx = self.pool.begin().await?;
         for entry in entries {
             sqlx::query(
                 r#"
@@ -692,14 +704,14 @@ impl DB {
         Ok(())
     }
 
-    pub async fn clear_app_cache(&mut self) -> AnyResult<()> {
+    pub async fn clear_app_cache(&self) -> AnyResult<()> {
         sqlx::query("DELETE FROM app_cache_entries")
-            .execute(&mut self.connection)
+            .execute(&self.pool)
             .await?;
         Ok(())
     }
 
-    pub async fn get_playback_session(&mut self) -> AnyResult<Option<PlaybackSession>> {
+    pub async fn get_playback_session(&self) -> AnyResult<Option<PlaybackSession>> {
         #[derive(FromRow)]
         struct SessionRow {
             track_id: Option<String>,
@@ -713,7 +725,7 @@ impl DB {
         let row = sqlx::query_as::<_, SessionRow>(
             "SELECT track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at FROM playback_session WHERE id = 1",
         )
-        .fetch_optional(&mut self.connection)
+        .fetch_optional(&self.pool)
         .await?;
 
         Ok(row.map(|r| PlaybackSession {
@@ -727,34 +739,205 @@ impl DB {
     }
 
     pub async fn save_playback_session(
-        &mut self,
+        &self,
         session: PlaybackSessionInput,
     ) -> AnyResult<()> {
-        let queue_ids_json =
-            serde_json::to_string(&session.queue_ids).map_err(anyhow::Error::from)?;
+        let now = unix_now_secs();
+        match session.queue_ids {
+            Some(queue_ids) => {
+                let queue_ids_json =
+                    serde_json::to_string(&queue_ids).map_err(anyhow::Error::from)?;
+                sqlx::query(
+                    r#"
+                    INSERT INTO playback_session (id, track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at)
+                    VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)
+                    ON CONFLICT(id) DO UPDATE SET
+                      track_id = excluded.track_id,
+                      queue_ids_json = excluded.queue_ids_json,
+                      queue_cursor = excluded.queue_cursor,
+                      position_secs = excluded.position_secs,
+                      palette_hex = excluded.palette_hex,
+                      updated_at = excluded.updated_at
+                    "#,
+                )
+                .bind(&session.track_id)
+                .bind(&queue_ids_json)
+                .bind(session.queue_cursor)
+                .bind(session.position_secs)
+                .bind(&session.palette_hex)
+                .bind(now)
+                .execute(&self.pool)
+                .await?;
+            }
+            None => {
+                let res = sqlx::query(
+                    r#"
+                    UPDATE playback_session SET
+                      track_id = ?1,
+                      queue_cursor = ?2,
+                      position_secs = ?3,
+                      palette_hex = ?4,
+                      updated_at = ?5
+                    WHERE id = 1
+                    "#,
+                )
+                .bind(&session.track_id)
+                .bind(session.queue_cursor)
+                .bind(session.position_secs)
+                .bind(&session.palette_hex)
+                .bind(now)
+                .execute(&self.pool)
+                .await?;
+
+                if res.rows_affected() == 0 {
+                    sqlx::query(
+                        r#"
+                        INSERT INTO playback_session (id, track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at)
+                        VALUES (1, ?1, '[]', ?2, ?3, ?4, ?5)
+                        "#,
+                    )
+                    .bind(&session.track_id)
+                    .bind(session.queue_cursor)
+                    .bind(session.position_secs)
+                    .bind(&session.palette_hex)
+                    .bind(now)
+                    .execute(&self.pool)
+                    .await?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------------
+    // Content-Addressed Cover Index & Metadata
+    // ------------------------------------------------------------------------
+
+    pub async fn get_cover_track_index(
+        &self,
+        track_path: &str,
+    ) -> AnyResult<Option<CoverTrackIndexRow>> {
+        let row = sqlx::query_as::<_, CoverTrackIndexRow>(
+            "SELECT track_path, file_size, mtime, art_hash, raw_ext FROM cover_track_index WHERE track_path = ?1",
+        )
+        .bind(track_path)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row)
+    }
+
+    pub async fn upsert_cover_track_index(&self, row: &CoverTrackIndexRow) -> AnyResult<()> {
         let now = unix_now_secs();
         sqlx::query(
             r#"
-            INSERT INTO playback_session (id, track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at)
-            VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)
-            ON CONFLICT(id) DO UPDATE SET
-              track_id = excluded.track_id,
-              queue_ids_json = excluded.queue_ids_json,
-              queue_cursor = excluded.queue_cursor,
-              position_secs = excluded.position_secs,
-              palette_hex = excluded.palette_hex,
+            INSERT INTO cover_track_index (track_path, file_size, mtime, art_hash, raw_ext, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            ON CONFLICT(track_path) DO UPDATE SET
+              file_size = excluded.file_size,
+              mtime = excluded.mtime,
+              art_hash = excluded.art_hash,
+              raw_ext = excluded.raw_ext,
               updated_at = excluded.updated_at
             "#,
         )
-        .bind(&session.track_id)
-        .bind(&queue_ids_json)
-        .bind(session.queue_cursor)
-        .bind(session.position_secs)
-        .bind(&session.palette_hex)
+        .bind(&row.track_path)
+        .bind(row.file_size)
+        .bind(row.mtime)
+        .bind(&row.art_hash)
+        .bind(&row.raw_ext)
         .bind(now)
-        .execute(&mut self.connection)
+        .execute(&self.pool)
         .await?;
         Ok(())
+    }
+
+    pub async fn get_cover_art_meta(&self, art_hash: &str) -> AnyResult<Option<CoverArtMetaRow>> {
+        let row = sqlx::query_as::<_, CoverArtMetaRow>(
+            "SELECT art_hash, width, height, seed_hex FROM cover_art_meta WHERE art_hash = ?1",
+        )
+        .bind(art_hash)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row)
+    }
+
+    pub async fn upsert_cover_art_meta(&self, row: &CoverArtMetaRow) -> AnyResult<()> {
+        let now = unix_now_secs();
+        sqlx::query(
+            r#"
+            INSERT INTO cover_art_meta (art_hash, width, height, seed_hex, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5)
+            ON CONFLICT(art_hash) DO UPDATE SET
+              width = COALESCE(excluded.width, cover_art_meta.width),
+              height = COALESCE(excluded.height, cover_art_meta.height),
+              seed_hex = COALESCE(excluded.seed_hex, cover_art_meta.seed_hex),
+              updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(&row.art_hash)
+        .bind(row.width)
+        .bind(row.height)
+        .bind(&row.seed_hex)
+        .bind(now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn clear_cover_index(&self) -> AnyResult<()> {
+        sqlx::query("DELETE FROM cover_track_index")
+            .execute(&self.pool)
+            .await?;
+        sqlx::query("DELETE FROM cover_art_meta")
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn get_pinned_art_hashes(&self) -> AnyResult<HashSet<String>> {
+        let mut pinned = HashSet::new();
+
+        let fav_hashes: Vec<String> = sqlx::query_scalar(
+            r#"
+            SELECT DISTINCT c.art_hash
+            FROM cover_track_index c
+            JOIN tracks t ON t.path = c.track_path
+            JOIN favourite_artists fa ON fa.artist_name = t.album_artist
+            WHERE c.art_hash IS NOT NULL
+            "#,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        pinned.extend(fav_hashes);
+
+        let queue_json: Option<String> =
+            sqlx::query_scalar("SELECT queue_ids_json FROM playback_session WHERE id = 1")
+                .fetch_optional(&self.pool)
+                .await?;
+
+        if let Some(raw_json) = queue_json
+            && let Ok(queue_ids) = serde_json::from_str::<Vec<String>>(&raw_json)
+        {
+            for chunk in queue_ids.chunks(200) {
+                if chunk.is_empty() {
+                    continue;
+                }
+                let placeholders = chunk.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+                let sql = format!(
+                    "SELECT DISTINCT c.art_hash FROM cover_track_index c JOIN tracks t ON t.path = c.track_path WHERE t.id IN ({}) AND c.art_hash IS NOT NULL",
+                    placeholders
+                );
+                let mut query = sqlx::query_scalar::<_, String>(&sql);
+                for id in chunk {
+                    query = query.bind(id);
+                }
+                if let Ok(rows) = query.fetch_all(&self.pool).await {
+                    pinned.extend(rows);
+                }
+            }
+        }
+
+        Ok(pinned)
     }
 }
 
@@ -818,9 +1001,26 @@ pub struct PlaybackSession {
 #[ts(export, export_to = "../../src/generated/typings.ts")]
 pub struct PlaybackSessionInput {
     pub track_id: Option<String>,
-    pub queue_ids: Vec<String>,
+    pub queue_ids: Option<Vec<String>>,
     #[ts(type = "number | null")]
     pub queue_cursor: Option<i64>,
     pub position_secs: f64,
     pub palette_hex: Option<String>,
+}
+
+#[derive(Debug, Clone, FromRow)]
+pub struct CoverTrackIndexRow {
+    pub track_path: String,
+    pub file_size: i64,
+    pub mtime: i64,
+    pub art_hash: Option<String>,
+    pub raw_ext: Option<String>,
+}
+
+#[derive(Debug, Clone, FromRow)]
+pub struct CoverArtMetaRow {
+    pub art_hash: String,
+    pub width: Option<i64>,
+    pub height: Option<i64>,
+    pub seed_hex: Option<String>,
 }

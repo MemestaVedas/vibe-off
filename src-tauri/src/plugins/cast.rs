@@ -17,14 +17,14 @@ async fn import_pack(
     pack_json: String,
     pack_priority: Option<i32>,
 ) -> AnyResult<PackImportSummary> {
-    let mut db = db_state.get_lock().await;
-    compile_pack_into_db(&mut db.connection, &pack_json, pack_priority).await
+    let mut conn = db_state.pool().acquire().await?;
+    compile_pack_into_db(&mut conn, &pack_json, pack_priority).await
 }
 
 #[tauri::command]
 async fn list_packs(db_state: State<'_, DBState>) -> AnyResult<Vec<CastPackSummary>> {
-    let mut db = db_state.get_lock().await;
-    db_list_packs(&mut db.connection).await
+    let mut conn = db_state.pool().acquire().await?;
+    db_list_packs(&mut conn).await
 }
 
 #[tauri::command]
@@ -32,8 +32,8 @@ async fn resolve_track(
     db_state: State<'_, DBState>,
     track_id: String,
 ) -> AnyResult<ResolvedTrackCast> {
-    let mut db = db_state.get_lock().await;
-    resolve_track_cast(&mut db, &track_id).await
+    let db = db_state.db();
+    resolve_track_cast(&db, &track_id).await
 }
 
 #[tauri::command]
@@ -42,8 +42,8 @@ async fn save_override(
     track_id: String,
     user_cast_json: String,
 ) -> AnyResult<ResolvedTrackCast> {
-    let mut db = db_state.get_lock().await;
-    save_user_override(&mut db, &track_id, &user_cast_json).await
+    let db = db_state.db();
+    save_user_override(&db, &track_id, &user_cast_json).await
 }
 
 #[tauri::command]
@@ -51,8 +51,8 @@ async fn reset_override(
     db_state: State<'_, DBState>,
     track_id: String,
 ) -> AnyResult<ResolvedTrackCast> {
-    let mut db = db_state.get_lock().await;
-    reset_user_override(&mut db, &track_id).await
+    let db = db_state.db();
+    reset_user_override(&db, &track_id).await
 }
 
 #[tauri::command]
@@ -61,22 +61,22 @@ async fn set_offset(
     track_id: String,
     offset_ms: i32,
 ) -> AnyResult<ResolvedTrackCast> {
-    let mut db = db_state.get_lock().await;
-    set_track_offset(&mut db, &track_id, offset_ms).await
+    let db = db_state.db();
+    set_track_offset(&db, &track_id, offset_ms).await
 }
 
 #[tauri::command]
 async fn get_graph(db_state: State<'_, DBState>) -> AnyResult<ConnectionGraphData> {
-    let mut db = db_state.get_lock().await;
-    get_connection_graph(&mut db.connection).await
+    let mut conn = db_state.pool().acquire().await?;
+    get_connection_graph(&mut conn).await
 }
 
 #[tauri::command]
 async fn list_unit_font_profiles(
     db_state: State<'_, DBState>,
 ) -> AnyResult<Vec<UnitFontProfile>> {
-    let mut db = db_state.get_lock().await;
-    db_list_unit_font_profiles(&mut db.connection).await
+    let mut conn = db_state.pool().acquire().await?;
+    db_list_unit_font_profiles(&mut conn).await
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {

@@ -1,17 +1,20 @@
 use log::{info, warn};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use serde::{Deserialize, Serialize};
-use sqlx::sqlite::{SqliteAutoVacuum, SqliteConnectOptions, SqliteJournalMode};
-use sqlx::{Connection, SqliteConnection};
+use sqlx::SqlitePool;
+use sqlx::sqlite::{
+    SqliteAutoVacuum, SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions,
+    SqliteSynchronous,
+};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::Duration;
 use tauri::Emitter;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
-use tokio::sync::{Mutex, MutexGuard};
 use ts_rs::TS;
 
 use crate::libs::database::{
@@ -29,13 +32,15 @@ use crate::libs::utils::{TimeLogger, scan_dirs};
 
 use super::config::get_storage_dir;
 
-// Connection is mutable, so we must wrap the state in a mutex to make sure there
-// are no concurrency issues
-pub struct DBState(Mutex<DB>);
+pub struct DBState(pub DB);
 
 impl DBState {
-    pub async fn get_lock(&self) -> MutexGuard<'_, DB> {
-        self.0.lock().await
+    pub fn db(&self) -> DB {
+        self.0.clone()
+    }
+
+    pub fn pool(&self) -> &SqlitePool {
+        &self.0.pool
     }
 }
 
@@ -54,22 +59,27 @@ async fn setup() -> AnyResult<DB> {
         .create_if_missing(true)
         .optimize_on_close(true, None)
         .auto_vacuum(SqliteAutoVacuum::Incremental)
-        .journal_mode(SqliteJournalMode::Wal);
+        .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Normal)
+        .busy_timeout(Duration::from_secs(5))
+        .pragma("temp_store", "MEMORY")
+        .pragma("cache_size", "-16000");
 
-    let mut connection = SqliteConnection::connect_with(&options).await?;
+    let pool = SqlitePoolOptions::new()
+        .max_connections(4)
+        .connect_with(options)
+        .await?;
 
-    // Clear Journal
-    sqlx::query("PRAGMA  wal_checkpoint(TRUNCATE)")
-        .execute(&mut connection)
+    // Clear Journal on startup
+    sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+        .execute(&pool)
         .await?;
 
     info!("Run possible migrations");
 
-    sqlx::migrate!("src/migrations")
-        .run_direct(&mut connection)
-        .await?;
+    sqlx::migrate!("src/migrations").run(&pool).await?;
 
-    Ok(DB { connection })
+    Ok(DB { pool })
 }
 
 /**
@@ -110,7 +120,7 @@ async fn scan_library<R: Runtime>(
 ) -> AnyResult<ScanResult> {
     cancel_state.0.store(false, Ordering::SeqCst);
     let cancel_flag = Arc::clone(&cancel_state.0);
-    let mut db = db_state.get_lock().await;
+    let db = db_state.db();
 
     let webview_window = window.get_webview_window("main").unwrap();
 
@@ -313,12 +323,12 @@ async fn cancel_scan(cancel_state: State<'_, ScanCancelState>) -> AnyResult<()> 
 
 #[tauri::command]
 async fn get_all_tracks(db_state: State<'_, DBState>) -> AnyResult<Vec<Track>> {
-    db_state.get_lock().await.get_all_tracks().await
+    db_state.db().get_all_tracks().await
 }
 
 #[tauri::command]
 async fn get_tracks(db_state: State<'_, DBState>, ids: Vec<String>) -> AnyResult<Vec<Track>> {
-    db_state.get_lock().await.get_tracks(&ids).await
+    db_state.db().get_tracks(&ids).await
 }
 
 #[tauri::command]
@@ -328,12 +338,12 @@ async fn search_tracks(
     limit: Option<u32>,
 ) -> AnyResult<Vec<Track>> {
     let limit = limit.unwrap_or(100).clamp(1, 500);
-    db_state.get_lock().await.search_tracks(&query, limit).await
+    db_state.db().search_tracks(&query, limit).await
 }
 
 #[tauri::command]
 async fn get_track(db_state: State<'_, DBState>, id: String) -> AnyResult<Option<Track>> {
-    db_state.get_lock().await.get_track(&id).await
+    db_state.db().get_track(&id).await
 }
 
 #[tauri::command]
@@ -341,23 +351,23 @@ async fn get_track_lyrics(
     db_state: State<'_, DBState>,
     track_id: String,
 ) -> AnyResult<Option<TrackLyrics>> {
-    let track = db_state.get_lock().await.get_track(&track_id).await?;
+    let track = db_state.db().get_track(&track_id).await?;
     Ok(track.as_ref().and_then(resolve_track_lyrics))
 }
 
 #[tauri::command]
 async fn update_track(db_state: State<'_, DBState>, track: Track) -> AnyResult<Track> {
-    db_state.get_lock().await.update_track(track).await
+    db_state.db().update_track(track).await
 }
 
 #[tauri::command]
 async fn remove_tracks(db_state: State<'_, DBState>, ids: Vec<String>) -> AnyResult<()> {
-    db_state.get_lock().await.remove_tracks(&ids).await
+    db_state.db().remove_tracks(&ids).await
 }
 
 #[tauri::command]
 async fn get_artists(db_state: State<'_, DBState>) -> AnyResult<Vec<String>> {
-    db_state.get_lock().await.get_artists().await
+    db_state.db().get_artists().await
 }
 
 #[tauri::command]
@@ -365,27 +375,27 @@ async fn get_artist_tracks(
     db_state: State<'_, DBState>,
     artist: String,
 ) -> AnyResult<Vec<TrackGroup>> {
-    db_state.get_lock().await.get_artist_tracks(artist).await
+    db_state.db().get_artist_tracks(artist).await
 }
 
 #[tauri::command]
 async fn get_compilation_albums(db_state: State<'_, DBState>) -> AnyResult<Vec<TrackGroup>> {
-    db_state.get_lock().await.get_compilation_albums().await
+    db_state.db().get_compilation_albums().await
 }
 
 #[tauri::command]
 async fn has_compilations(db_state: State<'_, DBState>) -> AnyResult<bool> {
-    db_state.get_lock().await.has_compilations().await
+    db_state.db().has_compilations().await
 }
 
 #[tauri::command]
 async fn get_all_playlists(db_state: State<'_, DBState>) -> AnyResult<Vec<Playlist>> {
-    db_state.get_lock().await.get_all_playlists().await
+    db_state.db().get_all_playlists().await
 }
 
 #[tauri::command]
 async fn get_playlist(db_state: State<'_, DBState>, id: String) -> AnyResult<Playlist> {
-    match db_state.get_lock().await.get_playlist(&id).await {
+    match db_state.db().get_playlist(&id).await {
         Ok(Some(playlist)) => Ok(playlist),
         Ok(None) => Err(MuseeksError::PlaylistNotFound),
         Err(err) => Err(err),
@@ -400,8 +410,7 @@ async fn create_playlist(
     import_path: Option<PathBuf>,
 ) -> AnyResult<Playlist> {
     db_state
-        .get_lock()
-        .await
+        .db()
         .create_playlist(name, ids, import_path)
         .await
 }
@@ -412,7 +421,7 @@ async fn rename_playlist(
     id: String,
     name: String,
 ) -> AnyResult<Playlist> {
-    db_state.get_lock().await.rename_playlist(&id, name).await
+    db_state.db().rename_playlist(&id, name).await
 }
 
 #[tauri::command]
@@ -421,11 +430,7 @@ async fn set_playlist_tracks(
     id: String,
     tracks: Vec<String>,
 ) -> AnyResult<Playlist> {
-    db_state
-        .get_lock()
-        .await
-        .set_playlist_tracks(&id, tracks)
-        .await
+    db_state.db().set_playlist_tracks(&id, tracks).await
 }
 
 #[tauri::command]
@@ -434,7 +439,7 @@ async fn export_playlist<R: Runtime>(
     db_state: State<'_, DBState>,
     id: String,
 ) -> AnyResult<()> {
-    let mut db = db_state.get_lock().await;
+    let db = db_state.db();
 
     let Some(playlist) = db.get_playlist(&id).await? else {
         return Ok(());
@@ -476,12 +481,12 @@ async fn export_playlist<R: Runtime>(
 
 #[tauri::command]
 async fn delete_playlist(db_state: State<'_, DBState>, id: String) -> AnyResult<()> {
-    db_state.get_lock().await.delete_playlist(&id).await
+    db_state.db().delete_playlist(&id).await
 }
 
 #[tauri::command]
 async fn get_favourite_tracks(db_state: State<'_, DBState>) -> AnyResult<Vec<FavouriteTrack>> {
-    db_state.get_lock().await.get_favourite_tracks().await
+    db_state.db().get_favourite_tracks().await
 }
 
 #[tauri::command]
@@ -489,16 +494,12 @@ async fn toggle_favourite_track(
     db_state: State<'_, DBState>,
     track_id: String,
 ) -> AnyResult<bool> {
-    db_state
-        .get_lock()
-        .await
-        .toggle_favourite_track(&track_id)
-        .await
+    db_state.db().toggle_favourite_track(&track_id).await
 }
 
 #[tauri::command]
 async fn get_favourite_artists(db_state: State<'_, DBState>) -> AnyResult<Vec<FavouriteArtist>> {
-    db_state.get_lock().await.get_favourite_artists().await
+    db_state.db().get_favourite_artists().await
 }
 
 #[tauri::command]
@@ -506,25 +507,17 @@ async fn toggle_favourite_artist(
     db_state: State<'_, DBState>,
     artist_name: String,
 ) -> AnyResult<bool> {
-    db_state
-        .get_lock()
-        .await
-        .toggle_favourite_artist(&artist_name)
-        .await
+    db_state.db().toggle_favourite_artist(&artist_name).await
 }
 
 #[tauri::command]
 async fn mark_artist_cached(db_state: State<'_, DBState>, artist_name: String) -> AnyResult<()> {
-    db_state
-        .get_lock()
-        .await
-        .mark_artist_cached(&artist_name)
-        .await
+    db_state.db().mark_artist_cached(&artist_name).await
 }
 
 #[tauri::command]
 async fn get_app_cache(db_state: State<'_, DBState>) -> AnyResult<Vec<AppCacheEntry>> {
-    db_state.get_lock().await.get_app_cache().await
+    db_state.db().get_app_cache().await
 }
 
 #[tauri::command]
@@ -532,21 +525,17 @@ async fn upsert_app_cache_batch(
     db_state: State<'_, DBState>,
     entries: Vec<AppCacheEntryInput>,
 ) -> AnyResult<()> {
-    db_state
-        .get_lock()
-        .await
-        .upsert_app_cache_batch(entries)
-        .await
+    db_state.db().upsert_app_cache_batch(entries).await
 }
 
 #[tauri::command]
 async fn clear_app_cache(db_state: State<'_, DBState>) -> AnyResult<()> {
-    db_state.get_lock().await.clear_app_cache().await
+    db_state.db().clear_app_cache().await
 }
 
 #[tauri::command]
 async fn get_playback_session(db_state: State<'_, DBState>) -> AnyResult<Option<PlaybackSession>> {
-    db_state.get_lock().await.get_playback_session().await
+    db_state.db().get_playback_session().await
 }
 
 #[tauri::command]
@@ -554,26 +543,30 @@ async fn save_playback_session(
     db_state: State<'_, DBState>,
     session: PlaybackSessionInput,
 ) -> AnyResult<()> {
-    db_state
-        .get_lock()
-        .await
-        .save_playback_session(session)
-        .await
+    db_state.db().save_playback_session(session).await
 }
 
 #[tauri::command]
 async fn reset(db_state: State<'_, DBState>) -> AnyResult<()> {
     info!("Resetting DB...");
 
-    let mut db = db_state.get_lock().await;
+    let pool = db_state.pool();
 
-    sqlx::query("DELETE FROM tracks;")
-        .execute(&mut db.connection)
+    sqlx::query("DELETE FROM tracks;").execute(pool).await?;
+    sqlx::query("DELETE FROM playlists;").execute(pool).await?;
+    sqlx::query("DELETE FROM app_cache_entries;")
+        .execute(pool)
         .await?;
-    sqlx::query("DELETE FROM playlists;")
-        .execute(&mut db.connection)
+    sqlx::query("DELETE FROM playback_session;")
+        .execute(pool)
         .await?;
-    sqlx::query("VACUUM;").execute(&mut db.connection).await?;
+    sqlx::query("DELETE FROM cover_track_index;")
+        .execute(pool)
+        .await?;
+    sqlx::query("DELETE FROM cover_art_meta;")
+        .execute(pool)
+        .await?;
+    sqlx::query("VACUUM;").execute(pool).await?;
 
     Ok(())
 }
@@ -617,20 +610,17 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             cancel_scan,
         ])
         .setup(|app_handle, _api| {
-            let app_handle = app_handle.clone();
             app_handle.manage(ScanCancelState(Arc::new(AtomicBool::new(false))));
 
-            tauri::async_runtime::spawn(async move {
-                let db = match setup().await {
-                    Ok(db) => db,
-                    Err(err) => {
-                        handle_fatal_error(&app_handle, err);
-                        return;
-                    }
-                };
+            let db = match tauri::async_runtime::block_on(setup()) {
+                Ok(db) => db,
+                Err(err) => {
+                    handle_fatal_error(app_handle, err);
+                    return Ok(());
+                }
+            };
 
-                app_handle.manage(DBState(Mutex::new(db)));
-            });
+            app_handle.manage(DBState(db));
 
             Ok(())
         })

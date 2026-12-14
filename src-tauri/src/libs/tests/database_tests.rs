@@ -1,8 +1,10 @@
-use sqlx::sqlite::SqliteConnectOptions;
-use sqlx::{Connection, SqliteConnection, sqlite};
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+use sqlx::sqlite;
 use std::path::PathBuf;
 
-use super::database::{AppCacheEntryInput, DB, PlaybackSessionInput};
+use super::database::{
+    AppCacheEntryInput, CoverArtMetaRow, CoverTrackIndexRow, DB, PlaybackSessionInput,
+};
 use super::track::Track;
 
 // ----------------------------------------------------------------------------
@@ -95,14 +97,18 @@ async fn get_test_db() -> DB {
         .in_memory(true)
         .auto_vacuum(sqlite::SqliteAutoVacuum::Incremental);
 
-    let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await
+        .unwrap();
 
     sqlx::migrate!("src/migrations")
-        .run(&mut connection)
+        .run(&pool)
         .await
         .expect("Failed to run migrations");
 
-    DB { connection }
+    DB { pool }
 }
 
 /** ----------------------------------------------------------------------------
@@ -111,7 +117,7 @@ async fn get_test_db() -> DB {
 
 #[tokio::test]
 async fn test_tracks_db() {
-    let mut db = get_test_db().await;
+    let db = get_test_db().await;
 
     // Table should be empty by default
     let mut all_tracks = db.get_all_tracks().await.unwrap();
@@ -123,6 +129,12 @@ async fn test_tracks_db() {
         .unwrap();
     all_tracks = db.get_all_tracks().await.unwrap();
     assert!(all_tracks.len() == 3);
+    // get_all_tracks omits heavy lyrics column; get_track preserves it
+    assert!(all_tracks.iter().all(|t| t.lyrics.is_none()));
+    assert_eq!(
+        db.get_track("1").await.unwrap().unwrap().lyrics,
+        sample_track_1().lyrics
+    );
 
     // Inserting a track with the same ID should fail
     assert!(db.insert_tracks(vec![sample_track_1()]).await.is_err());
@@ -170,7 +182,9 @@ async fn test_tracks_db() {
     // Test deletion
     db.remove_tracks(&vec!["2".to_string()]).await.unwrap();
     all_tracks = db.get_all_tracks().await.unwrap();
-    assert_eq!(all_tracks, vec![sample_track_1(), sample_track_3()]);
+    let mut expected_1 = sample_track_1();
+    expected_1.lyrics = None;
+    assert_eq!(all_tracks, vec![expected_1, sample_track_3()]);
 }
 
 /** ----------------------------------------------------------------------------
@@ -179,7 +193,7 @@ async fn test_tracks_db() {
 
 #[tokio::test]
 async fn test_search_tracks_db() {
-    let mut db = get_test_db().await;
+    let db = get_test_db().await;
 
     db.insert_tracks(vec![sample_track_1(), sample_track_2(), sample_track_3()])
         .await
@@ -244,7 +258,7 @@ async fn test_search_tracks_db() {
 
 #[tokio::test]
 async fn test_playlists_db() {
-    let mut db = get_test_db().await;
+    let db = get_test_db().await;
 
     // Tables should be empty by default
     let mut all_playlists = db.get_all_playlists().await.unwrap();
@@ -319,7 +333,7 @@ async fn test_playlists_db() {
 
 #[tokio::test]
 async fn test_favourites_cache_and_session_db() {
-    let mut db = get_test_db().await;
+    let db = get_test_db().await;
 
     // Favourite tracks toggle round-trip
     assert!(db.get_favourite_tracks().await.unwrap().is_empty());
@@ -363,7 +377,7 @@ async fn test_favourites_cache_and_session_db() {
     assert!(db.get_playback_session().await.unwrap().is_none());
     db.save_playback_session(PlaybackSessionInput {
         track_id: Some("track-42".to_string()),
-        queue_ids: vec!["track-41".to_string(), "track-42".to_string()],
+        queue_ids: Some(vec!["track-41".to_string(), "track-42".to_string()]),
         queue_cursor: Some(1),
         position_secs: 123.5,
         palette_hex: Some("#00aeef".to_string()),
@@ -376,4 +390,61 @@ async fn test_favourites_cache_and_session_db() {
     assert_eq!(session.queue_cursor, Some(1));
     assert!((session.position_secs - 123.5).abs() < f64::EPSILON);
     assert_eq!(session.palette_hex.as_deref(), Some("#00aeef"));
+
+    // Updating position without queue_ids preserves existing queue_ids_json
+    db.save_playback_session(PlaybackSessionInput {
+        track_id: Some("track-42".to_string()),
+        queue_ids: None,
+        queue_cursor: Some(1),
+        position_secs: 150.0,
+        palette_hex: Some("#00aeef".to_string()),
+    })
+    .await
+    .unwrap();
+    let updated_session = db.get_playback_session().await.unwrap().unwrap();
+    assert_eq!(updated_session.queue_ids, vec!["track-41", "track-42"]);
+    assert!((updated_session.position_secs - 150.0).abs() < f64::EPSILON);
+
+    // Cover track index & art meta round-trip (including negative cache)
+    db.upsert_cover_track_index(&CoverTrackIndexRow {
+        track_path: "/music/a.flac".to_string(),
+        file_size: 1024,
+        mtime: 999,
+        art_hash: Some("deadbeef".to_string()),
+        raw_ext: Some("jpg".to_string()),
+    })
+    .await
+    .unwrap();
+    db.upsert_cover_track_index(&CoverTrackIndexRow {
+        track_path: "/music/no_cover.mp3".to_string(),
+        file_size: 512,
+        mtime: 888,
+        art_hash: None,
+        raw_ext: None,
+    })
+    .await
+    .unwrap();
+    db.upsert_cover_art_meta(&CoverArtMetaRow {
+        art_hash: "deadbeef".to_string(),
+        width: Some(1200),
+        height: Some(1200),
+        seed_hex: Some("#336699".to_string()),
+    })
+    .await
+    .unwrap();
+
+    let hit = db
+        .get_cover_track_index("/music/a.flac")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(hit.art_hash.as_deref(), Some("deadbeef"));
+    let neg = db
+        .get_cover_track_index("/music/no_cover.mp3")
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(neg.art_hash.is_none());
+    let meta = db.get_cover_art_meta("deadbeef").await.unwrap().unwrap();
+    assert_eq!(meta.seed_hex.as_deref(), Some("#336699"));
 }
