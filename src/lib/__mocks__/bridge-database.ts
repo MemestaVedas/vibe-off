@@ -1,4 +1,10 @@
 import type {
+  AppCacheEntry,
+  AppCacheEntryInput,
+  FavouriteArtist,
+  FavouriteTrack,
+  PlaybackSession,
+  PlaybackSessionInput,
   Playlist,
   ScanResult,
   Track,
@@ -188,6 +194,46 @@ class DatabaseBridge implements DatabaseBridgeInterface {
   }
 
   async deletePlaylist(_id: string): Promise<void> {
+    return;
+  }
+
+  async getFavouriteTracks(): Promise<Array<FavouriteTrack>> {
+    return [];
+  }
+
+  async toggleFavouriteTrack(_trackID: string): Promise<boolean> {
+    return true;
+  }
+
+  async getFavouriteArtists(): Promise<Array<FavouriteArtist>> {
+    return [];
+  }
+
+  async toggleFavouriteArtist(_artistName: string): Promise<boolean> {
+    return true;
+  }
+
+  async markArtistCached(_artistName: string): Promise<void> {
+    return;
+  }
+
+  async getAppCache(): Promise<Array<AppCacheEntry>> {
+    return [];
+  }
+
+  async upsertAppCacheBatch(_entries: Array<AppCacheEntryInput>): Promise<void> {
+    return;
+  }
+
+  async clearAppCache(): Promise<void> {
+    return;
+  }
+
+  async getPlaybackSession(): Promise<PlaybackSession | null> {
+    return null;
+  }
+
+  async savePlaybackSession(_session: PlaybackSessionInput): Promise<void> {
     return;
   }
 

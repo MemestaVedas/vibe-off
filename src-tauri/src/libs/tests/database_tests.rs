@@ -2,7 +2,7 @@ use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{Connection, SqliteConnection, sqlite};
 use std::path::PathBuf;
 
-use super::database::DB;
+use super::database::{AppCacheEntryInput, DB, PlaybackSessionInput};
 use super::track::Track;
 
 // ----------------------------------------------------------------------------
@@ -315,4 +315,65 @@ async fn test_playlists_db() {
             .collect::<Vec<String>>(),
         vec!["Playlist b".to_string()]
     );
+}
+
+#[tokio::test]
+async fn test_favourites_cache_and_session_db() {
+    let mut db = get_test_db().await;
+
+    // Favourite tracks toggle round-trip
+    assert!(db.get_favourite_tracks().await.unwrap().is_empty());
+    assert!(db.toggle_favourite_track("track-1").await.unwrap());
+    let fav_tracks = db.get_favourite_tracks().await.unwrap();
+    assert_eq!(fav_tracks.len(), 1);
+    assert_eq!(fav_tracks[0].track_id, "track-1");
+    assert!(!db.toggle_favourite_track("track-1").await.unwrap());
+    assert!(db.get_favourite_tracks().await.unwrap().is_empty());
+
+    // Favourite artists + mark_artist_cached
+    assert!(db.toggle_favourite_artist("AZALEA").await.unwrap());
+    db.mark_artist_cached("AZALEA").await.unwrap();
+    let fav_artists = db.get_favourite_artists().await.unwrap();
+    assert_eq!(fav_artists.len(), 1);
+    assert_eq!(fav_artists[0].artist_name, "AZALEA");
+    assert!(fav_artists[0].cached_at.is_some());
+    assert!(!db.toggle_favourite_artist("AZALEA").await.unwrap());
+
+    // App cache batch upsert / read / clear
+    db.upsert_app_cache_batch(vec![
+        AppCacheEntryInput {
+            cache_key: "palette:cover1".to_string(),
+            kind: "palette".to_string(),
+            value_json: "{\"seed\":\"#ff69b4\"}".to_string(),
+        },
+        AppCacheEntryInput {
+            cache_key: "font:Printemps".to_string(),
+            kind: "font".to_string(),
+            value_json: "{\"rond\":100}".to_string(),
+        },
+    ])
+    .await
+    .unwrap();
+    let cached = db.get_app_cache().await.unwrap();
+    assert_eq!(cached.len(), 2);
+    db.clear_app_cache().await.unwrap();
+    assert!(db.get_app_cache().await.unwrap().is_empty());
+
+    // Playback session save & restore
+    assert!(db.get_playback_session().await.unwrap().is_none());
+    db.save_playback_session(PlaybackSessionInput {
+        track_id: Some("track-42".to_string()),
+        queue_ids: vec!["track-41".to_string(), "track-42".to_string()],
+        queue_cursor: Some(1),
+        position_secs: 123.5,
+        palette_hex: Some("#00aeef".to_string()),
+    })
+    .await
+    .unwrap();
+    let session = db.get_playback_session().await.unwrap().unwrap();
+    assert_eq!(session.track_id.as_deref(), Some("track-42"));
+    assert_eq!(session.queue_ids, vec!["track-41", "track-42"]);
+    assert_eq!(session.queue_cursor, Some(1));
+    assert!((session.position_secs - 123.5).abs() < f64::EPSILON);
+    assert_eq!(session.palette_hex.as_deref(), Some("#00aeef"));
 }

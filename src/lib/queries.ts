@@ -64,3 +64,27 @@ export const configQuery = {
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 };
+
+export const favouriteTracksQuery = {
+  queryKey: ['favourite_tracks'],
+  queryFn: () => DatabaseBridge.getFavouriteTracks(),
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};
+
+export const favouriteArtistsQuery = {
+  queryKey: ['favourite_artists'],
+  queryFn: () => DatabaseBridge.getFavouriteArtists(),
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};
+
+export const unitFontProfilesQuery = {
+  queryKey: ['unit_font_profiles'],
+  queryFn: () => CastBridge.listUnitFontProfiles(),
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};

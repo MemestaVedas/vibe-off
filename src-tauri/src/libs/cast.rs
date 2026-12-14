@@ -96,6 +96,28 @@ pub struct PackMembership {
     pub left: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct PackFontAxes {
+    pub wght: Option<f32>,
+    pub wdth: Option<f32>,
+    pub rond: Option<f32>,
+    pub slnt: Option<f32>,
+    pub grad: Option<f32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct UnitFontProfile {
+    pub unit_id: String,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub color_canonical: Option<String>,
+    pub font_axes: PackFontAxes,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PackUnit {
@@ -107,6 +129,8 @@ pub struct PackUnit {
     #[serde(default)]
     pub aliases: Vec<String>,
     pub colors: Option<PackColorSet>,
+    #[serde(default)]
+    pub font_axes: Option<PackFontAxes>,
     #[serde(default)]
     pub memberships: Vec<PackMembership>,
 }
@@ -1110,14 +1134,20 @@ pub async fn compile_pack_into_db(
             None => (None, None, None),
         };
         let aliases_json = serde_json::to_string(&unit.aliases).map_err(anyhow::Error::from)?;
+        let font_axes_json = unit
+            .font_axes
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()
+            .map_err(anyhow::Error::from)?;
 
         sqlx::query(
             r#"
             INSERT INTO cast_units (
               id, pack_id, pack_priority, kind, parent_id, mbid, name,
-              aliases_json, color_canonical, color_on_dark, color_on_light
+              aliases_json, color_canonical, color_on_dark, color_on_light, font_axes_json
             )
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
             ON CONFLICT(id) DO UPDATE SET
               pack_id = excluded.pack_id,
               pack_priority = excluded.pack_priority,
@@ -1128,7 +1158,8 @@ pub async fn compile_pack_into_db(
               aliases_json = excluded.aliases_json,
               color_canonical = excluded.color_canonical,
               color_on_dark = excluded.color_on_dark,
-              color_on_light = excluded.color_on_light
+              color_on_light = excluded.color_on_light,
+              font_axes_json = excluded.font_axes_json
             "#,
         )
         .bind(&unit.id)
@@ -1142,6 +1173,7 @@ pub async fn compile_pack_into_db(
         .bind(&c_canon)
         .bind(&c_dark)
         .bind(&c_light)
+        .bind(&font_axes_json)
         .execute(&mut *conn)
         .await?;
 
@@ -1334,6 +1366,46 @@ pub async fn list_packs(conn: &mut SqliteConnection) -> AnyResult<Vec<CastPackSu
             work_count: r.work_count as u32,
         })
         .collect())
+}
+
+pub async fn list_unit_font_profiles(
+    conn: &mut SqliteConnection,
+) -> AnyResult<Vec<UnitFontProfile>> {
+    #[derive(FromRow)]
+    struct UnitFontRow {
+        id: String,
+        name: String,
+        aliases_json: String,
+        color_canonical: Option<String>,
+        font_axes_json: Option<String>,
+    }
+
+    let rows: Vec<UnitFontRow> = sqlx::query_as(
+        r#"
+        SELECT id, name, aliases_json, color_canonical, font_axes_json
+        FROM cast_units
+        WHERE font_axes_json IS NOT NULL
+        ORDER BY pack_priority DESC, name ASC
+        "#,
+    )
+    .fetch_all(conn)
+    .await?;
+
+    let mut out = Vec::new();
+    for row in rows {
+        if let Some(raw) = row.font_axes_json
+            && let Ok(axes) = serde_json::from_str::<PackFontAxes>(&raw)
+        {
+            out.push(UnitFontProfile {
+                unit_id: row.id,
+                name: row.name,
+                aliases: serde_json::from_str(&row.aliases_json).unwrap_or_default(),
+                color_canonical: row.color_canonical,
+                font_axes: axes,
+            });
+        }
+    }
+    Ok(out)
 }
 
 async fn load_members_by_ids(

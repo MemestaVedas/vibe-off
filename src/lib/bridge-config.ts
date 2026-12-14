@@ -24,6 +24,10 @@ const ConfigBridge = {
     return invoke('plugin:config|get_config');
   },
 
+  async getCacheDir(): Promise<string> {
+    return invoke<string>('plugin:config|get_cache_dir');
+  },
+
   async get<T extends keyof Config>(key: T): Promise<Config[T]> {
     const config = await this.getAll();
     return config[key];

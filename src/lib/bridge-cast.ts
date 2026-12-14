@@ -5,6 +5,7 @@ import type {
   ConnectionGraphData,
   PackImportSummary,
   ResolvedTrackCast,
+  UnitFontProfile,
 } from '../generated/typings';
 
 const castBridge = {
@@ -56,6 +57,10 @@ const castBridge = {
 
   async getGraph(): Promise<ConnectionGraphData> {
     return invoke<ConnectionGraphData>('plugin:cast|get_graph');
+  },
+
+  async listUnitFontProfiles(): Promise<UnitFontProfile[]> {
+    return invoke<UnitFontProfile[]>('plugin:cast|list_unit_font_profiles');
   },
 };
 

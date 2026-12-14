@@ -2,6 +2,12 @@ import { invoke } from '@tauri-apps/api/core';
 import { info } from '@tauri-apps/plugin-log';
 
 import type {
+  AppCacheEntry,
+  AppCacheEntryInput,
+  FavouriteArtist,
+  FavouriteTrack,
+  PlaybackSession,
+  PlaybackSessionInput,
   Playlist,
   ScanResult,
   Track,
@@ -32,6 +38,16 @@ export interface DatabaseBridgeInterface {
   setPlaylistTracks(id: string, tracks: Array<string>): Promise<Playlist>;
   exportPlaylist(id: string): Promise<void>;
   deletePlaylist(id: string): Promise<void>;
+  getFavouriteTracks(): Promise<Array<FavouriteTrack>>;
+  toggleFavouriteTrack(trackID: string): Promise<boolean>;
+  getFavouriteArtists(): Promise<Array<FavouriteArtist>>;
+  toggleFavouriteArtist(artistName: string): Promise<boolean>;
+  markArtistCached(artistName: string): Promise<void>;
+  getAppCache(): Promise<Array<AppCacheEntry>>;
+  upsertAppCacheBatch(entries: Array<AppCacheEntryInput>): Promise<void>;
+  clearAppCache(): Promise<void>;
+  getPlaybackSession(): Promise<PlaybackSession | null>;
+  savePlaybackSession(session: PlaybackSessionInput): Promise<void>;
   reset(): Promise<string | null>;
 }
 
@@ -175,6 +191,70 @@ class DatabaseBridge implements DatabaseBridgeInterface {
   async deletePlaylist(id: string): Promise<void> {
     return invoke('plugin:database|delete_playlist', {
       id,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Favourites, App Cache & Playback Session
+  // ---------------------------------------------------------------------------
+
+  @LogExecutionTime
+  async getFavouriteTracks(): Promise<Array<FavouriteTrack>> {
+    return invoke('plugin:database|get_favourite_tracks');
+  }
+
+  @LogExecutionTime
+  async toggleFavouriteTrack(trackID: string): Promise<boolean> {
+    return invoke('plugin:database|toggle_favourite_track', {
+      trackId: trackID,
+    });
+  }
+
+  @LogExecutionTime
+  async getFavouriteArtists(): Promise<Array<FavouriteArtist>> {
+    return invoke('plugin:database|get_favourite_artists');
+  }
+
+  @LogExecutionTime
+  async toggleFavouriteArtist(artistName: string): Promise<boolean> {
+    return invoke('plugin:database|toggle_favourite_artist', {
+      artistName,
+    });
+  }
+
+  @LogExecutionTime
+  async markArtistCached(artistName: string): Promise<void> {
+    return invoke('plugin:database|mark_artist_cached', {
+      artistName,
+    });
+  }
+
+  @LogExecutionTime
+  async getAppCache(): Promise<Array<AppCacheEntry>> {
+    return invoke('plugin:database|get_app_cache');
+  }
+
+  @LogExecutionTime
+  async upsertAppCacheBatch(entries: Array<AppCacheEntryInput>): Promise<void> {
+    return invoke('plugin:database|upsert_app_cache_batch', {
+      entries,
+    });
+  }
+
+  @LogExecutionTime
+  async clearAppCache(): Promise<void> {
+    return invoke('plugin:database|clear_app_cache');
+  }
+
+  @LogExecutionTime
+  async getPlaybackSession(): Promise<PlaybackSession | null> {
+    return invoke('plugin:database|get_playback_session');
+  }
+
+  @LogExecutionTime
+  async savePlaybackSession(session: PlaybackSessionInput): Promise<void> {
+    return invoke('plugin:database|save_playback_session', {
+      session,
     });
   }
 

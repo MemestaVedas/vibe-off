@@ -53,6 +53,14 @@ pub enum TrackViewDensity {
     Compact,
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_zoom() -> f32 {
+    1.0
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, TS)]
 #[ts(export, export_to = "../../src/generated/typings.ts")]
 #[serde(default)]
@@ -77,6 +85,18 @@ pub struct Config {
     pub track_view_density: TrackViewDensity,
     #[serde(default)]
     pub menu_bar_visible: bool,
+    #[serde(default = "default_true")]
+    pub quick_search_mic_enabled: bool,
+    #[serde(default)]
+    pub quick_search_hint_seen: bool,
+    #[serde(default)]
+    pub ui_amoled: bool,
+    #[serde(default = "default_true")]
+    pub ui_smooth_scrolling: bool,
+    #[serde(default = "default_true")]
+    pub ui_remember_position: bool,
+    #[serde(default = "default_zoom")]
+    pub ui_zoom: f32,
 }
 
 pub const SYSTEM_THEME: &str = "__system";
@@ -103,6 +123,12 @@ impl Default for Config {
             notifications: false,
             track_view_density: TrackViewDensity::Normal,
             menu_bar_visible: false,
+            quick_search_mic_enabled: true,
+            quick_search_hint_seen: false,
+            ui_amoled: false,
+            ui_smooth_scrolling: true,
+            ui_remember_position: true,
+            ui_zoom: 1.0,
         }
     }
 }
@@ -178,6 +204,16 @@ pub fn get_storage_dir() -> PathBuf {
     path.join("museeks")
 }
 
+/**
+ * Get the app-local cache directory (never inside user music folders)
+ */
+#[tauri::command]
+pub fn get_cache_dir() -> PathBuf {
+    let dir = get_storage_dir().join("cache");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
 #[tauri::command]
 pub fn get_config(config_manager: State<ConfigManager>) -> AnyResult<Config> {
     config_manager.get()
@@ -202,6 +238,7 @@ pub fn init<R: Runtime>(config: ConfigManager) -> TauriPlugin<R> {
     Builder::<R>::new("config")
         .invoke_handler(tauri::generate_handler![
             get_storage_dir,
+            get_cache_dir,
             get_config,
             set_config,
         ])

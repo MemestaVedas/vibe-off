@@ -5,3 +5,11 @@ export function getCachedCover(): string | null | undefined {
 export async function getCover(): Promise<string | null> {
   return null;
 }
+
+export async function precacheCovers(): Promise<number> {
+  return 0;
+}
+
+export async function clearCoverCache(): Promise<void> {
+  return;
+}

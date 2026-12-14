@@ -5,6 +5,7 @@ import type {
   ConnectionGraphData,
   PackImportSummary,
   ResolvedTrackCast,
+  UnitFontProfile,
 } from '../../generated/typings';
 
 const defaultResolvedTrack = (trackID: string): ResolvedTrackCast => ({
@@ -69,6 +70,7 @@ const castBridge = {
       defaultResolvedTrack(trackID),
   ),
   getGraph: vi.fn(async (): Promise<ConnectionGraphData> => defaultGraph),
+  listUnitFontProfiles: vi.fn(async (): Promise<UnitFontProfile[]> => []),
 };
 
 export default castBridge;

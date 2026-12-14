@@ -14,7 +14,10 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 use tokio::sync::{Mutex, MutexGuard};
 use ts_rs::TS;
 
-use crate::libs::database::{DB, SUPPORTED_PLAYLISTS_EXTENSIONS, SUPPORTED_TRACKS_EXTENSIONS};
+use crate::libs::database::{
+    AppCacheEntry, AppCacheEntryInput, DB, FavouriteArtist, FavouriteTrack, PlaybackSession,
+    PlaybackSessionInput, SUPPORTED_PLAYLISTS_EXTENSIONS, SUPPORTED_TRACKS_EXTENSIONS,
+};
 use crate::libs::error::{AnyResult, MuseeksError, handle_fatal_error};
 use crate::libs::events::IPCEvent;
 use crate::libs::playlist::Playlist;
@@ -477,6 +480,88 @@ async fn delete_playlist(db_state: State<'_, DBState>, id: String) -> AnyResult<
 }
 
 #[tauri::command]
+async fn get_favourite_tracks(db_state: State<'_, DBState>) -> AnyResult<Vec<FavouriteTrack>> {
+    db_state.get_lock().await.get_favourite_tracks().await
+}
+
+#[tauri::command]
+async fn toggle_favourite_track(
+    db_state: State<'_, DBState>,
+    track_id: String,
+) -> AnyResult<bool> {
+    db_state
+        .get_lock()
+        .await
+        .toggle_favourite_track(&track_id)
+        .await
+}
+
+#[tauri::command]
+async fn get_favourite_artists(db_state: State<'_, DBState>) -> AnyResult<Vec<FavouriteArtist>> {
+    db_state.get_lock().await.get_favourite_artists().await
+}
+
+#[tauri::command]
+async fn toggle_favourite_artist(
+    db_state: State<'_, DBState>,
+    artist_name: String,
+) -> AnyResult<bool> {
+    db_state
+        .get_lock()
+        .await
+        .toggle_favourite_artist(&artist_name)
+        .await
+}
+
+#[tauri::command]
+async fn mark_artist_cached(db_state: State<'_, DBState>, artist_name: String) -> AnyResult<()> {
+    db_state
+        .get_lock()
+        .await
+        .mark_artist_cached(&artist_name)
+        .await
+}
+
+#[tauri::command]
+async fn get_app_cache(db_state: State<'_, DBState>) -> AnyResult<Vec<AppCacheEntry>> {
+    db_state.get_lock().await.get_app_cache().await
+}
+
+#[tauri::command]
+async fn upsert_app_cache_batch(
+    db_state: State<'_, DBState>,
+    entries: Vec<AppCacheEntryInput>,
+) -> AnyResult<()> {
+    db_state
+        .get_lock()
+        .await
+        .upsert_app_cache_batch(entries)
+        .await
+}
+
+#[tauri::command]
+async fn clear_app_cache(db_state: State<'_, DBState>) -> AnyResult<()> {
+    db_state.get_lock().await.clear_app_cache().await
+}
+
+#[tauri::command]
+async fn get_playback_session(db_state: State<'_, DBState>) -> AnyResult<Option<PlaybackSession>> {
+    db_state.get_lock().await.get_playback_session().await
+}
+
+#[tauri::command]
+async fn save_playback_session(
+    db_state: State<'_, DBState>,
+    session: PlaybackSessionInput,
+) -> AnyResult<()> {
+    db_state
+        .get_lock()
+        .await
+        .save_playback_session(session)
+        .await
+}
+
+#[tauri::command]
 async fn reset(db_state: State<'_, DBState>) -> AnyResult<()> {
     info!("Resetting DB...");
 
@@ -517,6 +602,16 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             set_playlist_tracks,
             export_playlist,
             delete_playlist,
+            get_favourite_tracks,
+            toggle_favourite_track,
+            get_favourite_artists,
+            toggle_favourite_artist,
+            mark_artist_cached,
+            get_app_cache,
+            upsert_app_cache_batch,
+            clear_app_cache,
+            get_playback_session,
+            save_playback_session,
             reset,
             scan_library,
             cancel_scan,

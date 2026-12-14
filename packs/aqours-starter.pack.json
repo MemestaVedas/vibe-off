@@ -136,6 +136,7 @@
       "name": "Aqours",
       "aliases": ["アクア"],
       "colors": { "canonical": "#00AEEF" },
+      "fontAxes": { "wght": 780, "wdth": 112, "rond": 48, "slnt": 0 },
       "memberships": [
         { "memberId": "ll-chika", "joined": "2015-06-30", "left": null },
         { "memberId": "ll-riko", "joined": "2015-06-30", "left": null },
@@ -155,6 +156,7 @@
       "name": "CYaRon!",
       "aliases": ["シャロン", "CYaRon"],
       "colors": { "canonical": "#FF8C42" },
+      "fontAxes": { "wght": 820, "wdth": 108, "rond": 96, "slnt": 0 },
       "memberships": [
         { "memberId": "ll-chika", "joined": "2016-05-11", "left": null },
         { "memberId": "ll-you", "joined": "2016-05-11", "left": null },
@@ -168,6 +170,7 @@
       "name": "AZALEA",
       "aliases": ["アゼリア"],
       "colors": { "canonical": "#EC4899" },
+      "fontAxes": { "wght": 580, "wdth": 104, "rond": 28, "slnt": -6 },
       "memberships": [
         { "memberId": "ll-kanan", "joined": "2016-05-11", "left": null },
         { "memberId": "ll-dia", "joined": "2016-05-11", "left": null },
@@ -181,6 +184,7 @@
       "name": "Guilty Kiss",
       "aliases": ["ギルティキス"],
       "colors": { "canonical": "#8B5CF6" },
+      "fontAxes": { "wght": 860, "wdth": 120, "rond": 0, "slnt": -9 },
       "memberships": [
         { "memberId": "ll-riko", "joined": "2016-05-11", "left": null },
         { "memberId": "ll-yoshiko", "joined": "2016-05-11", "left": null },

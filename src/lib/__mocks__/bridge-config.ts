@@ -20,6 +20,12 @@ export const MOCK_CONFIG: Config = {
   notifications: false,
   track_view_density: 'normal',
   menu_bar_visible: false,
+  quick_search_mic_enabled: true,
+  quick_search_hint_seen: false,
+  ui_amoled: false,
+  ui_smooth_scrolling: true,
+  ui_remember_position: true,
+  ui_zoom: 1.0,
 };
 
 /**
@@ -41,6 +47,10 @@ const ConfigBridge = {
 
   async getAll(): Promise<Config> {
     return this.config;
+  },
+
+  async getCacheDir(): Promise<string> {
+    return '/tmp/vibe-off-cache';
   },
 
   async get<T extends keyof Config>(key: T): Promise<Config[T]> {

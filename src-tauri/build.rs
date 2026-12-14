@@ -12,13 +12,18 @@ fn main() {
                 "config",
                 tauri_build::InlinedPlugin::new().commands(&[
                     "get_storage_dir",
+                    "get_cache_dir",
                     "get_config",
                     "set_config",
                 ]),
             )
             .plugin(
                 "cover",
-                tauri_build::InlinedPlugin::new().commands(&["get_cover"]),
+                tauri_build::InlinedPlugin::new().commands(&[
+                    "get_cover",
+                    "precache_covers",
+                    "clear_cover_cache",
+                ]),
             )
             .plugin(
                 "database",
@@ -43,6 +48,16 @@ fn main() {
                     "set_playlist_tracks",
                     "export_playlist",
                     "delete_playlist",
+                    "get_favourite_tracks",
+                    "toggle_favourite_track",
+                    "get_favourite_artists",
+                    "toggle_favourite_artist",
+                    "mark_artist_cached",
+                    "get_app_cache",
+                    "upsert_app_cache_batch",
+                    "clear_app_cache",
+                    "get_playback_session",
+                    "save_playback_session",
                     "reset",
                 ]),
             )
@@ -64,6 +79,7 @@ fn main() {
                     "reset_override",
                     "set_offset",
                     "get_graph",
+                    "list_unit_font_profiles",
                 ]),
             ),
     )

@@ -139,6 +139,7 @@
       "name": "μ's",
       "aliases": ["µ's", "ミューズ", "Muse"],
       "colors": { "canonical": "#E4007F" },
+      "fontAxes": { "wght": 760, "wdth": 110, "rond": 55, "slnt": 0 },
       "memberships": [
         { "memberId": "ll-honoka", "joined": "2010-06-30", "left": null },
         { "memberId": "ll-eli", "joined": "2010-06-30", "left": null },
@@ -158,6 +159,7 @@
       "name": "Printemps",
       "aliases": ["プランタン"],
       "colors": { "canonical": "#FF9EBE" },
+      "fontAxes": { "wght": 820, "wdth": 108, "rond": 100, "slnt": 0 },
       "memberships": [
         { "memberId": "ll-honoka", "joined": "2011-05-25", "left": null },
         { "memberId": "ll-kotori", "joined": "2011-05-25", "left": null },
@@ -171,6 +173,7 @@
       "name": "lily white",
       "aliases": ["リリーホワイト"],
       "colors": { "canonical": "#A7F3D0" },
+      "fontAxes": { "wght": 380, "wdth": 96, "rond": 18, "slnt": -10 },
       "memberships": [
         { "memberId": "ll-umi", "joined": "2011-05-25", "left": null },
         { "memberId": "ll-rin", "joined": "2011-05-25", "left": null },
@@ -184,6 +187,7 @@
       "name": "BiBi",
       "aliases": ["ビビ"],
       "colors": { "canonical": "#F43F5E" },
+      "fontAxes": { "wght": 840, "wdth": 118, "rond": 0, "slnt": -8 },
       "memberships": [
         { "memberId": "ll-eli", "joined": "2011-05-25", "left": null },
         { "memberId": "ll-maki", "joined": "2011-05-25", "left": null },

@@ -51,3 +51,12 @@ export async function getCover(path: string): Promise<string | null> {
   inflightCovers.set(path, promise);
   return promise;
 }
+
+export async function precacheCovers(paths: string[]): Promise<number> {
+  return invoke<number>('plugin:cover|precache_covers', { paths });
+}
+
+export async function clearCoverCache(): Promise<void> {
+  coverCache.clear();
+  await invoke<void>('plugin:cover|clear_cover_cache');
+}

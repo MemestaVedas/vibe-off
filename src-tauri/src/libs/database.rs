@@ -1,8 +1,11 @@
 use indexmap::IndexMap;
 use itertools::Itertools;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::{Connection, SqliteConnection};
+use sqlx::{Connection, FromRow, SqliteConnection};
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+use ts_rs::TS;
 
 use super::error::AnyResult;
 use super::playlist::Playlist;
@@ -562,4 +565,262 @@ impl DB {
 
         Ok(())
     }
+
+    // ------------------------------------------------------------------------
+    // Favourites, App Cache & Playback Session
+    // ------------------------------------------------------------------------
+
+    pub async fn get_favourite_tracks(&mut self) -> AnyResult<Vec<FavouriteTrack>> {
+        let rows = sqlx::query_as::<_, FavouriteTrack>(
+            "SELECT track_id, liked_at FROM favourite_tracks ORDER BY liked_at DESC",
+        )
+        .fetch_all(&mut self.connection)
+        .await?;
+        Ok(rows)
+    }
+
+    pub async fn toggle_favourite_track(&mut self, track_id: &str) -> AnyResult<bool> {
+        let existing: Option<(String,)> =
+            sqlx::query_as("SELECT track_id FROM favourite_tracks WHERE track_id = ?")
+                .bind(track_id)
+                .fetch_optional(&mut self.connection)
+                .await?;
+
+        if existing.is_some() {
+            sqlx::query("DELETE FROM favourite_tracks WHERE track_id = ?")
+                .bind(track_id)
+                .execute(&mut self.connection)
+                .await?;
+            Ok(false)
+        } else {
+            sqlx::query("INSERT INTO favourite_tracks (track_id, liked_at) VALUES (?, ?)")
+                .bind(track_id)
+                .bind(unix_now_secs())
+                .execute(&mut self.connection)
+                .await?;
+            Ok(true)
+        }
+    }
+
+    pub async fn get_favourite_artists(&mut self) -> AnyResult<Vec<FavouriteArtist>> {
+        let rows = sqlx::query_as::<_, FavouriteArtist>(
+            "SELECT artist_name, favourited_at, cached_at FROM favourite_artists ORDER BY favourited_at DESC",
+        )
+        .fetch_all(&mut self.connection)
+        .await?;
+        Ok(rows)
+    }
+
+    pub async fn toggle_favourite_artist(&mut self, artist_name: &str) -> AnyResult<bool> {
+        let existing: Option<(String,)> =
+            sqlx::query_as("SELECT artist_name FROM favourite_artists WHERE artist_name = ?")
+                .bind(artist_name)
+                .fetch_optional(&mut self.connection)
+                .await?;
+
+        if existing.is_some() {
+            sqlx::query("DELETE FROM favourite_artists WHERE artist_name = ?")
+                .bind(artist_name)
+                .execute(&mut self.connection)
+                .await?;
+            Ok(false)
+        } else {
+            sqlx::query(
+                "INSERT INTO favourite_artists (artist_name, favourited_at, cached_at) VALUES (?, ?, NULL)",
+            )
+            .bind(artist_name)
+            .bind(unix_now_secs())
+            .execute(&mut self.connection)
+            .await?;
+            Ok(true)
+        }
+    }
+
+    pub async fn mark_artist_cached(&mut self, artist_name: &str) -> AnyResult<()> {
+        let now = unix_now_secs();
+        sqlx::query(
+            r#"
+            INSERT INTO favourite_artists (artist_name, favourited_at, cached_at)
+            VALUES (?1, ?2, ?2)
+            ON CONFLICT(artist_name) DO UPDATE SET cached_at = excluded.cached_at
+            "#,
+        )
+        .bind(artist_name)
+        .bind(now)
+        .execute(&mut self.connection)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn get_app_cache(&mut self) -> AnyResult<Vec<AppCacheEntry>> {
+        let rows = sqlx::query_as::<_, AppCacheEntry>(
+            "SELECT cache_key, kind, value_json, updated_at FROM app_cache_entries",
+        )
+        .fetch_all(&mut self.connection)
+        .await?;
+        Ok(rows)
+    }
+
+    pub async fn upsert_app_cache_batch(
+        &mut self,
+        entries: Vec<AppCacheEntryInput>,
+    ) -> AnyResult<()> {
+        if entries.is_empty() {
+            return Ok(());
+        }
+        let now = unix_now_secs();
+        let mut tx = self.connection.begin().await?;
+        for entry in entries {
+            sqlx::query(
+                r#"
+                INSERT INTO app_cache_entries (cache_key, kind, value_json, updated_at)
+                VALUES (?1, ?2, ?3, ?4)
+                ON CONFLICT(cache_key) DO UPDATE SET
+                  kind = excluded.kind,
+                  value_json = excluded.value_json,
+                  updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(&entry.cache_key)
+            .bind(&entry.kind)
+            .bind(&entry.value_json)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn clear_app_cache(&mut self) -> AnyResult<()> {
+        sqlx::query("DELETE FROM app_cache_entries")
+            .execute(&mut self.connection)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn get_playback_session(&mut self) -> AnyResult<Option<PlaybackSession>> {
+        #[derive(FromRow)]
+        struct SessionRow {
+            track_id: Option<String>,
+            queue_ids_json: String,
+            queue_cursor: Option<i64>,
+            position_secs: f64,
+            palette_hex: Option<String>,
+            updated_at: i64,
+        }
+
+        let row = sqlx::query_as::<_, SessionRow>(
+            "SELECT track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at FROM playback_session WHERE id = 1",
+        )
+        .fetch_optional(&mut self.connection)
+        .await?;
+
+        Ok(row.map(|r| PlaybackSession {
+            track_id: r.track_id,
+            queue_ids: serde_json::from_str(&r.queue_ids_json).unwrap_or_default(),
+            queue_cursor: r.queue_cursor,
+            position_secs: r.position_secs,
+            palette_hex: r.palette_hex,
+            updated_at: r.updated_at,
+        }))
+    }
+
+    pub async fn save_playback_session(
+        &mut self,
+        session: PlaybackSessionInput,
+    ) -> AnyResult<()> {
+        let queue_ids_json =
+            serde_json::to_string(&session.queue_ids).map_err(anyhow::Error::from)?;
+        let now = unix_now_secs();
+        sqlx::query(
+            r#"
+            INSERT INTO playback_session (id, track_id, queue_ids_json, queue_cursor, position_secs, palette_hex, updated_at)
+            VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)
+            ON CONFLICT(id) DO UPDATE SET
+              track_id = excluded.track_id,
+              queue_ids_json = excluded.queue_ids_json,
+              queue_cursor = excluded.queue_cursor,
+              position_secs = excluded.position_secs,
+              palette_hex = excluded.palette_hex,
+              updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(&session.track_id)
+        .bind(&queue_ids_json)
+        .bind(session.queue_cursor)
+        .bind(session.position_secs)
+        .bind(&session.palette_hex)
+        .bind(now)
+        .execute(&mut self.connection)
+        .await?;
+        Ok(())
+    }
+}
+
+fn unix_now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct FavouriteTrack {
+    pub track_id: String,
+    #[ts(type = "number")]
+    pub liked_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct FavouriteArtist {
+    pub artist_name: String,
+    #[ts(type = "number")]
+    pub favourited_at: i64,
+    #[ts(type = "number | null")]
+    pub cached_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct AppCacheEntry {
+    pub cache_key: String,
+    pub kind: String,
+    pub value_json: String,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct AppCacheEntryInput {
+    pub cache_key: String,
+    pub kind: String,
+    pub value_json: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct PlaybackSession {
+    pub track_id: Option<String>,
+    pub queue_ids: Vec<String>,
+    #[ts(type = "number | null")]
+    pub queue_cursor: Option<i64>,
+    pub position_secs: f64,
+    pub palette_hex: Option<String>,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct PlaybackSessionInput {
+    pub track_id: Option<String>,
+    pub queue_ids: Vec<String>,
+    #[ts(type = "number | null")]
+    pub queue_cursor: Option<i64>,
+    pub position_secs: f64,
+    pub palette_hex: Option<String>,
 }

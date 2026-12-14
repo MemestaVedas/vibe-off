@@ -3,9 +3,10 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Runtime, generate_handler};
 
 use crate::libs::cast::{
-    CastPackSummary, ConnectionGraphData, PackImportSummary, ResolvedTrackCast,
+    CastPackSummary, ConnectionGraphData, PackImportSummary, ResolvedTrackCast, UnitFontProfile,
     compile_pack_into_db, get_connection_graph, list_packs as db_list_packs,
-    reset_user_override, resolve_track_cast, save_user_override, set_track_offset,
+    list_unit_font_profiles as db_list_unit_font_profiles, reset_user_override, resolve_track_cast,
+    save_user_override, set_track_offset,
 };
 use crate::libs::error::AnyResult;
 use crate::plugins::db::DBState;
@@ -70,6 +71,14 @@ async fn get_graph(db_state: State<'_, DBState>) -> AnyResult<ConnectionGraphDat
     get_connection_graph(&mut db.connection).await
 }
 
+#[tauri::command]
+async fn list_unit_font_profiles(
+    db_state: State<'_, DBState>,
+) -> AnyResult<Vec<UnitFontProfile>> {
+    let mut db = db_state.get_lock().await;
+    db_list_unit_font_profiles(&mut db.connection).await
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::<R>::new("cast")
         .invoke_handler(generate_handler![
@@ -80,6 +89,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             reset_override,
             set_offset,
             get_graph,
+            list_unit_font_profiles,
         ])
         .build()
 }
