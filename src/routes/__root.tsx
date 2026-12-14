@@ -15,6 +15,7 @@ import LibraryEvents from '../components/LibraryEvents';
 import NowPlayingPanel from '../components/NowPlayingPanel';
 import PlayerEvents from '../components/PlayerEvents';
 import PlayingBar from '../components/PlayingBar';
+import QuickSearchCurtain from '../components/QuickSearchCurtain';
 import Sidebar from '../components/Sidebar';
 import TitleBar from '../components/TitleBar';
 import Toasts from '../components/Toasts';
@@ -117,6 +118,7 @@ function ViewRoot() {
 
       {/** Out-of-the-flow UI bits */}
       <VocalStageOverlay />
+      <QuickSearchCurtain />
       <Toasts />
       <DropzoneImport />
     </div>
