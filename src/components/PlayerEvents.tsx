@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { sendNotification } from '@tauri-apps/plugin-notification';
@@ -12,6 +13,7 @@ import {
   selectPreloadCandidates,
 } from '../lib/cover-upscaler';
 import player from '../lib/player';
+import { configQuery } from '../lib/queries';
 import { goToPlayingTrack } from '../lib/queue-origin';
 import toastManager from '../lib/toast-manager';
 import { logAndNotifyError } from '../lib/utils';
@@ -32,9 +34,15 @@ function PlayerEvents() {
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const playingTrack = usePlayingTrack();
+  const { data: config } = useQuery(configQuery);
+  const coverUpscalingEnabled = config?.ui_cover_upscaling ?? true;
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!coverUpscalingEnabled) {
+      return;
+    }
+
     const candidates = selectPreloadCandidates(
       playingTrack,
       queue,
@@ -59,7 +67,7 @@ function PlayerEvents() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [playingTrack, queue, queueCursor]);
+  }, [playingTrack, queue, queueCursor, coverUpscalingEnabled]);
 
   useEffect(() => {
     function handleAudioError(error: MediaError) {

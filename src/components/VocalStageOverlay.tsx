@@ -22,6 +22,7 @@ import player from '../lib/player';
 import {
   allTracksQuery,
   castPacksQuery,
+  configQuery,
   resolvedTrackCastQuery,
   trackLyricsQuery,
 } from '../lib/queries';
@@ -120,6 +121,8 @@ export default function VocalStageOverlay() {
   const liveTimeSec = usePlayingTrackCurrentTime();
   const coverUrl = useCover(track);
   const { data: allTracks = [] } = useQuery(allTracksQuery);
+  const { data: config } = useQuery(configQuery);
+  const coverUpscalingEnabled = config?.ui_cover_upscaling ?? true;
   const { data: liveTrackLyrics } = useQuery(
     trackLyricsQuery(track?.id ?? null),
   );
@@ -158,7 +161,7 @@ export default function VocalStageOverlay() {
   const displayCoverUrl = useUpscaledCover(
     isUsingDemo ? null : coverUrl,
     isUsingDemo ? null : (track?.path ?? null),
-    stageOpen,
+    stageOpen && coverUpscalingEnabled,
   );
   const atmosphere = useStageAtmosphere(isUsingDemo ? null : coverUrl);
 

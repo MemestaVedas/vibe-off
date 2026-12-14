@@ -129,6 +129,17 @@ export async function saveUpscaledCover(
   }
 }
 
+export async function refreshInMemoryCovers(): Promise<void> {
+  coverCache.clear();
+  const paths = Array.from(coverListeners.keys());
+  await Promise.all(
+    paths.map(async (path) => {
+      const nextUrl = await getCover(path);
+      notifyCoverListeners(path, nextUrl);
+    }),
+  );
+}
+
 export async function clearCoverCache(): Promise<void> {
   coverCache.clear();
   await invoke<void>('plugin:cover|clear_cover_cache');

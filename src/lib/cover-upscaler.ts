@@ -217,6 +217,17 @@ function resetWorker(): void {
   }
 }
 
+export function terminateUpscaleWorker(): void {
+  if (activeWorkerJob) {
+    const job = activeWorkerJob;
+    activeWorkerJob = null;
+    window.clearTimeout(job.timerId);
+    job.resolve({ status: 'cancelled' });
+  }
+  resetWorker();
+  clearUpscaledCoverCache();
+}
+
 function ensureWorker(): Worker | null {
   if (upscaleWorker) {
     return upscaleWorker;

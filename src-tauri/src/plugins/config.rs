@@ -97,6 +97,8 @@ pub struct Config {
     pub ui_remember_position: bool,
     #[serde(default = "default_zoom")]
     pub ui_zoom: f32,
+    #[serde(default = "default_true")]
+    pub ui_cover_upscaling: bool,
 }
 
 pub const SYSTEM_THEME: &str = "__system";
@@ -129,6 +131,7 @@ impl Default for Config {
             ui_smooth_scrolling: true,
             ui_remember_position: true,
             ui_zoom: 1.0,
+            ui_cover_upscaling: true,
         }
     }
 }

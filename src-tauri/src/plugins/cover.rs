@@ -7,12 +7,12 @@ use anyhow::anyhow;
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use lofty::file::TaggedFileExt;
 use lofty::picture::{MimeType, PictureType};
-use tauri::Runtime;
 use tauri::plugin::{Builder, TauriPlugin};
+use tauri::{Runtime, State};
 
 use crate::libs::error::AnyResult;
 use crate::libs::utils::scan_dir;
-use crate::plugins::config::get_cache_dir;
+use crate::plugins::config::{ConfigManager, get_cache_dir};
 
 const SUPPORTED_COVER_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "gif"];
 const SUPPORTED_COVER_NAMES: [&str; 5] = ["album", "albumart", "folder", "cover", "front"];
@@ -147,13 +147,12 @@ fn get_cover_from_filesystem(path: String) -> Option<String> {
     found.to_str().map(|s| s.to_string())
 }
 
-#[tauri::command]
-pub async fn get_cover(path: String) -> AnyResult<Option<String>> {
+fn resolve_cover(path: String, use_upscaled: bool) -> Option<String> {
     let key = cache_key_for_path(&path);
     let dir = get_covers_cache_dir();
 
-    if let Some(upscaled) = find_cached_upscaled_cover_in_dir(&dir, &key) {
-        return Ok(upscaled.to_str().map(|s| s.to_string()));
+    if use_upscaled && let Some(upscaled) = find_cached_upscaled_cover_in_dir(&dir, &key) {
+        return upscaled.to_str().map(|s| s.to_string());
     }
 
     // 1. Try to get the Cover from the ID3 tag (or app-local cache)
@@ -164,20 +163,40 @@ pub async fn get_cover(path: String) -> AnyResult<Option<String>> {
         None => get_cover_from_filesystem(path),
     };
 
-    if raw.is_some()
+    if use_upscaled
+        && raw.is_some()
         && let Some(upscaled) = find_cached_upscaled_cover_in_dir(&dir, &key)
     {
-        return Ok(upscaled.to_str().map(|s| s.to_string()));
+        return upscaled.to_str().map(|s| s.to_string());
     }
 
-    Ok(raw)
+    raw
 }
 
 #[tauri::command]
-pub async fn precache_covers(paths: Vec<String>) -> AnyResult<usize> {
+pub async fn get_cover(
+    path: String,
+    config_manager: State<'_, ConfigManager>,
+) -> AnyResult<Option<String>> {
+    let use_upscaled = config_manager
+        .get()
+        .map(|c| c.ui_cover_upscaling)
+        .unwrap_or(true);
+    Ok(resolve_cover(path, use_upscaled))
+}
+
+#[tauri::command]
+pub async fn precache_covers(
+    paths: Vec<String>,
+    config_manager: State<'_, ConfigManager>,
+) -> AnyResult<usize> {
+    let use_upscaled = config_manager
+        .get()
+        .map(|c| c.ui_cover_upscaling)
+        .unwrap_or(true);
     let mut cached_count = 0usize;
     for path in paths {
-        if get_cover(path).await?.is_some() {
+        if resolve_cover(path, use_upscaled).is_some() {
             cached_count += 1;
         }
     }

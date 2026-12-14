@@ -12,6 +12,8 @@ import useInvalidate, { useInvalidateCallback } from '../hooks/useInvalidate';
 import { clearAllAppCaches } from '../lib/app-cache';
 import ConfigBridge from '../lib/bridge-config';
 import SettingsBridge from '../lib/bridge-settings';
+import { refreshInMemoryCovers } from '../lib/cover';
+import { terminateUpscaleWorker } from '../lib/cover-upscaler';
 import { configQuery } from '../lib/queries';
 import { useSettingsSearch } from '../lib/settings-search';
 import toastManager from '../lib/toast-manager';
@@ -288,7 +290,7 @@ function ViewSettingsUI() {
       )}
 
       {matchesSection(
-        'quick search microphone voice speech tip cache folder',
+        'quick search microphone voice speech tip cache folder upscaling upscale ai art cover resolution realesrgan',
       ) && (
         <section {...stylex.props(styles.group)}>
           <h2 {...stylex.props(styles.groupHeading)}>
@@ -302,6 +304,25 @@ function ViewSettingsUI() {
               onCheckedChange={(next) => {
                 ConfigBridge.set('quick_search_mic_enabled', next)
                   .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <div {...stylex.props(styles.divider)} />
+
+            <ToggleRow
+              title={t`AI album art upscaling`}
+              description={t`Enhances low-resolution covers (< 1000 px) locally on your GPU using RealESRGAN and caches them in app data.`}
+              checked={config.ui_cover_upscaling}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('ui_cover_upscaling', next)
+                  .then(async () => {
+                    if (!next) {
+                      terminateUpscaleWorker();
+                    }
+                    await refreshInMemoryCovers();
+                    await invalidate();
+                  })
                   .catch(logAndNotifyError);
               }}
             />
