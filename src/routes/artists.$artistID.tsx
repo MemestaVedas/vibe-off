@@ -36,7 +36,7 @@ export const Route = createFileRoute('/artists/$artistID')({
   component: ViewArtistDetails,
 });
 
-export default function ViewArtistDetails() {
+function ViewArtistDetails() {
   const { artistID } = Route.useParams();
   const { t } = useLingui();
   const navigate = useNavigate();

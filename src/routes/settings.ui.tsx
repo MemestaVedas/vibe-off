@@ -1,5 +1,4 @@
 import { Switch } from '@base-ui/react/switch';
-import { t as tMacro } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -75,6 +74,13 @@ function ViewSettingsUI() {
   const { t } = useLingui();
   const invalidate = useInvalidate();
   const searchFilter = useSettingsSearch();
+
+  const handleToggleNotifications = useInvalidateCallback(
+    SettingsAPI.toggleDisplayNotifications,
+  );
+  const handleToggleSleepBlocker = useInvalidateCallback((value: boolean) =>
+    SettingsBridge.toggleSleepBlocker(value),
+  );
 
   const { data: cacheDir = '' } = useQuery({
     queryKey: ['app_cache_dir'],
@@ -416,9 +422,7 @@ function ViewSettingsUI() {
                 title={t`Display Notifications`}
                 description={t`Send notifications when the playing track changes`}
                 value={config.notifications}
-                onChange={useInvalidateCallback(
-                  SettingsAPI.toggleDisplayNotifications,
-                )}
+                onChange={handleToggleNotifications}
               />
             </Setting.Section>
             <div {...stylex.props(styles.divider)} />
@@ -427,9 +431,7 @@ function ViewSettingsUI() {
                 title={t`Sleep mode blocker`}
                 description={t`Prevent the computer from going into sleep mode when playing`}
                 value={config.sleepblocker}
-                onChange={useInvalidateCallback((value: boolean) =>
-                  SettingsBridge.toggleSleepBlocker(value),
-                )}
+                onChange={handleToggleSleepBlocker}
               />
             </Setting.Section>
           </div>
@@ -437,20 +439,6 @@ function ViewSettingsUI() {
       )}
     </div>
   );
-}
-
-/**
- * Get the theme name in the current language
- */
-export function getTranslatedThemeName(themeName: string) {
-  switch (themeName) {
-    case 'Light':
-      return tMacro`Light`;
-    case 'Dark':
-      return tMacro`Dark`;
-  }
-
-  return themeName;
 }
 
 const styles = stylex.create({
