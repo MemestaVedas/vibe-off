@@ -489,7 +489,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     paddingInline: '24px',
-    paddingBottom: '28px',
+    paddingBottom: '104px',
   },
   columnHeader: {
     display: 'flex',

@@ -155,6 +155,7 @@ const styles = stylex.create({
     flexDirection: 'column',
     height: '100%',
     minHeight: 0,
+    paddingTop: '48px',
   },
   searchBar: {
     display: 'flex',

@@ -786,12 +786,23 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    borderRadius: 'var(--shell-radius)',
+    borderTopLeftRadius: {
+      default: '0px',
+      '@media (max-width: 900px)': 'var(--radius-xl)',
+    },
+    borderBottomLeftRadius: {
+      default: '0px',
+      '@media (max-width: 900px)': 'var(--radius-xl)',
+    },
     backgroundColor: 'var(--md-sys-color-panel-base)',
+    borderLeftWidth: '1px',
+    borderLeftStyle: 'solid',
+    borderLeftColor:
+      'color-mix(in srgb, var(--md-sys-color-outline-variant) 28%, transparent)',
     transitionProperty: 'background-color',
     transitionDuration: 'var(--motion-duration-ambient)',
     boxShadow: {
-      default: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+      default: 'none',
       '@media (max-width: 900px)':
         'var(--elevation-2), inset 0 1px 0 var(--surface-sheen)',
     },
@@ -805,7 +816,7 @@ const styles = stylex.create({
     },
     right: {
       default: 'auto',
-      '@media (max-width: 900px)': 'var(--shell-gutter)',
+      '@media (max-width: 900px)': '0px',
     },
     bottom: {
       default: 'auto',
@@ -857,7 +868,7 @@ const styles = stylex.create({
   },
   panelHeader: {
     position: 'absolute',
-    top: 0,
+    top: '48px',
     left: 0,
     right: 0,
     zIndex: 6,
@@ -944,6 +955,7 @@ const styles = stylex.create({
   infoContent: {
     display: 'flex',
     flexDirection: 'column',
+    paddingBottom: '104px',
   },
   artworkHero: {
     position: 'relative',
@@ -1010,12 +1022,12 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: '44px',
+    paddingTop: '92px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   artworkHoverOverlay: {
     position: 'absolute',
-    top: '56px',
+    top: '98px',
     left: '12px',
     right: '12px',
     display: 'flex',
@@ -1360,8 +1372,8 @@ const styles = stylex.create({
     flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
-    paddingTop: '54px',
-    paddingBottom: '14px',
+    paddingTop: '98px',
+    paddingBottom: '104px',
     paddingInline: '14px',
   },
   tabQueuePad: {
@@ -1369,8 +1381,8 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    paddingTop: '54px',
-    paddingBottom: '12px',
+    paddingTop: '98px',
+    paddingBottom: '104px',
     paddingInline: '12px',
   },
   emptyState: {
@@ -1381,8 +1393,8 @@ const styles = stylex.create({
     justifyContent: 'center',
     textAlign: 'center',
     rowGap: '8px',
-    paddingTop: '54px',
-    paddingBottom: '16px',
+    paddingTop: '98px',
+    paddingBottom: '104px',
     paddingInline: '16px',
     color: 'var(--md-sys-color-on-surface-variant)',
   },

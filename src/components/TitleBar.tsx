@@ -54,6 +54,8 @@ export default function TitleBar() {
     useState<WindowControlKind | null>(null);
   const panelOpen = useUIStore((state) => state.panelOpen);
   const togglePanel = useUIStore((state) => state.togglePanel);
+  const stageOpen = useUIStore((state) => state.stageOpen);
+  const closeStage = useUIStore((state) => state.closeStage);
 
   useEffect(() => {
     const appWindow = getCurrentWindow();
@@ -97,9 +99,17 @@ export default function TitleBar() {
             : null;
 
   return (
-    <header {...stylex.props(styles.titleBar)} data-tauri-drag-region>
+    <header
+      {...stylex.props(styles.titleBar, stageOpen && styles.titleBarFullscreen)}
+      data-tauri-drag-region
+    >
       <div {...stylex.props(styles.leftZone)} data-tauri-drag-region>
-        <div {...stylex.props(styles.navCapsule)}>
+        <div
+          {...stylex.props(
+            styles.brandCapsule,
+            stageOpen && styles.brandCapsuleFullscreen,
+          )}
+        >
           <button
             type="button"
             onClick={() => {
@@ -107,9 +117,18 @@ export default function TitleBar() {
             }}
             title={t`Menu`}
             aria-label={t`Menu`}
-            {...stylex.props(styles.brandButton)}
+            {...stylex.props(
+              styles.brandButton,
+              stageOpen && styles.brandButtonFullscreen,
+            )}
           >
-            <span {...stylex.props(styles.brandBadge)} aria-hidden="true">
+            <span
+              {...stylex.props(
+                styles.brandBadge,
+                stageOpen && styles.brandBadgeFullscreen,
+              )}
+              aria-hidden="true"
+            >
               <svg {...menuIconProps}>
                 <circle cx="12" cy="12" r="3" />
                 <path d="M5 7h14M5 17h14" />
@@ -117,10 +136,10 @@ export default function TitleBar() {
             </span>
             <span {...stylex.props(styles.brandText)}>vibe-off</span>
           </button>
+        </div>
 
-          <span {...stylex.props(styles.capsuleDivider)} aria-hidden="true" />
-
-          <div {...stylex.props(styles.navButtons)}>
+        {!stageOpen && (
+          <div {...stylex.props(styles.historyCapsule)}>
             <ChromeButton
               label={t`Back`}
               onClick={() => {
@@ -142,32 +161,50 @@ export default function TitleBar() {
               </svg>
             </ChromeButton>
           </div>
-        </div>
+        )}
+
+        {stageOpen && (
+          <button
+            type="button"
+            title={t`Exit fullscreen`}
+            aria-label={t`Exit fullscreen`}
+            onClick={closeStage}
+            {...stylex.props(styles.exitFullscreenBtn)}
+          >
+            <svg {...iconProps}>
+              <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div {...stylex.props(styles.centerZone)} data-tauri-drag-region>
-        <div {...stylex.props(styles.searchWrap)}>
-          <Search />
-        </div>
+        {!stageOpen && (
+          <div {...stylex.props(styles.searchWrap)}>
+            <Search />
+          </div>
+        )}
       </div>
 
       <div {...stylex.props(styles.rightZone)} data-tauri-drag-region>
-        <button
-          type="button"
-          title={t`Toggle now playing panel`}
-          aria-label={t`Toggle now playing panel`}
-          aria-pressed={panelOpen}
-          onClick={togglePanel}
-          {...stylex.props(
-            styles.panelToggle,
-            panelOpen && styles.panelToggleActive,
-          )}
-        >
-          <svg {...iconProps}>
-            <rect x="3" y="4" width="18" height="16" rx="3" />
-            <path d="M14 4v16" />
-          </svg>
-        </button>
+        {!stageOpen && (
+          <button
+            type="button"
+            title={t`Toggle now playing panel`}
+            aria-label={t`Toggle now playing panel`}
+            aria-pressed={panelOpen}
+            onClick={togglePanel}
+            {...stylex.props(
+              styles.panelToggle,
+              panelOpen && styles.panelToggleActive,
+            )}
+          >
+            <svg {...iconProps}>
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="M14 4v16" />
+            </svg>
+          </button>
+        )}
 
         <div {...stylex.props(styles.windowPillOuter)}>
           <div {...stylex.props(styles.windowPill)}>
@@ -366,36 +403,58 @@ const menuIconProps = {
 
 const styles = stylex.create({
   titleBar: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 70,
     display: 'grid',
     gridTemplateColumns: '1fr auto 1fr',
     alignItems: 'center',
     columnGap: '12px',
-    height: '44px',
-    flexShrink: 0,
-    paddingInline: 'var(--shell-gutter)',
+    height: '48px',
+    paddingInline: '12px',
     backgroundColor: 'transparent',
     userSelect: 'none',
     color: 'var(--md-sys-color-on-surface-variant)',
-    position: 'relative',
-    zIndex: 20,
+  },
+  titleBarFullscreen: {
+    color: 'var(--md-sys-color-on-primary)',
   },
   leftZone: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-start',
+    columnGap: '8px',
     minWidth: 0,
   },
-  navCapsule: {
+  brandCapsule: {
     display: 'flex',
     alignItems: 'center',
-    columnGap: '4px',
     height: '32px',
-    paddingInlineStart: '4px',
-    paddingInlineEnd: '4px',
+    paddingInline: '4px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor: 'var(--surface-glass-bg)',
     backdropFilter: 'blur(var(--surface-blur))',
     boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+  },
+  brandCapsuleFullscreen: {
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent))',
+    boxShadow:
+      'var(--elevation-1), inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent)',
+  },
+  historyCapsule: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '2px',
+    height: '32px',
+    paddingInline: '4px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--surface-glass-bg)',
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+    flexShrink: 0,
   },
   brandButton: {
     display: 'flex',
@@ -417,6 +476,14 @@ const styles = stylex.create({
     transitionDuration: 'var(--motion-duration-effects-fast)',
     transitionTimingFunction: 'var(--motion-spring-effects-fast)',
   },
+  brandButtonFullscreen: {
+    color: 'var(--md-sys-color-on-primary)',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+    },
+  },
   brandBadge: {
     display: 'flex',
     alignItems: 'center',
@@ -427,6 +494,38 @@ const styles = stylex.create({
     backgroundColor: 'var(--md-sys-color-primary-container)',
     color: 'var(--md-sys-color-on-primary-container)',
   },
+  brandBadgeFullscreen: {
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
+    color: 'var(--md-sys-color-on-primary)',
+  },
+  exitFullscreenBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '32px',
+    height: '32px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default:
+        'color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent))',
+      ':hover':
+        'color-mix(in srgb, var(--md-sys-color-primary) 42%, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent))',
+    },
+    backdropFilter: 'blur(var(--surface-blur))',
+    boxShadow:
+      'var(--elevation-1), inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent)',
+    color: 'var(--md-sys-color-on-primary)',
+    cursor: 'pointer',
+    transform: {
+      default: 'scale(1)',
+      ':active': 'scale(0.92)',
+    },
+    transitionProperty: 'background-color, transform',
+    transitionDuration: 'var(--motion-duration-effects-fast)',
+    transitionTimingFunction: 'var(--motion-spring-effects-fast)',
+  },
   brandText: {
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
@@ -434,19 +533,6 @@ const styles = stylex.create({
     fontWeight: 650,
     fontVariationSettings: '"ROND" 50',
     letterSpacing: '0.02em',
-  },
-  capsuleDivider: {
-    width: '1px',
-    height: '14px',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
-    flexShrink: 0,
-  },
-  navButtons: {
-    display: 'flex',
-    alignItems: 'center',
-    columnGap: '2px',
-    flexShrink: 0,
   },
   chromeButton: {
     display: 'flex',

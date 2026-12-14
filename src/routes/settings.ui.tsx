@@ -15,10 +15,6 @@ import SettingsBridge from '../lib/bridge-settings';
 import { configQuery } from '../lib/queries';
 import { themes } from '../lib/themes';
 import { logAndNotifyError } from '../lib/utils';
-import {
-  DEFAULT_LANGUAGE,
-  NON_DEFAULT_LANGUAGES,
-} from '../translations/languages';
 
 export const Route = createFileRoute('/settings/ui')({
   component: ViewSettingsUI,
@@ -83,30 +79,6 @@ function ViewSettingsUI() {
             setUIMainColorThrottled(value);
           }}
         />
-      </Setting.Section>
-      <Setting.Section>
-        <Setting.Select
-          label={t`Language`}
-          value={config.language}
-          onChange={(e) => {
-            SettingsAPI.setLanguage(e.target.value)
-              .then(invalidate)
-              .catch(logAndNotifyError);
-          }}
-        >
-          <option value={DEFAULT_LANGUAGE.code}>
-            {DEFAULT_LANGUAGE.label}
-          </option>
-          <option disabled>──────────</option>
-          {NON_DEFAULT_LANGUAGES.map((language) => {
-            return (
-              <option key={language.code} value={language.code}>
-                {language.label}
-                {language.englishLabel && ` (${language.englishLabel})`}
-              </option>
-            );
-          })}
-        </Setting.Select>
       </Setting.Section>
       <Setting.Section>
         <Setting.Select

@@ -80,9 +80,11 @@ function ViewRoot() {
       <PlayerEvents />
       <GlobalKeyBindings />
 
-      {/** The actual app: floating cards on a living Borealis canvas */}
+      {/** The actual app: edge-to-edge progressive-blur shell on a living Borealis canvas */}
+      <TitleBar />
+
       <div {...stylex.props(styles.shellLayer)}>
-        <TitleBar />
+        <div {...stylex.props(styles.topEdgeBlur)} aria-hidden="true" />
 
         <div {...stylex.props(styles.bodyRow)}>
           <Sidebar />
@@ -98,7 +100,10 @@ function ViewRoot() {
         </div>
 
         <div {...stylex.props(styles.barWrap)}>
-          <PlayingBar />
+          <div {...stylex.props(styles.bottomEdgeBlur)} aria-hidden="true" />
+          <div {...stylex.props(styles.barInner)}>
+            <PlayingBar />
+          </div>
         </div>
       </div>
 
@@ -150,6 +155,21 @@ const styles = stylex.create({
     flexDirection: 'column',
     flexGrow: 1,
     minHeight: 0,
+    height: '100%',
+  },
+  topEdgeBlur: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '64px',
+    zIndex: 45,
+    pointerEvents: 'none',
+    backdropFilter: 'blur(20px)',
+    maskImage:
+      'linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 46%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
+    backgroundImage:
+      'linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 72%, transparent) 0%, color-mix(in srgb, var(--canvas) 32%, transparent) 55%, transparent 100%)',
   },
   bodyRow: {
     display: 'flex',
@@ -157,10 +177,11 @@ const styles = stylex.create({
     flexShrink: 1,
     flexBasis: 'auto',
     minHeight: 0,
+    height: '100%',
     position: 'relative',
-    paddingInline: 'var(--shell-gutter)',
-    paddingBottom: '0px',
-    columnGap: 'var(--shell-gap)',
+    paddingInline: 0,
+    paddingBottom: 0,
+    columnGap: 0,
   },
   mainContent: {
     flexGrow: 1,
@@ -171,19 +192,42 @@ const styles = stylex.create({
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',
-    borderRadius: '24px',
-    backgroundColor: 'var(--md-sys-color-surface-container-low)',
-    boxShadow: 'var(--elevation-1), inset 0 1px 0 var(--surface-sheen)',
+    borderRadius: 0,
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-surface-container-low) 84%, transparent)',
+    borderLeftWidth: '1px',
+    borderLeftStyle: 'solid',
+    borderLeftColor:
+      'color-mix(in srgb, var(--md-sys-color-outline-variant) 28%, transparent)',
     overflow: 'hidden',
     transitionProperty: 'background-color',
     transitionDuration: 'var(--motion-duration-ambient)',
   },
   barWrap: {
-    position: 'relative',
-    zIndex: 15,
-    flexShrink: 0,
-    paddingTop: '10px',
+    position: 'fixed',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 45,
+    pointerEvents: 'none',
+    paddingTop: '28px',
     paddingBottom: '12px',
     paddingInline: '12px',
+  },
+  bottomEdgeBlur: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    backdropFilter: 'blur(22px)',
+    maskImage:
+      'linear-gradient(to top, #000 0%, #000 48%, rgba(0, 0, 0, 0.62) 74%, transparent 100%)',
+    backgroundImage:
+      'linear-gradient(to top, color-mix(in srgb, var(--canvas) 84%, transparent) 0%, color-mix(in srgb, var(--canvas) 42%, transparent) 56%, transparent 100%)',
+  },
+  barInner: {
+    position: 'relative',
+    zIndex: 1,
+    pointerEvents: 'auto',
   },
 });

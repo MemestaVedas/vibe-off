@@ -358,6 +358,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
+    paddingTop: '48px',
     backgroundColor: 'transparent',
     overflow: 'hidden',
     transitionProperty: 'width',
@@ -577,7 +578,8 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     rowGap: '8px',
-    paddingBlock: '8px',
+    paddingTop: '8px',
+    paddingBottom: '96px',
     paddingInline: '6px',
   },
   wavyDividerWrap: {

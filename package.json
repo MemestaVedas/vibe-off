@@ -22,7 +22,6 @@
     "package:checksums": "bash scripts/checksum.sh",
     "clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml",
     "check:specs": "node scripts/check-spec-links.mjs specs",
-    "postinstall": "simple-git-hooks",
     "knip": "knip"
   },
   "dependencies": {
@@ -83,9 +82,6 @@
     "vite-plus": "catalog:",
     "vitest": "npm:@voidzero-dev/vite-plus-test@^0.1.22",
     "vitest-browser-react": "2.2.0"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "vp run gen:translations && git add src/translations"
   },
   "packageManager": "pnpm@11.0.9",
   "productName": "vibe-off"

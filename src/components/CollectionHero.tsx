@@ -349,7 +349,7 @@ export default function CollectionHero({
 const styles = stylex.create({
   standardHero: {
     position: 'relative',
-    paddingTop: '20px',
+    paddingTop: '56px',
     paddingBottom: '20px',
     paddingInline: '24px',
     flexShrink: 0,
@@ -602,10 +602,10 @@ const styles = stylex.create({
   },
   artistHero: {
     position: 'relative',
-    minHeight: '256px',
+    minHeight: '292px',
     display: 'flex',
     alignItems: 'flex-end',
-    paddingTop: '24px',
+    paddingTop: '58px',
     paddingBottom: '24px',
     paddingInline: '24px',
     overflow: 'hidden',

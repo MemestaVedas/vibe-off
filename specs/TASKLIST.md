@@ -137,7 +137,7 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 ## M7 — Vocal stage & cast (F11)
 
 - [x] T-701 SQLite cast/roster, timeline and voice_profiles schema + `bridge-cast`
-- [~] T-702 Fullscreen Stage overlay: member icon strip with live active highlights (M1 pre-baked + slice sync complete; `vp check` lint OOMs on 8 GB)
+- [~] T-702 Fullscreen Stage overlay: edge-to-edge `primary`/`on-primary` stage, split Lyrics/Queue push-to-left, and member icon strip with live active highlights (M1 pre-baked + slice sync complete)
 - [~] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges (M1 lead/bg + gradient seek bar + Oshi complete)
 - [~] T-704 Clickable member roster and member profile sheet (solo + group tracks)
 - [~] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export (M1 Tap-to-Tag, `offsetMs`, `.ttml`/`.lrc`/`.pack.json` complete)

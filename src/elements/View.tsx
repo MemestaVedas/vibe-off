@@ -74,7 +74,9 @@ const styles = stylex.create({
     position: 'relative',
   },
   hasPadding: {
-    padding: '40px',
+    paddingTop: '64px',
+    paddingBottom: '112px',
+    paddingInline: '40px',
   },
   viewWithSideNav: {
     display: 'flex',

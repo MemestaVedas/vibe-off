@@ -24,17 +24,29 @@ micro-noise grain dissolve hard seams on macro chrome; track lists stay calm.
 - **Living Canvas**: subtly blurred + micro-grained Borealis wash tinted by the
   playing cover's M3 surface/energy tokens (`#000000` in AMOLED). Sidebar is flat
   with M3E wavy horizontal dividers between groups.
-- **Floating Cards & Grounded Dock**: content (28) and right panel (28), 8 px gap.
-  The bottom playing bar is grounded flush to the bottom edge (no hover-only
-  mini-pill), transitioning vertically from 100 % `primary` at the floor to 5 %
-  at its top edge with backdrop blur, micro-noise, and a calm breathing glow.
-- **Frosted Energy Capsules** (`backdrop-filter` + fine SVG micro-noise grain):
-  titlebar pills, breathing search pill (directional luminous edge glow on
-  focus/query), dialogs.
-- **Android Auto Right Panel**: rounded cover card with title and artist
-  overlaid on softened lower art, hover artwork detail overlay, click-to-enlarge
-  cover lightbox, slim progress + format badge, inline lyrics card (`RO` / synced
-  actions), floating frosted tabs (`Info | Lyrics | Queue`), and About rows.
+- **Edge-to-Edge Shell & Progressive Edge Blurs**: content and right panel run
+  flush edge-to-edge from top (`0`) to bottom (`0`) beneath a top progressive
+  blur veil (`64 px`) and a bottom progressive blur mist, with subtle hairline
+  separators instead of outer card frames. Floating frosted titlebar pills
+  (`vibe-off` app pill, `< >` history pill, Search pill, Window Controls pill)
+  and the floating bottom playing dock sit cleanly above those progressive
+  blurs.
+- **Android Auto Right Panel**: edge-to-edge square cover hero with title and
+  artist overlaid on softened lower art, hover artwork detail overlay,
+  click-to-enlarge cover lightbox, slim progress + format badge, inline lyrics
+  card (`RO` / synced actions), floating frosted tabs (`Info | Lyrics | Queue`),
+  and About rows.
+- **Fullscreen Stage**: edge-to-edge album artwork layered beneath a
+  bottom-centered hemisphere/dome progressive cover blur and
+  `--md-sys-color-primary` mist (low at the left/right edges, peaking in the
+  middle), with all foreground text, badges, scrubber, and transport icons
+  rendered in `--md-sys-color-on-primary` to maintain `>= 4.6:1` contrast.
+  Default view centers the artist pill, hero title, transport/panel toggles
+  (`Lyrics`, `Queue`, `Shuffle`, `Previous`, `Play/Pause`, `Next`, `Repeat`,
+  `Volume`), and scrubber over the lower mist; opening **Lyrics** or **Queue**
+  compresses the seamless edge-to-edge artwork to the left half behind the
+  controls while feathering smoothly into a solid `--md-sys-color-primary`
+  background on the right (no bordered cover card).
 - **GPU Rule**: no `backdrop-filter` or micro-noise on virtualized track rows.
 
 ## Whole-UI M3 Dynamic Colour
@@ -49,13 +61,13 @@ micro-noise grain dissolve hard seams on macro chrome; track lists stay calm.
 
 6 axes: `wght`, `wdth`, `opsz`, `slnt`, `ROND`, `GRAD`. Tabular figures on numbers.
 
-| Role           | Size / line | Axis profile                                   |
-| -------------- | ----------- | ---------------------------------------------- |
-| Hero           | 56 / 56     | `wght 800, wdth 130, ROND 40, opsz 72`         |
-| Title (screen) | 28 / 36     | `wght 700, wdth 108, ROND 50, opsz 36`         |
-| Display (panel)| 22 / 28     | `wght 650, wdth 100, ROND 40, opsz 24`         |
-| Body / Row     | 13 / 20     | `wght 420, ROND 20; GRAD +40 on hover/playing` |
-| Label / Meta   | 11-12/14-16 | `wght 550, ROND 60`                            |
+| Role            | Size / line | Axis profile                                   |
+| --------------- | ----------- | ---------------------------------------------- |
+| Hero            | 56 / 56     | `wght 800, wdth 130, ROND 40, opsz 72`         |
+| Title (screen)  | 28 / 36     | `wght 700, wdth 108, ROND 50, opsz 36`         |
+| Display (panel) | 22 / 28     | `wght 650, wdth 100, ROND 40, opsz 24`         |
+| Body / Row      | 13 / 20     | `wght 420, ROND 20; GRAD +40 on hover/playing` |
+| Label / Meta    | 11-12/14-16 | `wght 550, ROND 60`                            |
 
 ## M3E Shape Morphing & Window Controls
 
