@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
+import useProgressiveBlur from '../hooks/useProgressiveBlur';
 import Icon, { type IconName } from './Icon';
 
 export type HeroChip = {
@@ -77,6 +78,7 @@ export default function CollectionHero({
   const { t } = useLingui();
   const primaryTrack = coverTracks[0] ?? null;
   const primaryCover = useCover(primaryTrack);
+  const progressiveBlur = useProgressiveBlur(primaryCover);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
@@ -109,6 +111,22 @@ export default function CollectionHero({
               draggable={false}
               {...stylex.props(styles.artistBackdropImg)}
             />
+            {progressiveBlur != null && (
+              <>
+                <img
+                  src={progressiveBlur.softUrl}
+                  alt=""
+                  draggable={false}
+                  {...stylex.props(styles.artistBackdropSoftBlur)}
+                />
+                <img
+                  src={progressiveBlur.deepUrl}
+                  alt=""
+                  draggable={false}
+                  {...stylex.props(styles.artistBackdropDeepBlur)}
+                />
+              </>
+            )}
             <div {...stylex.props(styles.artistBackdropFadeLeft)} />
             <div {...stylex.props(styles.artistBackdropFadeBottom)} />
           </div>
@@ -182,10 +200,13 @@ export default function CollectionHero({
         {primaryCover != null && (
           <div {...stylex.props(styles.auraWrap)} aria-hidden="true">
             <img
-              src={primaryCover}
+              src={progressiveBlur?.deepUrl ?? primaryCover}
               alt=""
               draggable={false}
-              {...stylex.props(styles.auraImg)}
+              {...stylex.props(
+                styles.auraImg,
+                progressiveBlur == null && styles.auraImgFallback,
+              )}
             />
             <div {...stylex.props(styles.auraFade)} />
           </div>
@@ -368,9 +389,11 @@ const styles = stylex.create({
     width: '100%',
     height: '100%',
     objectFit: 'cover',
-    filter: 'blur(42px) saturate(1.3)',
-    transform: 'scale(1.18)',
-    opacity: 0.42,
+    transform: 'scale(1.16)',
+    opacity: 0.46,
+  },
+  auraImgFallback: {
+    filter: 'blur(36px) saturate(1.25)',
   },
   auraFade: {
     position: 'absolute',
@@ -379,7 +402,7 @@ const styles = stylex.create({
     right: 0,
     bottom: 0,
     backgroundImage:
-      'linear-gradient(180deg, color-mix(in srgb, var(--hero-top, var(--md-sys-color-surface-container-high)) 35%, transparent) 0%, var(--hero-bg, var(--md-sys-color-surface-container-low)) 100%)',
+      'linear-gradient(180deg, color-mix(in srgb, var(--hero-top, var(--md-sys-color-surface-container-high)) 32%, transparent) 0%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 46%, transparent) 48%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 84%, transparent) 78%, var(--hero-bg, var(--md-sys-color-surface-container-low)) 100%)',
   },
   standardInner: {
     position: 'relative',
@@ -628,6 +651,26 @@ const styles = stylex.create({
     objectPosition: 'center 25%',
     display: 'block',
   },
+  artistBackdropSoftBlur: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: 'center 25%',
+    maskImage:
+      'linear-gradient(180deg, transparent 32%, rgba(0, 0, 0, 0.65) 56%, #000 78%), linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 64%)',
+  },
+  artistBackdropDeepBlur: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: 'center 25%',
+    maskImage:
+      'linear-gradient(180deg, transparent 52%, rgba(0, 0, 0, 0.72) 76%, #000 94%)',
+  },
   artistBackdropFadeLeft: {
     position: 'absolute',
     top: 0,
@@ -635,7 +678,7 @@ const styles = stylex.create({
     right: 0,
     bottom: 0,
     backgroundImage:
-      'linear-gradient(90deg, var(--hero-bg, var(--md-sys-color-surface-container-low)) 0%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 55%, transparent) 38%, transparent 72%)',
+      'linear-gradient(90deg, var(--hero-bg, var(--md-sys-color-surface-container-low)) 0%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 72%, transparent) 24%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 26%, transparent) 48%, transparent 74%)',
   },
   artistBackdropFadeBottom: {
     position: 'absolute',
@@ -644,7 +687,7 @@ const styles = stylex.create({
     right: 0,
     bottom: 0,
     backgroundImage:
-      'linear-gradient(180deg, transparent 35%, var(--hero-bg, var(--md-sys-color-surface-container-low)) 100%)',
+      'linear-gradient(180deg, transparent 34%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 42%, transparent) 60%, color-mix(in srgb, var(--hero-bg, var(--md-sys-color-surface-container-low)) 84%, transparent) 82%, var(--hero-bg, var(--md-sys-color-surface-container-low)) 100%)',
   },
   artistContent: {
     position: 'relative',

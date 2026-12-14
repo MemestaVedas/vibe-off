@@ -84,7 +84,8 @@ function ViewRoot() {
       <TitleBar />
 
       <div {...stylex.props(styles.shellLayer)}>
-        <div {...stylex.props(styles.topEdgeBlur)} aria-hidden="true" />
+        <div {...stylex.props(styles.topEdgeBlurSoft)} aria-hidden="true" />
+        <div {...stylex.props(styles.topEdgeBlurDeep)} aria-hidden="true" />
 
         <div {...stylex.props(styles.bodyRow)}>
           <Sidebar />
@@ -100,7 +101,14 @@ function ViewRoot() {
         </div>
 
         <div {...stylex.props(styles.barWrap)}>
-          <div {...stylex.props(styles.bottomEdgeBlur)} aria-hidden="true" />
+          <div
+            {...stylex.props(styles.bottomEdgeBlurSoft)}
+            aria-hidden="true"
+          />
+          <div
+            {...stylex.props(styles.bottomEdgeBlurDeep)}
+            aria-hidden="true"
+          />
           <div {...stylex.props(styles.barInner)}>
             <PlayingBar />
           </div>
@@ -157,19 +165,31 @@ const styles = stylex.create({
     minHeight: 0,
     height: '100%',
   },
-  topEdgeBlur: {
+  topEdgeBlurSoft: {
     position: 'fixed',
     top: 0,
     left: 0,
     right: 0,
-    height: '64px',
+    height: '74px',
+    zIndex: 45,
+    pointerEvents: 'none',
+    backdropFilter: 'blur(6px)',
+    maskImage:
+      'linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 52%, rgba(0, 0, 0, 0.22) 80%, transparent 100%)',
+  },
+  topEdgeBlurDeep: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '48px',
     zIndex: 45,
     pointerEvents: 'none',
     backdropFilter: 'blur(20px)',
     maskImage:
-      'linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 46%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
+      'linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.78) 44%, transparent 100%)',
     backgroundImage:
-      'linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 72%, transparent) 0%, color-mix(in srgb, var(--canvas) 32%, transparent) 55%, transparent 100%)',
+      'linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 70%, transparent) 0%, color-mix(in srgb, var(--canvas) 28%, transparent) 58%, transparent 100%)',
   },
   bodyRow: {
     display: 'flex',
@@ -214,16 +234,25 @@ const styles = stylex.create({
     paddingBottom: '12px',
     paddingInline: '12px',
   },
-  bottomEdgeBlur: {
+  bottomEdgeBlurSoft: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+    backdropFilter: 'blur(7px)',
+    maskImage:
+      'linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.75) 58%, rgba(0, 0, 0, 0.24) 84%, transparent 100%)',
+  },
+  bottomEdgeBlurDeep: {
     position: 'absolute',
     inset: 0,
     pointerEvents: 'none',
     zIndex: 0,
     backdropFilter: 'blur(22px)',
     maskImage:
-      'linear-gradient(to top, #000 0%, #000 48%, rgba(0, 0, 0, 0.62) 74%, transparent 100%)',
+      'linear-gradient(to top, #000 0%, #000 44%, rgba(0, 0, 0, 0.45) 68%, transparent 92%)',
     backgroundImage:
-      'linear-gradient(to top, color-mix(in srgb, var(--canvas) 84%, transparent) 0%, color-mix(in srgb, var(--canvas) 42%, transparent) 56%, transparent 100%)',
+      'linear-gradient(to top, color-mix(in srgb, var(--canvas) 84%, transparent) 0%, color-mix(in srgb, var(--canvas) 44%, transparent) 54%, transparent 100%)',
   },
   barInner: {
     position: 'relative',

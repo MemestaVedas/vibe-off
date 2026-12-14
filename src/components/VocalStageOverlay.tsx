@@ -14,6 +14,7 @@ import { parseDuration } from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
+import useProgressiveBlur from '../hooks/useProgressiveBlur';
 import CastBridge from '../lib/bridge-cast';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
@@ -132,9 +133,6 @@ export default function VocalStageOverlay() {
   const [syncedTimeMs, setSyncedTimeMs] = useState(0);
   const [offsetMs, setOffsetMs] = useState(0);
   const [oshiMemberId, setOshiMemberId] = useState<string | null>(null);
-  const [bakedCoverBlurUrl, setBakedCoverBlurUrl] = useState<string | null>(
-    null,
-  );
   const [editorOpen, setEditorOpen] = useState(false);
   const [sideView, setSideView] = useState<StageSideView>('none');
   const [volumeOpen, setVolumeOpen] = useState(false);
@@ -157,41 +155,7 @@ export default function VocalStageOverlay() {
   const manualScrollUntilRef = useRef(0);
 
   const isUsingDemo = track == null || demoMode;
-
-  // Pre-bake cover blur once per track load into an offscreen 96x96 canvas (no live backdrop-filter over glows)
-  useEffect(() => {
-    if (!coverUrl || isUsingDemo) {
-      setBakedCoverBlurUrl(null);
-      return;
-    }
-
-    let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (cancelled) return;
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.filter = 'blur(16px) saturate(1.35)';
-        ctx.drawImage(img, -16, -16, 160, 160);
-        setBakedCoverBlurUrl(canvas.toDataURL('image/jpeg', 0.84));
-      } catch {
-        setBakedCoverBlurUrl(null);
-      }
-    };
-    img.onerror = () => {
-      if (!cancelled) setBakedCoverBlurUrl(null);
-    };
-    img.src = coverUrl;
-
-    return () => {
-      cancelled = true;
-    };
-  }, [coverUrl, isUsingDemo]);
+  const progressiveBlur = useProgressiveBlur(isUsingDemo ? null : coverUrl);
 
   useEffect(() => {
     if (!stageOpen) return;
@@ -878,16 +842,27 @@ export default function VocalStageOverlay() {
           />
         )}
 
-        {/* Layer 1: Pre-baked blurred cover mist in a hemisphere dome (low at edges, peaks in center) */}
-        {(bakedCoverBlurUrl != null || coverUrl != null) && !isUsingDemo && (
+        {/* Layer 1a: Pre-baked soft cover blur band (bridges sharp artwork -> deep blur) */}
+        {progressiveBlur != null && !isUsingDemo && (
           <img
-            src={bakedCoverBlurUrl ?? coverUrl ?? undefined}
+            src={progressiveBlur.softUrl}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            {...stylex.props(styles.backdropSoftBlur)}
+          />
+        )}
+
+        {/* Layer 1b: Pre-baked deep cover blur band in a concentric hemisphere dome */}
+        {(progressiveBlur != null || coverUrl != null) && !isUsingDemo && (
+          <img
+            src={progressiveBlur?.deepUrl ?? coverUrl ?? undefined}
             alt=""
             aria-hidden="true"
             draggable={false}
             {...stylex.props(
-              styles.backdropBlurMist,
-              bakedCoverBlurUrl == null && styles.backdropBlurFallback,
+              styles.backdropDeepBlur,
+              progressiveBlur == null && styles.backdropBlurFallback,
             )}
           />
         )}
@@ -1876,7 +1851,19 @@ const styles = stylex.create({
     opacity: 0.96,
     pointerEvents: 'none',
   },
-  backdropBlurMist: {
+  backdropSoftBlur: {
+    position: 'absolute',
+    inset: '-4%',
+    width: '108%',
+    height: '108%',
+    objectFit: 'cover',
+    objectPosition: 'center 24%',
+    opacity: 0.94,
+    maskImage:
+      'radial-gradient(ellipse 84% 84% at 50% 108%, #000 0%, #000 44%, rgba(0, 0, 0, 0.72) 64%, rgba(0, 0, 0, 0.25) 82%, transparent 100%)',
+    pointerEvents: 'none',
+  },
+  backdropDeepBlur: {
     position: 'absolute',
     inset: '-6%',
     width: '112%',
@@ -1885,7 +1872,7 @@ const styles = stylex.create({
     objectPosition: 'center 24%',
     opacity: 0.98,
     maskImage:
-      'radial-gradient(ellipse 76% 74% at 50% 108%, #000 0%, #000 44%, rgba(0, 0, 0, 0.74) 64%, rgba(0, 0, 0, 0.24) 82%, transparent 100%)',
+      'radial-gradient(ellipse 76% 70% at 50% 110%, #000 0%, #000 38%, rgba(0, 0, 0, 0.7) 58%, rgba(0, 0, 0, 0.18) 78%, transparent 100%)',
     pointerEvents: 'none',
   },
   backdropBlurFallback: {
@@ -1896,7 +1883,7 @@ const styles = stylex.create({
     inset: 0,
     pointerEvents: 'none',
     backgroundImage:
-      'radial-gradient(ellipse 80% 78% at 50% 110%, var(--md-sys-color-primary) 0%, var(--md-sys-color-primary) 38%, color-mix(in srgb, var(--md-sys-color-primary) 88%, transparent) 55%, color-mix(in srgb, var(--md-sys-color-primary) 46%, transparent) 72%, color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent) 88%, transparent 100%), linear-gradient(0deg, color-mix(in srgb, var(--md-sys-color-primary) 92%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent) 12%, transparent 24%)',
+      'radial-gradient(ellipse 82% 76% at 50% 112%, var(--md-sys-color-primary) 0%, var(--md-sys-color-primary) 34%, color-mix(in srgb, var(--md-sys-color-primary) 92%, transparent) 48%, color-mix(in srgb, var(--md-sys-color-primary) 64%, transparent) 62%, color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent) 76%, color-mix(in srgb, var(--md-sys-color-primary) 6%, transparent) 89%, transparent 100%), linear-gradient(0deg, color-mix(in srgb, var(--md-sys-color-primary) 94%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent) 12%, transparent 24%)',
   },
   artworkSeamFeather: {
     position: 'absolute',
@@ -1905,9 +1892,9 @@ const styles = stylex.create({
     opacity: 0,
     backgroundImage: {
       default:
-        'linear-gradient(90deg, transparent 0%, transparent 56%, color-mix(in srgb, var(--md-sys-color-primary) 52%, transparent) 78%, color-mix(in srgb, var(--md-sys-color-primary) 92%, transparent) 92%, var(--md-sys-color-primary) 100%)',
+        'linear-gradient(90deg, transparent 0%, transparent 66%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent) 76%, color-mix(in srgb, var(--md-sys-color-primary) 58%, transparent) 86%, color-mix(in srgb, var(--md-sys-color-primary) 90%, transparent) 94%, var(--md-sys-color-primary) 100%)',
       '@media (max-width: 860px)':
-        'linear-gradient(180deg, transparent 0%, transparent 52%, color-mix(in srgb, var(--md-sys-color-primary) 75%, transparent) 80%, var(--md-sys-color-primary) 100%)',
+        'linear-gradient(180deg, transparent 0%, transparent 54%, color-mix(in srgb, var(--md-sys-color-primary) 68%, transparent) 80%, var(--md-sys-color-primary) 100%)',
     },
     transitionProperty: 'opacity',
     transitionDuration: 'var(--motion-duration-ambient)',
@@ -1987,6 +1974,7 @@ const styles = stylex.create({
   stageBodySplit: {
     alignItems: 'stretch',
     justifyContent: 'space-between',
+    columnGap: 'clamp(28px, 4vw, 56px)',
     flexDirection: {
       default: 'row',
       '@media (max-width: 860px)': 'column',
@@ -2017,19 +2005,23 @@ const styles = stylex.create({
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: {
-      default: '44%',
+      default: '50%',
       '@media (max-width: 860px)': 'auto',
     },
     width: {
-      default: 'auto',
+      default: '50%',
       '@media (max-width: 860px)': '100%',
     },
     maxWidth: {
-      default: '480px',
+      default: '50%',
       '@media (max-width: 860px)': '100%',
     },
     minWidth: {
       default: '260px',
+      '@media (max-width: 860px)': 0,
+    },
+    paddingInlineEnd: {
+      default: 'clamp(16px, 2.5vw, 36px)',
       '@media (max-width: 860px)': 0,
     },
     paddingBottom: '12px',
@@ -2271,7 +2263,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   scrubberWrapSplit: {
-    width: '100%',
+    width: 'min(440px, 100%)',
   },
   sliderRoot: {
     flexGrow: 1,
@@ -2357,6 +2349,10 @@ const styles = stylex.create({
     flexGrow: 1,
     minWidth: 0,
     minHeight: 0,
+    paddingInlineStart: {
+      default: 'clamp(8px, 1.5vw, 24px)',
+      '@media (max-width: 860px)': 0,
+    },
     display: 'flex',
     flexDirection: 'column',
     rowGap: '12px',

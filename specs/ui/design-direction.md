@@ -24,29 +24,34 @@ micro-noise grain dissolve hard seams on macro chrome; track lists stay calm.
 - **Living Canvas**: subtly blurred + micro-grained Borealis wash tinted by the
   playing cover's M3 surface/energy tokens (`#000000` in AMOLED). Sidebar is flat
   with M3E wavy horizontal dividers between groups.
-- **Edge-to-Edge Shell & Progressive Edge Blurs**: content and right panel run
-  flush edge-to-edge from top (`0`) to bottom (`0`) beneath a top progressive
-  blur veil (`64 px`) and a bottom progressive blur mist, with subtle hairline
-  separators instead of outer card frames. Floating frosted titlebar pills
-  (`vibe-off` app pill, `< >` history pill, Search pill, Window Controls pill)
-  and the floating bottom playing dock sit cleanly above those progressive
-  blurs.
+- **Edge-to-Edge Shell & 2-Tier Progressive Edge Blurs**: content and right panel
+  run flush edge-to-edge from top (`0`) to bottom (`0`) beneath a 2-tier top
+  progressive blur veil (`6 px` wide feather + `20 px` deep core) and a 2-tier
+  bottom progressive blur mist, with subtle hairline separators instead of outer
+  card frames. Floating frosted titlebar pills (`vibe-off` app pill, `< >`
+  history pill, Search pill, Window Controls pill) and the floating bottom
+  playing dock sit cleanly above those progressive blurs.
+- **Zero-Cost 2-Band Pre-Baked Progressive Blur**: `src/lib/progressive-blur.ts`
+  and `useProgressiveBlur` bake `softUrl` (`192x192`, `5 px`) and `deepUrl`
+  (`128x128`, `18 px`) once per cover URL and cache them in memory, giving
+  smooth multi-band transitions on the Fullscreen Stage, Right Panel cover hero,
+  and Collection/Artist heroes with zero per-frame blur cost.
 - **Android Auto Right Panel**: edge-to-edge square cover hero with title and
-  artist overlaid on softened lower art, hover artwork detail overlay,
-  click-to-enlarge cover lightbox, slim progress + format badge, inline lyrics
-  card (`RO` / synced actions), floating frosted tabs (`Info | Lyrics | Queue`),
-  and About rows.
-- **Fullscreen Stage**: edge-to-edge album artwork layered beneath a
-  bottom-centered hemisphere/dome progressive cover blur and
+  artist overlaid on softened lower art via the 2-band pre-baked progressive
+  blur, hover artwork detail overlay, click-to-enlarge cover lightbox, slim
+  progress + format badge, inline lyrics card (`RO` / synced actions), floating
+  frosted tabs (`Info | Lyrics | Queue`), and About rows.
+- **Fullscreen Stage**: edge-to-edge album artwork layered beneath the 2-band
+  bottom-centered hemisphere/dome progressive cover blur and cosine-eased
   `--md-sys-color-primary` mist (low at the left/right edges, peaking in the
   middle), with all foreground text, badges, scrubber, and transport icons
   rendered in `--md-sys-color-on-primary` to maintain `>= 4.6:1` contrast.
   Default view centers the artist pill, hero title, transport/panel toggles
   (`Lyrics`, `Queue`, `Shuffle`, `Previous`, `Play/Pause`, `Next`, `Repeat`,
   `Volume`), and scrubber over the lower mist; opening **Lyrics** or **Queue**
-  compresses the seamless edge-to-edge artwork to the left half behind the
-  controls while feathering smoothly into a solid `--md-sys-color-primary`
-  background on the right (no bordered cover card).
+  reserves the left `50 %` for the seamless compressed artwork + controls while
+  feathering cleanly into solid `--md-sys-color-primary` on the right so the
+  Lyrics/Queue pane never overlaps the album art.
 - **GPU Rule**: no `backdrop-filter` or micro-noise on virtualized track rows.
 
 ## Whole-UI M3 Dynamic Colour

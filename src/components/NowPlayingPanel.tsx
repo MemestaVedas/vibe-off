@@ -8,6 +8,7 @@ import useFormattedDuration from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
+import useProgressiveBlur from '../hooks/useProgressiveBlur';
 import player from '../lib/player';
 import { trackLyricsQuery } from '../lib/queries';
 import useUIStore from '../lib/ui-store';
@@ -54,6 +55,7 @@ export default function NowPlayingPanel() {
 
   const track = usePlayingTrack();
   const coverUrl = useCover(track);
+  const progressiveBlur = useProgressiveBlur(coverUrl);
   const elapsed = usePlayingTrackCurrentTime();
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
@@ -347,10 +349,35 @@ export default function NowPlayingPanel() {
                         artworkHovered && styles.artworkSharpHover,
                       )}
                     />
-                    <div
-                      aria-hidden="true"
-                      {...stylex.props(styles.artworkBlurOverlay)}
-                    />
+                    {progressiveBlur != null ? (
+                      <>
+                        <img
+                          src={progressiveBlur.softUrl}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          {...stylex.props(
+                            styles.artworkBlurSoft,
+                            artworkHovered && styles.artworkSharpHover,
+                          )}
+                        />
+                        <img
+                          src={progressiveBlur.deepUrl}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          {...stylex.props(
+                            styles.artworkBlurDeep,
+                            artworkHovered && styles.artworkSharpHover,
+                          )}
+                        />
+                      </>
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        {...stylex.props(styles.artworkBlurOverlay)}
+                      />
+                    )}
                     <div
                       aria-hidden="true"
                       {...stylex.props(styles.artworkColorScrim)}
@@ -990,6 +1017,42 @@ const styles = stylex.create({
     transitionDuration: 'var(--motion-duration-spatial-default)',
     transitionTimingFunction: 'var(--motion-spring-spatial-default)',
   },
+  artworkBlurSoft: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+    pointerEvents: 'none',
+    maskImage:
+      'linear-gradient(to bottom, transparent 36%, rgba(0, 0, 0, 0.55) 54%, #000 72%)',
+    transform: 'scale(1.02)',
+    transitionProperty: 'transform',
+    transitionDuration: 'var(--motion-duration-spatial-default)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-default)',
+  },
+  artworkBlurDeep: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+    pointerEvents: 'none',
+    maskImage:
+      'linear-gradient(to bottom, transparent 54%, rgba(0, 0, 0, 0.6) 72%, #000 88%)',
+    transform: 'scale(1.03)',
+    transitionProperty: 'transform',
+    transitionDuration: 'var(--motion-duration-spatial-default)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-default)',
+  },
   artworkBlurOverlay: {
     position: 'absolute',
     top: 0,
@@ -997,7 +1060,7 @@ const styles = stylex.create({
     bottom: 0,
     left: 0,
     pointerEvents: 'none',
-    backdropFilter: 'blur(28px)',
+    backdropFilter: 'blur(24px)',
     maskImage: 'linear-gradient(to bottom, transparent 45%, #000 85%)',
   },
   artworkColorScrim: {
@@ -1008,7 +1071,7 @@ const styles = stylex.create({
     left: 0,
     pointerEvents: 'none',
     backgroundImage:
-      'linear-gradient(to bottom, color-mix(in srgb, var(--md-sys-color-panel-base) 24%, transparent) 0%, transparent 38%, color-mix(in srgb, var(--md-sys-color-panel-base) 84%, transparent) 74%, var(--md-sys-color-panel-base) 100%)',
+      'linear-gradient(to bottom, color-mix(in srgb, var(--md-sys-color-panel-base) 26%, transparent) 0%, transparent 28%, color-mix(in srgb, var(--md-sys-color-panel-base) 22%, transparent) 52%, color-mix(in srgb, var(--md-sys-color-panel-base) 68%, transparent) 72%, color-mix(in srgb, var(--md-sys-color-panel-base) 92%, transparent) 88%, var(--md-sys-color-panel-base) 100%)',
   },
   artworkSharpHover: {
     transform: {
