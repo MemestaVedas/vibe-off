@@ -89,9 +89,6 @@ pub struct Config {
     pub quick_search_mic_enabled: bool,
     #[serde(default)]
     pub quick_search_hint_seen: bool,
-    #[serde(default)]
-    pub ui_amoled: bool,
-    #[serde(default = "default_true")]
     pub ui_smooth_scrolling: bool,
     #[serde(default = "default_true")]
     pub ui_remember_position: bool,
@@ -127,7 +124,6 @@ impl Default for Config {
             menu_bar_visible: false,
             quick_search_mic_enabled: true,
             quick_search_hint_seen: false,
-            ui_amoled: false,
             ui_smooth_scrolling: true,
             ui_remember_position: true,
             ui_zoom: 1.0,

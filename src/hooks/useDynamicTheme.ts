@@ -4,7 +4,6 @@ import { DEFAULT_MAIN_COLOR } from '../api/SettingsAPI';
 import {
   applyDynamicPalette,
   extractSeedFromCoverUrl,
-  type ThemeMode,
 } from '../lib/m3-palette';
 import useUIStore from '../lib/ui-store';
 import useCover from './useCover';
@@ -19,18 +18,15 @@ export default function useDynamicTheme(): void {
   const playingTrack = usePlayingTrack();
   const coverUrl = useCover(playingTrack);
   const themeMode = useUIStore((state) => state.themeMode);
-  const amoled = useUIStore((state) => state.amoled);
   const appSeedColor = useUIStore((state) => state.appSeedColor);
   const requestCounterRef = useRef(0);
 
   useEffect(() => {
     const requestId = ++requestCounterRef.current;
     const fallbackSeed = appSeedColor || DEFAULT_MAIN_COLOR;
-    const effectiveMode: ThemeMode =
-      themeMode === 'dark' && amoled ? 'amoled' : themeMode;
 
     if (coverUrl == null) {
-      applyDynamicPalette(fallbackSeed, effectiveMode);
+      applyDynamicPalette(fallbackSeed, themeMode);
       return;
     }
 
@@ -38,7 +34,7 @@ export default function useDynamicTheme(): void {
       if (requestId !== requestCounterRef.current) {
         return;
       }
-      applyDynamicPalette(extractedSeed ?? fallbackSeed, effectiveMode);
+      applyDynamicPalette(extractedSeed ?? fallbackSeed, themeMode);
     });
-  }, [coverUrl, themeMode, amoled, appSeedColor]);
+  }, [coverUrl, themeMode, appSeedColor]);
 }

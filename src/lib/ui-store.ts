@@ -10,7 +10,6 @@ type UIState = {
   stageOpen: boolean;
   quickSearchOpen: boolean;
   themeMode: 'dark' | 'light';
-  amoled: boolean;
   zoom: number;
   appSeedColor: string;
   togglePanel: () => void;
@@ -26,7 +25,6 @@ type UIState = {
   closeQuickSearch: () => void;
   toggleQuickSearch: () => void;
   setThemeMode: (mode: 'dark' | 'light') => void;
-  setAmoled: (amoled: boolean) => void;
   setZoom: (zoom: number) => void;
   setAppSeedColor: (color: string) => void;
 };
@@ -42,7 +40,6 @@ const useUIStore = create<UIState>()((set) => ({
   stageOpen: false,
   quickSearchOpen: false,
   themeMode: 'dark',
-  amoled: false,
   zoom: 1,
   appSeedColor: '#459ce7',
   togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
@@ -67,7 +64,6 @@ const useUIStore = create<UIState>()((set) => ({
   toggleQuickSearch: () =>
     set((state) => ({ quickSearchOpen: !state.quickSearchOpen })),
   setThemeMode: (themeMode) => set({ themeMode }),
-  setAmoled: (amoled) => set({ amoled }),
   setZoom: (zoom) => set({ zoom }),
   setAppSeedColor: (appSeedColor) => set({ appSeedColor }),
 }));

@@ -22,10 +22,10 @@ export const MOCK_CONFIG: Config = {
   menu_bar_visible: false,
   quick_search_mic_enabled: true,
   quick_search_hint_seen: false,
-  ui_amoled: false,
   ui_smooth_scrolling: true,
   ui_remember_position: true,
   ui_zoom: 1.0,
+  ui_cover_upscaling: true,
 };
 
 /**

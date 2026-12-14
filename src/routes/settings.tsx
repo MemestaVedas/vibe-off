@@ -57,7 +57,7 @@ function ViewSettings() {
         icon: 'settings',
         label: t`Appearance`,
         keywords:
-          'theme automatic light dark amoled pure black smooth scroll remember position zoom app colour color quick search voice mic cache upscale upscaling ai cover resolution',
+          'theme automatic light dark smooth scroll remember position zoom app colour color quick search voice mic cache upscale upscaling ai cover resolution',
       },
       {
         to: '/settings/library',

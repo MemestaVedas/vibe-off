@@ -15,7 +15,7 @@ const SEEDS = [
   { name: 'purple', hex: '#ab47bc' },
 ];
 
-const MODES: ThemeMode[] = ['dark', 'amoled', 'light'];
+const MODES: ThemeMode[] = ['dark', 'light'];
 
 describe('m3-palette', () => {
   test('generates all M3 and Energy tokens across modes and seeds', () => {
@@ -84,14 +84,6 @@ describe('m3-palette', () => {
           ),
         ).toBeGreaterThanOrEqual(4.5);
       }
-    }
-  });
-
-  test('AMOLED mode uses pure #000000 canvas and lowest surface', () => {
-    for (const seed of SEEDS) {
-      const scheme = generateM3Scheme(seed.hex, 'amoled');
-      expect(scheme['--canvas']).toBe('#000000');
-      expect(scheme['--md-sys-color-surface-container-lowest']).toBe('#000000');
     }
   });
 
