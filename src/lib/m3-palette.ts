@@ -5,7 +5,33 @@ export type OKLCH = { l: number; c: number; h: number };
 
 const CACHE_LIMIT = 200;
 const seedCache = new Map<string, string | null>();
+const dirtySeedKeys = new Map<string, string | null>();
 let appliedDynamicKeys: string[] = [];
+let lastAppliedSeed: string | null = null;
+
+export function hydrateSeedCache(entries: Record<string, string | null>): void {
+  for (const [key, value] of Object.entries(entries)) {
+    seedCache.set(key, value);
+  }
+}
+
+export function getDirtySeedEntries(): Array<{
+  key: string;
+  seed: string | null;
+}> {
+  return Array.from(dirtySeedKeys.entries()).map(([key, seed]) => ({
+    key,
+    seed,
+  }));
+}
+
+export function clearDirtySeedEntries(): void {
+  dirtySeedKeys.clear();
+}
+
+export function getLastAppliedSeed(): string | null {
+  return lastAppliedSeed;
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -435,7 +461,11 @@ export function generateM3Scheme(
 
     '--tint-accent': primary,
     '--tint-on-accent': onPrimary,
-    '--tint-bar-bg': `color-mix(in srgb, ${surfaceHigh} 78%, transparent)`,
+    '--tint-bar-bg': isAmoled
+      ? oklchToHex(0.16, clamp(seedChroma * 0.45, 0.03, 0.07), seedHue)
+      : isLight
+        ? oklchToHex(0.91, clamp(seedChroma * 0.35, 0.03, 0.06), seedHue)
+        : oklchToHex(0.265, clamp(seedChroma * 0.58, 0.045, 0.095), seedHue),
     '--tint-row-playing-bg': primaryContainer,
     '--tint-row-playing-fg': onPrimaryContainer,
   };
@@ -449,6 +479,7 @@ function setCache(key: string, value: string | null): void {
     }
   }
   seedCache.set(key, value);
+  dirtySeedKeys.set(key, value);
 }
 
 /**
@@ -547,6 +578,7 @@ export async function extractSeedFromCoverUrl(
 }
 
 export function applyDynamicPalette(seedHex: string, mode: ThemeMode): void {
+  lastAppliedSeed = seedHex;
   if (typeof document === 'undefined') return;
   const tokens = generateM3Scheme(seedHex, mode);
   const root = document.documentElement;

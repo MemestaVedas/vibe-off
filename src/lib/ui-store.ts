@@ -8,7 +8,10 @@ type UIState = {
   panelWidth: number;
   lyricsWhisperOpen: boolean;
   stageOpen: boolean;
+  quickSearchOpen: boolean;
   themeMode: 'dark' | 'light';
+  amoled: boolean;
+  zoom: number;
   appSeedColor: string;
   togglePanel: () => void;
   setPanelTab: (tab: NowPlayingPanelTab) => void;
@@ -19,7 +22,12 @@ type UIState = {
   openStage: () => void;
   closeStage: () => void;
   toggleStage: () => void;
+  openQuickSearch: () => void;
+  closeQuickSearch: () => void;
+  toggleQuickSearch: () => void;
   setThemeMode: (mode: 'dark' | 'light') => void;
+  setAmoled: (amoled: boolean) => void;
+  setZoom: (zoom: number) => void;
   setAppSeedColor: (color: string) => void;
 };
 
@@ -32,7 +40,10 @@ const useUIStore = create<UIState>()((set) => ({
   panelWidth: 320,
   lyricsWhisperOpen: false,
   stageOpen: false,
+  quickSearchOpen: false,
   themeMode: 'dark',
+  amoled: false,
+  zoom: 1,
   appSeedColor: '#459ce7',
   togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
   setPanelTab: (tab) => set({ panelOpen: true, panelTab: tab }),
@@ -51,7 +62,13 @@ const useUIStore = create<UIState>()((set) => ({
   openStage: () => set({ stageOpen: true }),
   closeStage: () => set({ stageOpen: false }),
   toggleStage: () => set((state) => ({ stageOpen: !state.stageOpen })),
+  openQuickSearch: () => set({ quickSearchOpen: true }),
+  closeQuickSearch: () => set({ quickSearchOpen: false }),
+  toggleQuickSearch: () =>
+    set((state) => ({ quickSearchOpen: !state.quickSearchOpen })),
   setThemeMode: (themeMode) => set({ themeMode }),
+  setAmoled: (amoled) => set({ amoled }),
+  setZoom: (zoom) => set({ zoom }),
   setAppSeedColor: (appSeedColor) => set({ appSeedColor }),
 }));
 

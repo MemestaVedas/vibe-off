@@ -584,6 +584,45 @@ class Player extends EventEmitter<PlayerEvents> {
   }
 
   /**
+   * Restore saved queue, active track, and seek position without auto-playing.
+   */
+  restoreSession(tracks: Track[], cursor: number, positionSecs: number): void {
+    if (tracks.length === 0) return;
+    const clampedCursor = Math.max(0, Math.min(tracks.length - 1, cursor));
+    const track = tracks[clampedCursor];
+    if (!track) return;
+
+    this.queue = [...tracks];
+    this.oldQueue = [...tracks];
+    this.queueCursor = clampedCursor;
+    this.queueOrigin = { type: 'library' };
+
+    const safePos = Number.isFinite(positionSecs) && positionSecs > 0 ? positionSecs : 0;
+    this.audio.src = convertFileSrc(track.path);
+
+    if (safePos > 0) {
+      const seekOnReady = () => {
+        try {
+          if (
+            Number.isFinite(this.audio.duration) &&
+            this.audio.duration > 0
+          ) {
+            this.audio.currentTime = Math.min(safePos, this.audio.duration);
+          } else {
+            this.audio.currentTime = safePos;
+          }
+        } catch {
+          // Ignore seek failures if audio cannot load yet
+        }
+      };
+      this.audio.addEventListener('loadedmetadata', seekOnReady, { once: true });
+    }
+
+    this.emit('trackChange', track);
+    this.emitStateChange();
+  }
+
+  /**
    * Get the currently playing track (from queue at cursor position)
    */
   getTrack(): Track | null {

@@ -1,10 +1,12 @@
 import { t } from '@lingui/core/macro';
 import { getVersion } from '@tauri-apps/api/app';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { info } from '@tauri-apps/plugin-log';
 import * as semver from 'semver';
 
 import type { Config } from '../generated/typings';
+import { hydrateAppCache, restorePlaybackSession } from '../lib/app-cache';
 import ConfigBridge from '../lib/bridge-config';
 import SettingsBridge from '../lib/bridge-settings';
 import { loadTranslation } from '../lib/i18n';
@@ -38,15 +40,22 @@ async function init(then: () => void): Promise<void> {
   did_init = true;
 
   // Blocking (the window should not be shown until it's done)
-  const [theme, color] = await Promise.all([
+  const [theme, config] = await Promise.all([
     getCurrentWindow()
       .theme()
       .then((maybeTheme) => maybeTheme ?? 'light'),
-    ConfigBridge.get('ui_accent_color').then((c) => c ?? DEFAULT_MAIN_COLOR),
+    ConfigBridge.getAll(),
   ]);
 
+  const color = config.ui_accent_color ?? DEFAULT_MAIN_COLOR;
   applyThemeToUI(theme);
   applyUIMainColorToUI(color);
+  applyAmoledToUI(config.ui_amoled);
+  applySmoothScrollToUI(config.ui_smooth_scrolling);
+  await applyZoomToUI(config.ui_zoom);
+
+  // Hydrate app-local cache before showing / restoring session
+  await hydrateAppCache();
 
   // Show the app and apply persisted menu bar visibility
   await SettingsBridge.showWindow();
@@ -65,6 +74,8 @@ async function init(then: () => void): Promise<void> {
     await player.start(initialQueue, initialQueue[0].id, {
       type: 'file_associations',
     });
+  } else if (config.ui_remember_position) {
+    restorePlaybackSession().catch(logAndNotifyError);
   }
 
   then();
@@ -141,8 +152,42 @@ const setUIMainColor = async (
 const applyUIMainColorToUI = (mainColor: Config['ui_accent_color']) => {
   document.documentElement.style.setProperty('--main-color', mainColor);
   useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
-  useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
 };
+
+function applyAmoledToUI(amoled: boolean): void {
+  document.documentElement.dataset.amoled = amoled ? 'true' : 'false';
+  useUIStore.getState().setAmoled(amoled);
+}
+
+function applySmoothScrollToUI(smooth: boolean): void {
+  document.documentElement.dataset.smoothScroll = smooth ? 'true' : 'false';
+}
+
+async function applyZoomToUI(zoom: number): Promise<void> {
+  const clamped = Math.max(0.5, Math.min(2.0, Number.isFinite(zoom) ? zoom : 1));
+  useUIStore.getState().setZoom(clamped);
+  try {
+    await getCurrentWebview().setZoom(clamped);
+  } catch {
+    // Ignore outside Tauri webview (e.g. browser tests)
+  }
+}
+
+async function setAmoled(amoled: boolean): Promise<void> {
+  applyAmoledToUI(amoled);
+  await ConfigBridge.set('ui_amoled', amoled);
+}
+
+async function setSmoothScrolling(smooth: boolean): Promise<void> {
+  applySmoothScrollToUI(smooth);
+  await ConfigBridge.set('ui_smooth_scrolling', smooth);
+}
+
+async function setZoom(zoom: number): Promise<void> {
+  const clamped = Math.round(Math.max(0.5, Math.min(2.0, zoom)) * 100) / 100;
+  await applyZoomToUI(clamped);
+  await ConfigBridge.set('ui_zoom', clamped);
+}
 
 /**
  * Check if a new release is available
@@ -244,6 +289,9 @@ const SettingsAPI = {
   applyThemeToUI,
   setUIMainColor,
   applyUIMainColorToUI,
+  setAmoled,
+  setSmoothScrolling,
+  setZoom,
   setTracksDensity,
   checkForUpdate,
   toggleLibraryAutorefresh,
