@@ -10,9 +10,11 @@ export type CastPackSummary = { packId: string, schemaVersion: number, name: str
 
 export type CastUnitSummary = { id: string, kind: string, parentId: string | null, name: string, colorCanonical: string | null, colorOnDark: string | null, colorOnLight: string | null, };
 
-export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_amoled: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, };
+export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, };
 
 export type ConnectionGraphData = { nodes: Array<CastMemberSummary>, edges: Array<GraphEdgeSummary>, };
+
+export type CoverInfo = { path: string, art_hash: string, seed_hex: string | null, width: number | null, height: number | null, is_upscaled: boolean, };
 
 export type DefaultView = "Library" | "Artists" | "Playlists";
 
@@ -34,7 +36,7 @@ export type PackVoiceActor = { id: string, mbid: string | null, name: string, al
 
 export type PlaybackSession = { track_id: string | null, queue_ids: Array<string>, queue_cursor: number | null, position_secs: number, palette_hex: string | null, updated_at: number, };
 
-export type PlaybackSessionInput = { track_id: string | null, queue_ids: Array<string>, queue_cursor: number | null, position_secs: number, palette_hex: string | null, };
+export type PlaybackSessionInput = { track_id: string | null, queue_ids: Array<string> | null, queue_cursor: number | null, position_secs: number, palette_hex: string | null, };
 
 /** ----------------------------------------------------------------------------
  * Playlist
