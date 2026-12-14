@@ -1,3 +1,4 @@
+import { registerCacheReset } from './cache-registry';
 import {
   contrastRatio,
   ensureContrast,
@@ -36,6 +37,11 @@ export type StageAtmosphere = {
 const CACHE_LIMIT = 40;
 const blurCache = new Map<string, ProgressiveBlurTextures | null>();
 const atmosphereCache = new Map<string, StageAtmosphere | null>();
+const inflightBlurs = new Map<
+  string,
+  Promise<ProgressiveBlurTextures | null>
+>();
+const inflightAtmospheres = new Map<string, Promise<StageAtmosphere | null>>();
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -51,27 +57,99 @@ function hueDistance(a: number, b: number): number {
   return Math.min(diff, 360 - diff);
 }
 
+function revokeObjectUrl(url: string | null | undefined): void {
+  if (url && url.startsWith('blob:') && typeof URL !== 'undefined') {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function disposeBlurEntry(
+  entry: ProgressiveBlurTextures | null | undefined,
+): void {
+  if (!entry) return;
+  revokeObjectUrl(entry.softUrl);
+  revokeObjectUrl(entry.deepUrl);
+}
+
+function disposeAtmosphereEntry(
+  entry: StageAtmosphere | null | undefined,
+): void {
+  if (!entry) return;
+  revokeObjectUrl(entry.ambientUrl);
+}
+
+function getLru<T>(cache: Map<string, T>, key: string): T | undefined {
+  if (!cache.has(key)) return undefined;
+  const val = cache.get(key) as T;
+  cache.delete(key);
+  cache.set(key, val);
+  return val;
+}
+
 function setBoundedCache<T>(
   cache: Map<string, T>,
   key: string,
   value: T,
+  onEvict?: (evicted: T) => void,
 ): void {
-  if (cache.size >= CACHE_LIMIT) {
+  if (cache.has(key)) {
+    const prev = cache.get(key);
+    cache.delete(key);
+    if (prev !== undefined && prev !== value) {
+      onEvict?.(prev);
+    }
+  } else if (cache.size >= CACHE_LIMIT) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) {
+      const evicted = cache.get(oldest);
       cache.delete(oldest);
+      if (evicted !== undefined) {
+        onEvict?.(evicted);
+      }
     }
   }
   cache.set(key, value);
 }
 
-function renderBlurPass(
+export function clearProgressiveBlurCaches(): void {
+  for (const entry of blurCache.values()) {
+    disposeBlurEntry(entry);
+  }
+  blurCache.clear();
+  for (const entry of atmosphereCache.values()) {
+    disposeAtmosphereEntry(entry);
+  }
+  atmosphereCache.clear();
+}
+
+registerCacheReset(clearProgressiveBlurCaches);
+
+async function canvasToBlobUrl(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<string | null> {
+  if (
+    typeof canvas.toBlob === 'function' &&
+    typeof URL !== 'undefined' &&
+    typeof URL.createObjectURL === 'function'
+  ) {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
+    });
+    if (blob) {
+      return URL.createObjectURL(blob);
+    }
+  }
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+async function renderBlurPass(
   img: HTMLImageElement,
   size: number,
   blurPx: number,
   saturate: number,
   quality: number,
-): string | null {
+): Promise<string | null> {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -80,32 +158,34 @@ function renderBlurPass(
 
   ctx.filter = `blur(${blurPx}px) saturate(${saturate})`;
   ctx.drawImage(img, -blurPx, -blurPx, size + blurPx * 2, size + blurPx * 2);
-  return canvas.toDataURL('image/jpeg', quality);
+  return canvasToBlobUrl(canvas, quality);
 }
 
 /**
- * Downsamples onto a 64x64 buffer first to average out JPEG/PNG block artifacts,
- * then blurs onto a 96x96 ambient cloud canvas so stretching to 1080p stays silky.
+ * Downsamples onto a 32x32 pre-blurred ambient cloud texture so GPU bilinear
+ * scaling fills 1080p+ smoothly with zero runtime CSS blur() filter cost.
  */
-function renderAmbientCloud96(img: HTMLImageElement): string | null {
+async function renderAmbientCloud32(
+  img: HTMLImageElement,
+): Promise<string | null> {
   const avgCanvas = document.createElement('canvas');
-  avgCanvas.width = 64;
-  avgCanvas.height = 64;
+  avgCanvas.width = 32;
+  avgCanvas.height = 32;
   const avgCtx = avgCanvas.getContext('2d');
   if (!avgCtx) return null;
   avgCtx.imageSmoothingEnabled = true;
   avgCtx.imageSmoothingQuality = 'medium';
-  avgCtx.drawImage(img, 0, 0, 64, 64);
+  avgCtx.drawImage(img, 0, 0, 32, 32);
 
   const cloudCanvas = document.createElement('canvas');
-  cloudCanvas.width = 96;
-  cloudCanvas.height = 96;
+  cloudCanvas.width = 32;
+  cloudCanvas.height = 32;
   const cloudCtx = cloudCanvas.getContext('2d');
   if (!cloudCtx) return null;
 
-  cloudCtx.filter = 'blur(16px) saturate(1.35)';
-  cloudCtx.drawImage(avgCanvas, -16, -16, 128, 128);
-  return cloudCanvas.toDataURL('image/jpeg', 0.85);
+  cloudCtx.filter = 'blur(6px) saturate(1.38)';
+  cloudCtx.drawImage(avgCanvas, -6, -6, 44, 44);
+  return canvasToBlobUrl(cloudCanvas, 0.85);
 }
 
 function adjustLightnessForContrast(
@@ -546,75 +626,108 @@ export async function bakeProgressiveBlur(
   coverUrl: string,
 ): Promise<ProgressiveBlurTextures | null> {
   if (blurCache.has(coverUrl)) {
-    return blurCache.get(coverUrl) ?? null;
+    return getLru(blurCache, coverUrl) ?? null;
+  }
+
+  const inflight = inflightBlurs.get(coverUrl);
+  if (inflight) {
+    return inflight;
   }
 
   if (typeof document === 'undefined' || typeof Image === 'undefined') {
     return null;
   }
 
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.crossOrigin = 'anonymous';
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Failed to decode cover image'));
-      el.src = coverUrl;
-    });
+  const promise = (async () => {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to decode cover image'));
+        el.src = coverUrl;
+      });
 
-    const softUrl = renderBlurPass(img, 192, 5, 1.16, 0.82);
-    const deepUrl = renderBlurPass(img, 128, 18, 1.32, 0.8);
+      const [softUrl, deepUrl] = await Promise.all([
+        renderBlurPass(img, 192, 5, 1.16, 0.82),
+        renderBlurPass(img, 128, 18, 1.32, 0.8),
+      ]);
 
-    if (!softUrl || !deepUrl) {
-      setBoundedCache(blurCache, coverUrl, null);
+      if (!softUrl || !deepUrl) {
+        revokeObjectUrl(softUrl);
+        revokeObjectUrl(deepUrl);
+        setBoundedCache(blurCache, coverUrl, null, disposeBlurEntry);
+        return null;
+      }
+
+      const result: ProgressiveBlurTextures = { softUrl, deepUrl };
+      setBoundedCache(blurCache, coverUrl, result, disposeBlurEntry);
+      return result;
+    } catch {
+      setBoundedCache(blurCache, coverUrl, null, disposeBlurEntry);
       return null;
+    } finally {
+      inflightBlurs.delete(coverUrl);
     }
+  })();
 
-    const result: ProgressiveBlurTextures = { softUrl, deepUrl };
-    setBoundedCache(blurCache, coverUrl, result);
-    return result;
-  } catch {
-    setBoundedCache(blurCache, coverUrl, null);
-    return null;
-  }
+  inflightBlurs.set(coverUrl, promise);
+  return promise;
 }
 
 /**
- * Bakes the 96x96 ambient cloud texture and extracts 3 distinct corner wash
+ * Bakes the 32x32 ambient cloud texture and extracts 4 chromatic wash
  * colors + contrast-guarded UI tokens for the fullscreen stage.
  */
 export async function bakeStageAtmosphere(
   coverUrl: string,
 ): Promise<StageAtmosphere | null> {
   if (atmosphereCache.has(coverUrl)) {
-    return atmosphereCache.get(coverUrl) ?? null;
+    return getLru(atmosphereCache, coverUrl) ?? null;
+  }
+
+  const inflight = inflightAtmospheres.get(coverUrl);
+  if (inflight) {
+    return inflight;
   }
 
   if (typeof document === 'undefined' || typeof Image === 'undefined') {
     return null;
   }
 
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.crossOrigin = 'anonymous';
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Failed to decode cover image'));
-      el.src = coverUrl;
-    });
+  const promise = (async () => {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to decode cover image'));
+        el.src = coverUrl;
+      });
 
-    const ambientUrl = renderAmbientCloud96(img);
-    const rawColors = sampleFourColorsFromImage(img);
-    const derived = deriveStageAtmosphereFromColors(rawColors);
+      const ambientUrl = await renderAmbientCloud32(img);
+      const rawColors = sampleFourColorsFromImage(img);
+      const derived = deriveStageAtmosphereFromColors(rawColors);
 
-    const result: StageAtmosphere = {
-      ambientUrl,
-      ...derived,
-    };
-    setBoundedCache(atmosphereCache, coverUrl, result);
-    return result;
-  } catch {
-    setBoundedCache(atmosphereCache, coverUrl, null);
-    return null;
-  }
+      const result: StageAtmosphere = {
+        ambientUrl,
+        ...derived,
+      };
+      setBoundedCache(
+        atmosphereCache,
+        coverUrl,
+        result,
+        disposeAtmosphereEntry,
+      );
+      return result;
+    } catch {
+      setBoundedCache(atmosphereCache, coverUrl, null, disposeAtmosphereEntry);
+      return null;
+    } finally {
+      inflightAtmospheres.delete(coverUrl);
+    }
+  })();
+
+  inflightAtmospheres.set(coverUrl, promise);
+  return promise;
 }

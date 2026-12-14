@@ -2,9 +2,8 @@ import { t } from '@lingui/core/macro';
 
 import type { AppCacheEntryInput, Track } from '../generated/typings';
 import DatabaseBridge from './bridge-database';
+import { runAllCacheResets } from './cache-registry';
 import { clearCoverCache, getCover, precacheCovers } from './cover';
-import { clearUpscaledCoverCache } from './cover-upscaler';
-import { resolveFontExpression } from './font-expression';
 import {
   applyDynamicPalette,
   clearDirtySeedEntries,
@@ -18,6 +17,11 @@ import toastManager from './toast-manager';
 import useUIStore from './ui-store';
 
 let hydrated = false;
+let lastFlushedQueueVersion = -1;
+let lastFlushedTrackId: string | null = null;
+let lastFlushedCursor: number | null = null;
+let lastFlushedPositionSecs = -1;
+let lastFlushedPaletteHex: string | null = null;
 
 /**
  * Hydrates in-memory cover seed caches from SQLite app_cache_entries.
@@ -79,21 +83,24 @@ export async function restorePlaybackSession(): Promise<void> {
     }
 
     if (session.palette_hex) {
-      const { themeMode, amoled } = useUIStore.getState();
-      const effectiveMode =
-        themeMode === 'dark' && amoled ? 'amoled' : themeMode;
-      applyDynamicPalette(session.palette_hex, effectiveMode);
+      const { themeMode } = useUIStore.getState();
+      applyDynamicPalette(session.palette_hex, themeMode);
     }
 
     player.restoreSession(tracks, cursor, session.position_secs);
+    lastFlushedQueueVersion = player.getQueueVersion();
+    lastFlushedTrackId = tracks[cursor]?.id ?? null;
+    lastFlushedCursor = cursor;
+    lastFlushedPositionSecs = session.position_secs;
+    lastFlushedPaletteHex = session.palette_hex;
   } catch {
     // Non-fatal on startup
   }
 }
 
 /**
- * Flushes dirty cover palette seeds, active track font profile, and playback
- * session (song, queue, position, palette hex) to the app-local SQLite cache.
+ * Flushes dirty cover palette seeds and changed playback session fields
+ * to SQLite, skipping queue serialization unless queueVersion changed.
  */
 export async function flushAppCacheAndSession(): Promise<void> {
   const dirtySeeds = getDirtySeedEntries();
@@ -104,22 +111,18 @@ export async function flushAppCacheAndSession(): Promise<void> {
   }));
 
   const currentTrack = player.getTrack();
-  if (currentTrack != null) {
-    const expr = resolveFontExpression({
-      title: currentTrack.title,
-      artist: currentTrack.artists.join(', '),
-      album: currentTrack.album,
-      genres: currentTrack.genres,
-    });
-    batch.push({
-      cache_key: `font:track:${currentTrack.id}`,
-      kind: 'font_profile',
-      value_json: JSON.stringify({
-        profileId: expr.profileId,
-        axes: expr.axes,
-      }),
-    });
-  }
+  const trackId = currentTrack?.id ?? null;
+  const state = player.getState();
+  const queueVersion = player.getQueueVersion();
+  const positionSecs = player.getCurrentTime();
+  const paletteHex = getLastAppliedSeed();
+
+  const queueDirty = queueVersion !== lastFlushedQueueVersion;
+  const scalarDirty =
+    trackId !== lastFlushedTrackId ||
+    state.queueCursor !== lastFlushedCursor ||
+    paletteHex !== lastFlushedPaletteHex ||
+    Math.abs(positionSecs - lastFlushedPositionSecs) >= 1.0;
 
   try {
     if (batch.length > 0) {
@@ -127,22 +130,29 @@ export async function flushAppCacheAndSession(): Promise<void> {
       clearDirtySeedEntries();
     }
 
-    const state = player.getState();
-    await DatabaseBridge.savePlaybackSession({
-      track_id: currentTrack?.id ?? null,
-      queue_ids: state.queue.map((item) => item.id),
-      queue_cursor: state.queueCursor,
-      position_secs: player.getCurrentTime(),
-      palette_hex: getLastAppliedSeed(),
-    });
+    if (queueDirty || scalarDirty) {
+      await DatabaseBridge.savePlaybackSession({
+        track_id: trackId,
+        queue_ids: queueDirty ? state.queue.map((item) => item.id) : null,
+        queue_cursor: state.queueCursor,
+        position_secs: positionSecs,
+        palette_hex: paletteHex,
+      });
+
+      lastFlushedQueueVersion = queueVersion;
+      lastFlushedTrackId = trackId;
+      lastFlushedCursor = state.queueCursor;
+      lastFlushedPositionSecs = positionSecs;
+      lastFlushedPaletteHex = paletteHex;
+    }
   } catch {
     // Ignore errors during shutdown flush
   }
 }
 
 /**
- * Precaches covers (into app cache dir), cover palettes, font profiles, and
- * lyrics metadata for all tracks of a favourited artist without touching music folders.
+ * Precaches covers (into app cache dir) and cover palettes for all tracks of a
+ * favourited artist without touching music folders.
  */
 export async function precacheFavouriteArtist(
   artistName: string,
@@ -165,20 +175,6 @@ export async function precacheFavouriteArtist(
         value_json: JSON.stringify({ seed }),
       });
     }
-    const expr = resolveFontExpression({
-      title: track.title,
-      artist: track.artists.join(', '),
-      album: track.album,
-      genres: track.genres,
-    });
-    cacheEntries.push({
-      cache_key: `font:artist:${artistName}:${track.id}`,
-      kind: 'font_profile',
-      value_json: JSON.stringify({
-        profileId: expr.profileId,
-        axes: expr.axes,
-      }),
-    });
   }
 
   if (cacheEntries.length > 0) {
@@ -187,13 +183,13 @@ export async function precacheFavouriteArtist(
   await DatabaseBridge.markArtistCached(artistName);
 
   toastManager.add({
-    title: t`Cached covers, palettes, and fonts for ${artistName} in app cache`,
+    title: t`Cached covers and palettes for ${artistName} in app cache`,
     type: 'success',
   });
 }
 
 export async function clearAllAppCaches(): Promise<void> {
+  runAllCacheResets();
+  hydrated = false;
   await Promise.all([clearCoverCache(), DatabaseBridge.clearAppCache()]);
-  clearUpscaledCoverCache();
-  clearDirtySeedEntries();
 }

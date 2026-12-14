@@ -78,10 +78,35 @@ function postLog(level: 'info' | 'warn', message: string): void {
   workerScope.postMessage({ type: 'log', level, message });
 }
 
+const MODEL_CACHE_NAME = 'vibe-off-sr-model-v1';
+
 async function loadModelBytes(modelUrl: string): Promise<Uint8Array> {
   if (cachedModelBytes) {
     return cachedModelBytes;
   }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(MODEL_CACHE_NAME);
+      const cached = await cache.match(modelUrl);
+      if (cached && cached.ok) {
+        const buffer = await cached.arrayBuffer();
+        cachedModelBytes = new Uint8Array(buffer);
+        return cachedModelBytes;
+      }
+      const response = await fetch(modelUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch neural SR model (${response.status})`);
+      }
+      void cache.put(modelUrl, response.clone()).catch(() => {});
+      const buffer = await response.arrayBuffer();
+      cachedModelBytes = new Uint8Array(buffer);
+      return cachedModelBytes;
+    } catch {
+      // Fall through to plain fetch if Cache API is blocked in this origin
+    }
+  }
+
   const response = await fetch(modelUrl);
   if (!response.ok) {
     throw new Error(`Failed to fetch neural SR model (${response.status})`);

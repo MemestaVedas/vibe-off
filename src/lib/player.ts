@@ -70,6 +70,7 @@ class Player extends EventEmitter<PlayerEvents> {
 
   // Cached state for useSyncExternalStore
   private state: PlayerState | null = null;
+  private queueVersion = 0;
 
   constructor(options?: PlayerOptions) {
     super();
@@ -280,6 +281,7 @@ class Player extends EventEmitter<PlayerEvents> {
     this.queue = [];
     this.queueCursor = null;
     this.queueOrigin = null;
+    this.queueVersion += 1;
     this.emit('stop');
     this.emitStateChange();
   }
@@ -392,6 +394,7 @@ class Player extends EventEmitter<PlayerEvents> {
     this.oldQueue = oldQueue;
     this.queueCursor = queueCursor;
     this.queueOrigin = queueOrigin;
+    this.queueVersion += 1;
 
     const track = queue[queueCursor];
     await this.setTrack(track);
@@ -423,6 +426,7 @@ class Player extends EventEmitter<PlayerEvents> {
       this.queueCursor = 0;
     }
 
+    this.queueVersion += 1;
     this.emitStateChange();
   }
 
@@ -437,6 +441,7 @@ class Player extends EventEmitter<PlayerEvents> {
       this.queue.splice(this.queueCursor + 1, 0, ...tracks);
     }
 
+    this.queueVersion += 1;
     this.emitStateChange();
   }
 
@@ -451,6 +456,7 @@ class Player extends EventEmitter<PlayerEvents> {
     // Convert relative index to absolute
     const absoluteIndex = this.queueCursor + index + 1;
     this.queue.splice(absoluteIndex, 1);
+    this.queueVersion += 1;
     this.emitStateChange();
   }
 
@@ -463,6 +469,7 @@ class Player extends EventEmitter<PlayerEvents> {
     }
 
     this.queue = this.queue.slice(0, this.queueCursor + 1);
+    this.queueVersion += 1;
     this.emitStateChange();
   }
 
@@ -471,7 +478,12 @@ class Player extends EventEmitter<PlayerEvents> {
    */
   setQueue(tracks: Track[]) {
     this.queue = tracks;
+    this.queueVersion += 1;
     this.emitStateChange();
+  }
+
+  getQueueVersion(): number {
+    return this.queueVersion;
   }
 
   /**
@@ -530,6 +542,7 @@ class Player extends EventEmitter<PlayerEvents> {
     }
 
     this.shuffle = nextShuffleState;
+    this.queueVersion += 1;
     this.emitStateChange();
     await ConfigBridge.set('audio_shuffle', nextShuffleState);
   }
@@ -596,6 +609,7 @@ class Player extends EventEmitter<PlayerEvents> {
     this.oldQueue = [...tracks];
     this.queueCursor = clampedCursor;
     this.queueOrigin = { type: 'library' };
+    this.queueVersion += 1;
 
     const safePos =
       Number.isFinite(positionSecs) && positionSecs > 0 ? positionSecs : 0;

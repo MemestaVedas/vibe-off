@@ -1,19 +1,50 @@
-export type ThemeMode = 'dark' | 'amoled' | 'light';
+import { registerCacheReset } from './cache-registry';
+
+export type ThemeMode = 'dark' | 'light';
 
 type RGB = { r: number; g: number; b: number };
 export type OKLCH = { l: number; c: number; h: number };
 
-const CACHE_LIMIT = 200;
+const CACHE_LIMIT = 400;
 const seedCache = new Map<string, string | null>();
+const inflightSeeds = new Map<string, Promise<string | null>>();
 const dirtySeedKeys = new Map<string, string | null>();
 let appliedDynamicKeys: string[] = [];
 let lastAppliedSeed: string | null = null;
+let lastAppliedMode: ThemeMode | null = null;
+
+function putSeedLru(key: string, value: string | null): void {
+  if (seedCache.has(key)) {
+    seedCache.delete(key);
+  } else if (seedCache.size >= CACHE_LIMIT) {
+    const oldest = seedCache.keys().next().value;
+    if (oldest !== undefined) {
+      seedCache.delete(oldest);
+    }
+  }
+  seedCache.set(key, value);
+}
+
+/**
+ * Inserts a pre-computed or SQLite-hydrated seed into the LRU cache without
+ * marking it dirty for re-persistence.
+ */
+export function setHydratedSeed(key: string, seed: string | null): void {
+  putSeedLru(key, seed);
+}
 
 export function hydrateSeedCache(entries: Record<string, string | null>): void {
   for (const [key, value] of Object.entries(entries)) {
-    seedCache.set(key, value);
+    putSeedLru(key, value);
   }
 }
+
+export function clearSeedCache(): void {
+  seedCache.clear();
+  dirtySeedKeys.clear();
+}
+
+registerCacheReset(clearSeedCache);
 
 export function getDirtySeedEntries(): Array<{
   key: string;
@@ -272,51 +303,34 @@ export function generateM3Scheme(
   );
 
   const isLight = mode === 'light';
-  const isAmoled = mode === 'amoled';
 
-  const neutralC = isAmoled ? 0.006 : isLight ? 0.016 : 0.025;
-  const canvas = isAmoled
-    ? '#000000'
-    : isLight
-      ? oklchToHex(0.93, neutralC * 1.1, seedHue)
-      : oklchToHex(0.145, neutralC, seedHue);
+  const neutralC = isLight ? 0.016 : 0.025;
+  const canvas = isLight
+    ? oklchToHex(0.93, neutralC * 1.1, seedHue)
+    : oklchToHex(0.145, neutralC, seedHue);
 
-  const surfaceLowest = isAmoled
-    ? '#000000'
-    : isLight
-      ? '#ffffff'
-      : oklchToHex(0.145, neutralC, seedHue);
-  const surface = isAmoled
-    ? '#050507'
-    : isLight
-      ? oklchToHex(0.98, neutralC * 0.6, seedHue)
-      : oklchToHex(0.165, neutralC * 1.05, seedHue);
-  const surfaceLow = isAmoled
-    ? '#0b0b0f'
-    : isLight
-      ? oklchToHex(0.96, neutralC * 0.9, seedHue)
-      : oklchToHex(0.19, neutralC * 1.1, seedHue);
-  const surfaceContainer = isAmoled
-    ? '#111116'
-    : isLight
-      ? oklchToHex(0.94, neutralC, seedHue)
-      : oklchToHex(0.225, neutralC * 1.15, seedHue);
-  const surfaceHigh = isAmoled
-    ? '#191920'
-    : isLight
-      ? oklchToHex(0.915, neutralC * 1.15, seedHue)
-      : oklchToHex(0.265, neutralC * 1.2, seedHue);
-  const surfaceHighest = isAmoled
-    ? '#22222b'
-    : isLight
-      ? oklchToHex(0.89, neutralC * 1.2, seedHue)
-      : oklchToHex(0.31, neutralC * 1.25, seedHue);
+  const surfaceLowest = isLight
+    ? '#ffffff'
+    : oklchToHex(0.145, neutralC, seedHue);
+  const surface = isLight
+    ? oklchToHex(0.98, neutralC * 0.6, seedHue)
+    : oklchToHex(0.165, neutralC * 1.05, seedHue);
+  const surfaceLow = isLight
+    ? oklchToHex(0.96, neutralC * 0.9, seedHue)
+    : oklchToHex(0.19, neutralC * 1.1, seedHue);
+  const surfaceContainer = isLight
+    ? oklchToHex(0.94, neutralC, seedHue)
+    : oklchToHex(0.225, neutralC * 1.15, seedHue);
+  const surfaceHigh = isLight
+    ? oklchToHex(0.915, neutralC * 1.15, seedHue)
+    : oklchToHex(0.265, neutralC * 1.2, seedHue);
+  const surfaceHighest = isLight
+    ? oklchToHex(0.89, neutralC * 1.2, seedHue)
+    : oklchToHex(0.31, neutralC * 1.25, seedHue);
 
-  const panelBase = isAmoled
-    ? oklchToHex(0.125, clamp(seedChroma * 0.22, 0.018, 0.032), seedHue)
-    : isLight
-      ? oklchToHex(0.935, clamp(seedChroma * 0.16, 0.016, 0.028), seedHue)
-      : oklchToHex(0.215, clamp(seedChroma * 0.28, 0.028, 0.044), seedHue);
+  const panelBase = isLight
+    ? oklchToHex(0.935, clamp(seedChroma * 0.16, 0.016, 0.028), seedHue)
+    : oklchToHex(0.215, clamp(seedChroma * 0.28, 0.028, 0.044), seedHue);
 
   let onSurface = ensureContrast(
     { l: isLight ? 0.2 : 0.92, c: 0.012, h: seedHue },
@@ -419,10 +433,7 @@ export function generateM3Scheme(
     clamp(seedChroma * 0.95, 0.12, 0.22),
     intersectionHue,
   );
-  const energyWash = hexToRgba(
-    energyStart,
-    isAmoled ? 0.1 : isLight ? 0.14 : 0.16,
-  );
+  const energyWash = hexToRgba(energyStart, isLight ? 0.14 : 0.16);
 
   return {
     '--canvas': canvas,
@@ -461,24 +472,16 @@ export function generateM3Scheme(
 
     '--tint-accent': primary,
     '--tint-on-accent': onPrimary,
-    '--tint-bar-bg': isAmoled
-      ? oklchToHex(0.16, clamp(seedChroma * 0.45, 0.03, 0.07), seedHue)
-      : isLight
-        ? oklchToHex(0.91, clamp(seedChroma * 0.35, 0.03, 0.06), seedHue)
-        : oklchToHex(0.265, clamp(seedChroma * 0.58, 0.045, 0.095), seedHue),
+    '--tint-bar-bg': isLight
+      ? oklchToHex(0.91, clamp(seedChroma * 0.35, 0.03, 0.06), seedHue)
+      : oklchToHex(0.265, clamp(seedChroma * 0.58, 0.045, 0.095), seedHue),
     '--tint-row-playing-bg': primaryContainer,
     '--tint-row-playing-fg': onPrimaryContainer,
   };
 }
 
 function setCache(key: string, value: string | null): void {
-  if (seedCache.size >= CACHE_LIMIT) {
-    const oldest = seedCache.keys().next().value;
-    if (oldest !== undefined) {
-      seedCache.delete(oldest);
-    }
-  }
-  seedCache.set(key, value);
+  putSeedLru(key, value);
   dirtySeedKeys.set(key, value);
 }
 
@@ -490,95 +493,114 @@ export async function extractSeedFromCoverUrl(
   coverUrl: string,
 ): Promise<string | null> {
   if (seedCache.has(coverUrl)) {
-    return seedCache.get(coverUrl) ?? null;
+    const hit = seedCache.get(coverUrl) ?? null;
+    seedCache.delete(coverUrl);
+    seedCache.set(coverUrl, hit);
+    return hit;
+  }
+
+  const inflight = inflightSeeds.get(coverUrl);
+  if (inflight) {
+    return inflight;
   }
 
   if (typeof document === 'undefined' || typeof Image === 'undefined') {
     return null;
   }
 
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.crossOrigin = 'anonymous';
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Failed to decode cover image'));
-      el.src = coverUrl;
-    });
+  const promise = (async () => {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to decode cover image'));
+        el.src = coverUrl;
+      });
 
-    const size = 48;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) {
+      const size = 48;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        setCache(coverUrl, null);
+        return null;
+      }
+
+      ctx.drawImage(img, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+
+      const buckets = new Map<
+        number,
+        { count: number; rSum: number; gSum: number; bSum: number }
+      >();
+
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3];
+        if (a < 128) continue;
+
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        // Skip near-black and near-white pixels
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        if (max < 24 || min > 238) continue;
+
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        const existing = buckets.get(key);
+        if (existing) {
+          existing.count += 1;
+          existing.rSum += r;
+          existing.gSum += g;
+          existing.bSum += b;
+        } else {
+          buckets.set(key, { count: 1, rSum: r, gSum: g, bSum: b });
+        }
+      }
+
+      let bestScore = -1;
+      let bestHex: string | null = null;
+      let bestChroma = 0;
+
+      for (const bucket of buckets.values()) {
+        const r = bucket.rSum / bucket.count;
+        const g = bucket.gSum / bucket.count;
+        const b = bucket.bSum / bucket.count;
+        const lch = rgbToOklch(r, g, b);
+        if (lch.l < 0.14 || lch.l > 0.94) continue;
+
+        const score = bucket.count * (0.35 + lch.c ** 1.4 * 12);
+        if (score > bestScore) {
+          bestScore = score;
+          bestHex = rgbToHex(r, g, b);
+          bestChroma = lch.c;
+        }
+      }
+
+      const result = bestHex != null && bestChroma >= 0.04 ? bestHex : null;
+      setCache(coverUrl, result);
+      return result;
+    } catch {
       setCache(coverUrl, null);
       return null;
+    } finally {
+      inflightSeeds.delete(coverUrl);
     }
+  })();
 
-    ctx.drawImage(img, 0, 0, size, size);
-    const { data } = ctx.getImageData(0, 0, size, size);
-
-    const buckets = new Map<
-      number,
-      { count: number; rSum: number; gSum: number; bSum: number }
-    >();
-
-    for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3];
-      if (a < 128) continue;
-
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-
-      // Skip near-black and near-white pixels
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      if (max < 24 || min > 238) continue;
-
-      const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-      const existing = buckets.get(key);
-      if (existing) {
-        existing.count += 1;
-        existing.rSum += r;
-        existing.gSum += g;
-        existing.bSum += b;
-      } else {
-        buckets.set(key, { count: 1, rSum: r, gSum: g, bSum: b });
-      }
-    }
-
-    let bestScore = -1;
-    let bestHex: string | null = null;
-    let bestChroma = 0;
-
-    for (const bucket of buckets.values()) {
-      const r = bucket.rSum / bucket.count;
-      const g = bucket.gSum / bucket.count;
-      const b = bucket.bSum / bucket.count;
-      const lch = rgbToOklch(r, g, b);
-      if (lch.l < 0.14 || lch.l > 0.94) continue;
-
-      const score = bucket.count * (0.35 + lch.c ** 1.4 * 12);
-      if (score > bestScore) {
-        bestScore = score;
-        bestHex = rgbToHex(r, g, b);
-        bestChroma = lch.c;
-      }
-    }
-
-    const result = bestHex != null && bestChroma >= 0.04 ? bestHex : null;
-    setCache(coverUrl, result);
-    return result;
-  } catch {
-    setCache(coverUrl, null);
-    return null;
-  }
+  inflightSeeds.set(coverUrl, promise);
+  return promise;
 }
 
 export function applyDynamicPalette(seedHex: string, mode: ThemeMode): void {
+  if (lastAppliedSeed === seedHex && lastAppliedMode === mode) {
+    return;
+  }
   lastAppliedSeed = seedHex;
+  lastAppliedMode = mode;
   if (typeof document === 'undefined') return;
   const tokens = generateM3Scheme(seedHex, mode);
   const root = document.documentElement;
@@ -589,6 +611,8 @@ export function applyDynamicPalette(seedHex: string, mode: ThemeMode): void {
 }
 
 export function clearDynamicPalette(): void {
+  lastAppliedSeed = null;
+  lastAppliedMode = null;
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   for (const key of appliedDynamicKeys) {
@@ -707,13 +731,10 @@ export function generateHeroPalette(
   const hue = parsed.c < 0.02 ? 230 : parsed.h;
   const chroma = clamp(parsed.c, 0.08, 0.16);
   const isLight = mode === 'light';
-  const isAmoled = mode === 'amoled';
 
   const pageBg = isLight
     ? oklchToHex(0.95, chroma * 0.24, hue)
-    : isAmoled
-      ? oklchToHex(0.14, chroma * 0.58, hue)
-      : oklchToHex(0.22, chroma * 0.72, hue);
+    : oklchToHex(0.22, chroma * 0.72, hue);
 
   const heroGradientTop = isLight
     ? oklchToHex(0.86, chroma * 0.45, hue)
@@ -770,9 +791,7 @@ export function generateHeroPalette(
 
   const rowBg = isLight
     ? oklchToHex(0.975, chroma * 0.18, hue)
-    : isAmoled
-      ? oklchToHex(0.18, chroma * 0.55, hue)
-      : oklchToHex(0.25, chroma * 0.68, hue);
+    : oklchToHex(0.25, chroma * 0.68, hue);
   const rowHoverBg = isLight
     ? oklchToHex(0.935, chroma * 0.26, hue)
     : oklchToHex(0.3, chroma * 0.74, hue);

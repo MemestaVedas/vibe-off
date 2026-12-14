@@ -1,18 +1,26 @@
 import { useEffect, useState } from 'react';
 
 import type { Track } from '../generated/typings';
-import { getCachedCover, getCover, subscribeCoverChange } from '../lib/cover';
+import {
+  type CoverSize,
+  getCachedCover,
+  getCover,
+  subscribeCoverChange,
+} from '../lib/cover';
 
 /**
  * Given a track (or null), get its associated cover as an Image src.
  * Pass `enabled = false` to defer IPC until a card enters the viewport.
+ * Defaults to `'thumb'` (256px WebP/JPEG) for fast list/grid rendering;
+ * pass `'full'` or `'stage'` for hero/fullscreen surfaces.
  */
 export default function useCover(
   track: Track | null,
   enabled = true,
+  size: CoverSize = 'thumb',
 ): string | null {
   const trackPath = track?.path ?? null;
-  const cached = trackPath != null ? getCachedCover(trackPath) : null;
+  const cached = trackPath != null ? getCachedCover(trackPath, size) : null;
   const [coverPath, setCoverPath] = useState<string | null>(cached ?? null);
 
   useEffect(() => {
@@ -21,11 +29,15 @@ export default function useCover(
       return;
     }
 
-    const unsubscribe = subscribeCoverChange(trackPath, (nextUrl) => {
-      setCoverPath(nextUrl);
-    });
+    const unsubscribe = subscribeCoverChange(
+      trackPath,
+      (nextUrl) => {
+        setCoverPath(nextUrl);
+      },
+      size,
+    );
 
-    const syncCached = getCachedCover(trackPath);
+    const syncCached = getCachedCover(trackPath, size);
     if (syncCached !== undefined) {
       setCoverPath(syncCached);
       return unsubscribe;
@@ -37,7 +49,7 @@ export default function useCover(
 
     let cancelled = false;
     const refreshCover = async () => {
-      const cover = await getCover(trackPath);
+      const cover = await getCover(trackPath, size);
       if (!cancelled) {
         setCoverPath(cover);
       }
@@ -48,7 +60,7 @@ export default function useCover(
       cancelled = true;
       unsubscribe();
     };
-  }, [trackPath, enabled]);
+  }, [trackPath, enabled, size]);
 
   return coverPath;
 }

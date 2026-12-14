@@ -1,6 +1,8 @@
 import { info, warn } from '@tauri-apps/plugin-log';
 
+import { registerCacheReset } from './cache-registry';
 import {
+  getArtHashForCoverUrl,
   getCover,
   getUpscaledCoverPath,
   isAlreadyUpscaledCoverUrl,
@@ -22,8 +24,9 @@ export type UpscaleOptions = {
   priority?: 'high' | 'low';
 };
 
-const CACHE_LIMIT = 16;
+const CACHE_LIMIT = 32;
 const WORKER_TILE_TIMEOUT_MS = 20_000;
+const WORKER_IDLE_HIBERNATE_MS = 90_000;
 
 type CachedUpscaleEntry = {
   url: string;
@@ -45,8 +48,8 @@ function safeLog(level: 'info' | 'warn', message: string): void {
   }
 }
 
-function makeCacheKey(coverUrl: string, targetMinDim: number): string {
-  return `${coverUrl}|${targetMinDim}`;
+function makeCacheKey(coverUrl: string): string {
+  return getArtHashForCoverUrl(coverUrl) ?? coverUrl;
 }
 
 function evictEntry(entry: CachedUpscaleEntry): void {
@@ -80,9 +83,9 @@ function setBoundedUpscaleCache(key: string, entry: CachedUpscaleEntry): void {
  */
 export function getCachedUpscaledCover(
   coverUrl: string,
-  targetMinDim = computeDefaultTargetDim(),
+  _targetMinDim = computeDefaultTargetDim(),
 ): string | undefined {
-  const key = makeCacheKey(coverUrl, targetMinDim);
+  const key = makeCacheKey(coverUrl);
   const hit = upscaleCache.get(key);
   if (!hit) return undefined;
   upscaleCache.delete(key);
@@ -99,6 +102,8 @@ export function clearUpscaledCoverCache(): void {
   }
   upscaleCache.clear();
 }
+
+registerCacheReset(clearUpscaledCoverCache);
 
 // =============================================================================
 // Dedicated Web Worker Bridge for RealESR-AnimeVideo-v3 x4 (WebGPU)
@@ -130,6 +135,29 @@ type ActiveWorkerJob = {
 let upscaleWorker: Worker | null = null;
 let nextJobId = 1;
 let activeWorkerJob: ActiveWorkerJob | null = null;
+let workerIdleTimerId: number | null = null;
+
+function clearWorkerIdleTimer(): void {
+  if (workerIdleTimerId !== null && typeof window !== 'undefined') {
+    window.clearTimeout(workerIdleTimerId);
+    workerIdleTimerId = null;
+  }
+}
+
+function scheduleWorkerHibernation(): void {
+  if (typeof window === 'undefined') return;
+  clearWorkerIdleTimer();
+  workerIdleTimerId = window.setTimeout(() => {
+    workerIdleTimerId = null;
+    if (activeWorkerJob === null && upscaleWorker !== null) {
+      resetWorker();
+      safeLog(
+        'info',
+        '[CoverUpscaler] Hibernated idle WebGPU worker after 90s to release VRAM',
+      );
+    }
+  }, WORKER_IDLE_HIBERNATE_MS);
+}
 
 function getBaseAssetUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -211,6 +239,7 @@ async function finalizeWorkerOutput(
 }
 
 function resetWorker(): void {
+  clearWorkerIdleTimer();
   if (upscaleWorker) {
     upscaleWorker.terminate();
     upscaleWorker = null;
@@ -273,6 +302,7 @@ function ensureWorker(): Worker | null {
 
       window.clearTimeout(job.timerId);
       activeWorkerJob = null;
+      scheduleWorkerHibernation();
 
       if (msg.type === 'error') {
         job.resolve({ status: msg.cancelled ? 'cancelled' : 'failed' });
@@ -343,6 +373,7 @@ function runWorkerNeuralSr(
   if (!worker) {
     return Promise.resolve({ status: 'failed' });
   }
+  clearWorkerIdleTimer();
 
   if (activeWorkerJob) {
     const prev = activeWorkerJob;
@@ -396,17 +427,6 @@ function runWorkerNeuralSr(
     };
     worker.postMessage(req, [rgbaBuffer]);
   });
-}
-
-async function blobToBase64(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
 }
 
 // =============================================================================
@@ -926,7 +946,7 @@ export async function upscaleCoverForStage(
     return cached;
   }
 
-  const key = makeCacheKey(coverUrl, targetMinDim);
+  const key = makeCacheKey(coverUrl);
   const inflight = inflightUpscales.get(key);
   if (inflight) {
     if (priority === 'high' && activeWorkerJob) {
@@ -975,11 +995,11 @@ export async function upscaleCoverForStage(
         );
 
         if (trackPath) {
-          const base64 = await blobToBase64(neural.blob);
+          const buffer = await neural.blob.arrayBuffer();
           const diskUrl = await saveUpscaledCover(
             trackPath,
             neural.ext,
-            base64,
+            buffer,
           );
           if (diskUrl) {
             setBoundedUpscaleCache(key, { url: diskUrl, isObjectUrl: false });
@@ -1028,7 +1048,7 @@ export async function preloadTrackCover(
   priority: 'high' | 'low' = 'low',
 ): Promise<string | null> {
   try {
-    const coverUrl = await getCover(trackPath);
+    const coverUrl = await getCover(trackPath, 'stage');
     if (!coverUrl) {
       return null;
     }
