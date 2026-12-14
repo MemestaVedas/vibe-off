@@ -5,8 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import type React from 'react';
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
+import type { UnitFontProfile } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
@@ -21,21 +22,36 @@ import Icon from './Icon';
 
 type Props = {
   artist: ArtistSummary;
+  isFavourited?: boolean;
+  unitProfiles?: UnitFontProfile[];
 };
 
-export default function ArtistCard({ artist }: Props) {
+const EMPTY_UNIT_PROFILES: UnitFontProfile[] = [];
+
+function ArtistCardInner({
+  artist,
+  isFavourited: isFavouritedProp,
+  unitProfiles: unitProfilesProp,
+}: Props) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const rqClient = useQueryClient();
   const { ref, inView } = useInView<HTMLDivElement>();
   const coverUrl = useCover(artist.coverTrack, inView);
   const { tilePalette } = useCoverPalette(coverUrl, inView);
-  const { data: favouriteArtists = [] } = useQuery(favouriteArtistsQuery);
-  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
+  const { data: favouriteArtists = [] } = useQuery({
+    ...favouriteArtistsQuery,
+    enabled: isFavouritedProp === undefined,
+  });
+  const { data: queriedUnitProfiles = EMPTY_UNIT_PROFILES } = useQuery({
+    ...unitFontProfilesQuery,
+    enabled: unitProfilesProp === undefined,
+  });
+  const unitProfiles = unitProfilesProp ?? queriedUnitProfiles;
 
-  const isFavourited = favouriteArtists.some(
-    (fav) => fav.artist_name === artist.name,
-  );
+  const isFavourited =
+    isFavouritedProp ??
+    favouriteArtists.some((fav) => fav.artist_name === artist.name);
 
   const toggleFav = useMutation({
     mutationFn: async () => {
@@ -243,6 +259,9 @@ export default function ArtistCard({ artist }: Props) {
     </div>
   );
 }
+
+const ArtistCard = memo(ArtistCardInner);
+export default ArtistCard;
 
 const styles = stylex.create({
   tile: {

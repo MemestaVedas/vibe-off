@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import AlbumCard from '../components/AlbumCard';
 import LibraryPageHeader, {
@@ -10,11 +10,12 @@ import LibraryPageHeader, {
   type SortMenuOption,
 } from '../components/LibraryPageHeader';
 import TrackListStates from '../components/TrackListStates';
-import Scrollable from '../elements/Scrollable';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
+import VirtualizedGrid from '../elements/VirtualizedGrid';
+import type { AlbumSummary } from '../lib/library-collections';
 import { buildAlbums } from '../lib/library-collections';
-import { allTracksQuery } from '../lib/queries';
+import { allTracksQuery, unitFontProfilesQuery } from '../lib/queries';
 import useLibraryStore from '../lib/store';
 import { stripAccents } from '../lib/utils-library';
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/albums/')({
 function ViewAlbumsGrid() {
   const { t } = useLingui();
   const { data: tracks = [], isLoading } = useQuery(allTracksQuery);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
   const globalSearch = useLibraryStore((state) => state.search);
 
   const [localFilter, setLocalFilter] = useState('');
@@ -142,6 +144,15 @@ function ViewAlbumsGrid() {
   const activeSortLabel =
     sortOptions.find((opt) => opt.active)?.label ?? t`Album`;
 
+  const renderAlbum = useCallback(
+    (album: AlbumSummary) => (
+      <AlbumCard album={album} unitProfiles={unitProfiles} />
+    ),
+    [unitProfiles],
+  );
+  const getAlbumKey = useCallback((album: AlbumSummary) => album.id, []);
+  const estimateRowHeight = useCallback((colWidth: number) => colWidth, []);
+
   return (
     <View>
       <div {...stylex.props(styles.page)}>
@@ -180,13 +191,15 @@ function ViewAlbumsGrid() {
                 </ViewMessage.Sub>
               </ViewMessage.Notice>
             ) : (
-              <Scrollable>
-                <div {...stylex.props(styles.grid)}>
-                  {filteredAlbums.map((album) => (
-                    <AlbumCard key={album.id} album={album} />
-                  ))}
-                </div>
-              </Scrollable>
+              <VirtualizedGrid
+                items={filteredAlbums}
+                getKey={getAlbumKey}
+                minColumnWidth={168}
+                columnGap={16}
+                rowGap={16}
+                estimateRowHeight={estimateRowHeight}
+                renderItem={renderAlbum}
+              />
             )}
           </TrackListStates>
         </div>
@@ -207,15 +220,6 @@ const styles = stylex.create({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))',
-    rowGap: '16px',
-    columnGap: '16px',
-    paddingTop: '4px',
-    paddingBottom: '28px',
-    paddingInline: '24px',
   },
   resetBtn: {
     borderWidth: 0,

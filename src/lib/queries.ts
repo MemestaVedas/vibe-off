@@ -88,3 +88,11 @@ export const unitFontProfilesQuery = {
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 };
+
+export const compilationAlbumsQuery = {
+  queryKey: ['compilation_albums'],
+  queryFn: () => DatabaseBridge.getCompilationAlbums(),
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+};

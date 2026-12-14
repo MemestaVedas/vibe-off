@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import FolderCard from '../components/FolderCard';
 import LibraryPageHeader, {
@@ -10,9 +10,10 @@ import LibraryPageHeader, {
   type SortMenuOption,
 } from '../components/LibraryPageHeader';
 import TrackListStates from '../components/TrackListStates';
-import Scrollable from '../elements/Scrollable';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
+import VirtualizedGrid from '../elements/VirtualizedGrid';
+import type { FolderSummary } from '../lib/library-collections';
 import { buildFolders } from '../lib/library-collections';
 import { allTracksQuery } from '../lib/queries';
 import useLibraryStore from '../lib/store';
@@ -119,6 +120,13 @@ function ViewFoldersGrid() {
   const activeSortLabel =
     sortOptions.find((opt) => opt.active)?.label ?? t`Name`;
 
+  const renderFolder = useCallback(
+    (folder: FolderSummary) => <FolderCard folder={folder} />,
+    [],
+  );
+  const getFolderKey = useCallback((folder: FolderSummary) => folder.id, []);
+  const estimateRowHeight = useCallback(() => 78, []);
+
   return (
     <View>
       <div {...stylex.props(styles.page)}>
@@ -157,13 +165,15 @@ function ViewFoldersGrid() {
                 </ViewMessage.Sub>
               </ViewMessage.Notice>
             ) : (
-              <Scrollable>
-                <div {...stylex.props(styles.grid)}>
-                  {filteredFolders.map((folder) => (
-                    <FolderCard key={folder.id} folder={folder} />
-                  ))}
-                </div>
-              </Scrollable>
+              <VirtualizedGrid
+                items={filteredFolders}
+                getKey={getFolderKey}
+                minColumnWidth={280}
+                columnGap={12}
+                rowGap={12}
+                estimateRowHeight={estimateRowHeight}
+                renderItem={renderFolder}
+              />
             )}
           </TrackListStates>
         </div>
@@ -184,15 +194,6 @@ const styles = stylex.create({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-    rowGap: '12px',
-    columnGap: '12px',
-    paddingTop: '4px',
-    paddingBottom: '28px',
-    paddingInline: '24px',
   },
   resetBtn: {
     borderWidth: 0,

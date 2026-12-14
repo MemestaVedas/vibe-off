@@ -163,7 +163,16 @@ function compareAlbumTracks(a: Track, b: Track): number {
   return a.title.localeCompare(b.title);
 }
 
+const albumsCache = new WeakMap<Track[], AlbumSummary[]>();
+const artistsCache = new WeakMap<Track[], ArtistSummary[]>();
+const foldersCache = new WeakMap<Track[], FolderSummary[]>();
+
 export function buildAlbums(tracks: Track[]): AlbumSummary[] {
+  const cached = albumsCache.get(tracks);
+  if (cached) {
+    return cached;
+  }
+
   const groups = new Map<string, Track[]>();
 
   for (const track of tracks) {
@@ -236,10 +245,16 @@ export function buildAlbums(tracks: Track[]): AlbumSummary[] {
   }
 
   albums.sort((a, b) => a.name.localeCompare(b.name));
+  albumsCache.set(tracks, albums);
   return albums;
 }
 
 export function buildArtists(tracks: Track[]): ArtistSummary[] {
+  const cached = artistsCache.get(tracks);
+  if (cached) {
+    return cached;
+  }
+
   const byArtist = new Map<string, Track[]>();
 
   for (const track of tracks) {
@@ -296,6 +311,7 @@ export function buildArtists(tracks: Track[]): ArtistSummary[] {
   }
 
   artists.sort((a, b) => a.name.localeCompare(b.name));
+  artistsCache.set(tracks, artists);
   return artists;
 }
 
@@ -326,6 +342,11 @@ export function getParentDirectory(filePath: string): {
 }
 
 export function buildFolders(tracks: Track[]): FolderSummary[] {
+  const cached = foldersCache.get(tracks);
+  if (cached) {
+    return cached;
+  }
+
   const byFolder = new Map<
     string,
     { name: string; parentPath: string; tracks: Track[] }
@@ -373,6 +394,7 @@ export function buildFolders(tracks: Track[]): FolderSummary[] {
   }
 
   folders.sort((a, b) => a.name.localeCompare(b.name));
+  foldersCache.set(tracks, folders);
   return folders;
 }
 

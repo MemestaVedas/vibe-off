@@ -38,36 +38,44 @@ function PlayerEvents() {
   const coverUpscalingEnabled = config?.ui_cover_upscaling ?? true;
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!coverUpscalingEnabled) {
-      return;
-    }
-
+  const currentPath = playingTrack?.path ?? null;
+  const nextCandidatePath = (() => {
+    if (!coverUpscalingEnabled) return null;
     const candidates = selectPreloadCandidates(
       playingTrack,
       queue,
       queueCursor,
-      2,
+      1,
     );
-    if (candidates.length === 0) {
+    return candidates.find((c) => c.priority === 'low')?.path ?? null;
+  })();
+
+  useEffect(() => {
+    if (!coverUpscalingEnabled || !currentPath) {
       return;
     }
 
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        for (const candidate of candidates) {
-          if (cancelled) break;
-          await preloadTrackCover(candidate.path, candidate.priority);
-        }
-      })();
-    }, 250);
+    let nextTimer: number | null = null;
+    const currentTimer = window.setTimeout(() => {
+      if (cancelled || document.visibilityState === 'hidden') return;
+      void preloadTrackCover(currentPath, 'high').then(() => {
+        if (cancelled || !nextCandidatePath) return;
+        nextTimer = window.setTimeout(() => {
+          if (cancelled || document.visibilityState === 'hidden') return;
+          void preloadTrackCover(nextCandidatePath, 'low');
+        }, 2500);
+      });
+    }, 450);
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(currentTimer);
+      if (nextTimer !== null) {
+        window.clearTimeout(nextTimer);
+      }
     };
-  }, [playingTrack, queue, queueCursor, coverUpscalingEnabled]);
+  }, [currentPath, nextCandidatePath, coverUpscalingEnabled]);
 
   useEffect(() => {
     function handleAudioError(error: MediaError) {

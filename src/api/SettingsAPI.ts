@@ -11,6 +11,8 @@ import ConfigBridge from '../lib/bridge-config';
 import SettingsBridge from '../lib/bridge-settings';
 import { loadTranslation } from '../lib/i18n';
 import player from '../lib/player';
+import { allPlaylistsQuery, allTracksQuery } from '../lib/queries';
+import queryClient from '../lib/query-client';
 import { getTheme } from '../lib/themes';
 import toastManager from '../lib/toast-manager';
 import useUIStore from '../lib/ui-store';
@@ -34,34 +36,29 @@ let did_init = false;
 /**
  * Init all settings, then show the app
  */
-async function init(then: () => void): Promise<void> {
+async function init(): Promise<void> {
   if (did_init) return;
 
   did_init = true;
 
-  // Blocking (the window should not be shown until it's done)
-  const [theme, config] = await Promise.all([
-    getCurrentWindow()
-      .theme()
-      .then((maybeTheme) => maybeTheme ?? 'light'),
-    ConfigBridge.getAll(),
-  ]);
+  // Blocking (the window should not be shown until theme & zoom are applied)
+  const initialConfig =
+    window.__MUSEEKS_INITIAL_CONFIG ?? (await ConfigBridge.getAll());
+  const theme = await getCurrentWindow()
+    .theme()
+    .then((maybeTheme) => maybeTheme ?? 'light');
 
-  const color = config.ui_accent_color ?? DEFAULT_MAIN_COLOR;
+  const color = initialConfig.ui_accent_color ?? DEFAULT_MAIN_COLOR;
   applyThemeToUI(theme);
   applyUIMainColorToUI(color);
-  applyAmoledToUI(config.ui_amoled);
-  applySmoothScrollToUI(config.ui_smooth_scrolling);
-  await applyZoomToUI(config.ui_zoom);
+  applySmoothScrollToUI(initialConfig.ui_smooth_scrolling);
+  await applyZoomToUI(initialConfig.ui_zoom);
 
-  // Hydrate app-local cache before showing / restoring session
-  await hydrateAppCache();
-
-  // Show the app and apply persisted menu bar visibility
+  // Show the app immediately; hydrate caches and restore session non-blocking
   await SettingsBridge.showWindow();
   info('UI is ready!');
 
-  // Non-blocking, these can be done later
+  void hydrateAppCache();
   checkForLibraryRefresh().catch(logAndNotifyError);
   checkForUpdate({ silentFail: true }).catch(logAndNotifyError);
 
@@ -74,11 +71,9 @@ async function init(then: () => void): Promise<void> {
     await player.start(initialQueue, initialQueue[0].id, {
       type: 'file_associations',
     });
-  } else if (config.ui_remember_position) {
+  } else if (initialConfig.ui_remember_position) {
     restorePlaybackSession().catch(logAndNotifyError);
   }
-
-  then();
 }
 
 const setLanguage = async (language: Config['language']): Promise<void> => {
@@ -154,11 +149,6 @@ const applyUIMainColorToUI = (mainColor: Config['ui_accent_color']) => {
   useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
 };
 
-function applyAmoledToUI(amoled: boolean): void {
-  document.documentElement.dataset.amoled = amoled ? 'true' : 'false';
-  useUIStore.getState().setAmoled(amoled);
-}
-
 function applySmoothScrollToUI(smooth: boolean): void {
   document.documentElement.dataset.smoothScroll = smooth ? 'true' : 'false';
 }
@@ -174,11 +164,6 @@ async function applyZoomToUI(zoom: number): Promise<void> {
   } catch {
     // Ignore outside Tauri webview (e.g. browser tests)
   }
-}
-
-async function setAmoled(amoled: boolean): Promise<void> {
-  applyAmoledToUI(amoled);
-  await ConfigBridge.set('ui_amoled', amoled);
 }
 
 async function setSmoothScrolling(smooth: boolean): Promise<void> {
@@ -259,7 +244,11 @@ async function checkForLibraryRefresh(): Promise<void> {
   const autorefreshEnabled = ConfigBridge.getInitial('library_autorefresh');
 
   if (autorefreshEnabled) {
-    void LibraryAPI.scan();
+    await LibraryAPI.scan();
+    await Promise.allSettled([
+      queryClient.invalidateQueries({ queryKey: allTracksQuery.queryKey }),
+      queryClient.invalidateQueries({ queryKey: allPlaylistsQuery.queryKey }),
+    ]);
   }
 }
 
@@ -292,7 +281,6 @@ const SettingsAPI = {
   applyThemeToUI,
   setUIMainColor,
   applyUIMainColorToUI,
-  setAmoled,
   setSmoothScrolling,
   setZoom,
   setTracksDensity,

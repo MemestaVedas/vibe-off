@@ -21,7 +21,6 @@ import TitleBar from '../components/TitleBar';
 import Toasts from '../components/Toasts';
 import VocalStageOverlay from '../components/VocalStageOverlay';
 import useDynamicTheme from '../hooks/useDynamicTheme';
-import useInvalidate from '../hooks/useInvalidate';
 import { configQuery } from '../lib/queries';
 import queryClient from '../lib/query-client';
 import { logAndNotifyError } from '../lib/utils';
@@ -49,13 +48,12 @@ export const Route = createRootRoute({
 });
 
 function ViewRoot() {
-  const invalidate = useInvalidate();
   const { t } = useLingui();
   useDynamicTheme();
 
   useEffect(() => {
-    SettingsAPI.init(invalidate).catch(logAndNotifyError);
-  }, [invalidate]);
+    SettingsAPI.init().catch(logAndNotifyError);
+  }, []);
 
   const location = useLocation();
 

@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import type React from 'react';
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
+import type { UnitFontProfile } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
@@ -18,15 +19,22 @@ import Icon from './Icon';
 
 type Props = {
   album: AlbumSummary;
+  unitProfiles?: UnitFontProfile[];
 };
 
-export default function AlbumCard({ album }: Props) {
+const EMPTY_UNIT_PROFILES: UnitFontProfile[] = [];
+
+function AlbumCardInner({ album, unitProfiles: unitProfilesProp }: Props) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const { ref, inView } = useInView<HTMLDivElement>();
   const coverUrl = useCover(album.coverTrack, inView);
   const { tilePalette } = useCoverPalette(coverUrl, inView);
-  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
+  const { data: queriedUnitProfiles = EMPTY_UNIT_PROFILES } = useQuery({
+    ...unitFontProfilesQuery,
+    enabled: unitProfilesProp === undefined,
+  });
+  const unitProfiles = unitProfilesProp ?? queriedUnitProfiles;
 
   const fontExpr = useMemo(
     () =>
@@ -198,6 +206,9 @@ export default function AlbumCard({ album }: Props) {
     </div>
   );
 }
+
+const AlbumCard = memo(AlbumCardInner);
+export default AlbumCard;
 
 const styles = stylex.create({
   card: {

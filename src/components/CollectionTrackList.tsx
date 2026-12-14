@@ -20,6 +20,7 @@ import type { Config, Playlist, Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
 import useInvalidate from '../hooks/useInvalidate';
+import useInView from '../hooks/useInView';
 import usePlayingTrackID from '../hooks/usePlayingTrackID';
 import BridgeDatabase from '../lib/bridge-database';
 import {
@@ -49,21 +50,28 @@ type Props = {
 };
 
 function RowThumb({ track }: { track: Track }) {
-  const url = useCover(track);
+  const { ref, inView } = useInView<HTMLDivElement>();
+  const url = useCover(track, inView);
   if (url == null) {
     return (
-      <div {...stylex.props(styles.rowThumbFallback)} aria-hidden="true">
+      <div
+        ref={ref}
+        {...stylex.props(styles.rowThumbFallback)}
+        aria-hidden="true"
+      >
         <Icon name="musicalNotes" size={16} />
       </div>
     );
   }
   return (
-    <img
-      src={url}
-      alt=""
-      draggable={false}
-      {...stylex.props(styles.rowThumb)}
-    />
+    <div ref={ref} {...stylex.props(styles.rowThumb)}>
+      <img
+        src={url}
+        alt=""
+        draggable={false}
+        {...stylex.props(styles.rowThumb)}
+      />
+    </div>
   );
 }
 

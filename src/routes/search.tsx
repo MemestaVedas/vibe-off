@@ -10,8 +10,12 @@ import TrackList from '../components/TrackList';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
 import useGlobalTrackListStatus from '../hooks/useGlobalTrackListStatus';
-import DatabaseBridge from '../lib/bridge-database';
-import { configQuery, searchTracksQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  configQuery,
+  searchTracksQuery,
+} from '../lib/queries';
+import queryClient from '../lib/query-client';
 import type { QueueOrigin } from '../types/museeks';
 
 const QUEUE_ORIGIN: QueueOrigin = { type: 'library' };
@@ -22,7 +26,7 @@ export const Route = createFileRoute('/search')({
     q: typeof search.q === 'string' ? search.q : '',
   }),
   loader: async () => {
-    const playlists = await DatabaseBridge.getAllPlaylists();
+    const playlists = await queryClient.ensureQueryData(allPlaylistsQuery);
     return { playlists };
   },
 });

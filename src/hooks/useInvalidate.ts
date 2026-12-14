@@ -2,14 +2,43 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
-import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  allTracksQuery,
+  compilationAlbumsQuery,
+  configQuery,
+} from '../lib/queries';
 import { logAndNotifyError } from '../lib/utils';
 
 /**
- * Hook returning a function to be manually called after anything that represents
- * a mutation. Particularly useful if you cannot use `useInvalidate` in case you
- * need to pass a custom value to its callback, or if you are going to break the
- * rule of hooks.
+ * Invalidate only the config query after a Settings UI/Audio change.
+ */
+export function useInvalidateConfig() {
+  const queryClient = useQueryClient();
+
+  return useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: configQuery.queryKey });
+  }, [queryClient]);
+}
+
+/**
+ * Invalidate only playlists and route loaders after a playlist mutation.
+ */
+export function useInvalidatePlaylists() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useCallback(async () => {
+    return Promise.allSettled([
+      queryClient.invalidateQueries({ queryKey: allPlaylistsQuery.queryKey }),
+      router.invalidate(),
+    ]);
+  }, [queryClient, router]);
+}
+
+/**
+ * Hook returning a function to invalidate all library/playlist/config queries
+ * after a library-wide mutation (scan, track edit/remove, reset).
  */
 export default function useInvalidate() {
   const queryClient = useQueryClient();
@@ -17,12 +46,12 @@ export default function useInvalidate() {
 
   return useCallback(async () => {
     return Promise.allSettled([
-      // Invalidate queries so data is refetched and the UI shows a loading state
-      // instead of a misleading "no tracks in the library" message
       queryClient.invalidateQueries({ queryKey: allTracksQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: allPlaylistsQuery.queryKey }),
+      queryClient.invalidateQueries({
+        queryKey: compilationAlbumsQuery.queryKey,
+      }),
       queryClient.invalidateQueries({ queryKey: configQuery.queryKey }),
-      // Reload the route data
       router.invalidate(),
     ]);
   }, [queryClient, router]);
@@ -47,5 +76,24 @@ export function useInvalidateCallback<T extends Callback>(
         .finally(invalidate);
     },
     [callback, invalidate],
+  );
+}
+
+/**
+ * Helper hook for config-only mutations so toggling audio/UI flags never
+ * triggers a full library refetch.
+ */
+export function useInvalidateConfigCallback<T extends Callback>(
+  callback: T,
+): (...args: Parameters<T>) => Promise<void> {
+  const invalidateConfig = useInvalidateConfig();
+
+  return useCallback(
+    async (...args: Parameters<T>) => {
+      await callback(...args)
+        .catch(logAndNotifyError)
+        .finally(invalidateConfig);
+    },
+    [callback, invalidateConfig],
   );
 }

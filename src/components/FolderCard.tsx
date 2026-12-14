@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import type React from 'react';
-import { useCallback } from 'react';
+import { memo, useCallback } from 'react';
 
 import useCover from '../hooks/useCover';
 import useInView from '../hooks/useInView';
@@ -21,7 +21,7 @@ type Props = {
   folder: FolderSummary;
 };
 
-export default function FolderCard({ folder }: Props) {
+function FolderCardInner({ folder }: Props) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const { ref, inView } = useInView<HTMLDivElement>();
@@ -162,6 +162,9 @@ export default function FolderCard({ folder }: Props) {
     </div>
   );
 }
+
+const FolderCard = memo(FolderCardInner);
+export default FolderCard;
 
 const styles = stylex.create({
   card: {

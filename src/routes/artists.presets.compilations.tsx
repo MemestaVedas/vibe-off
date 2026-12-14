@@ -14,8 +14,12 @@ import useFocusedAlbum, {
   validateFocusedAlbumSearch,
 } from '../hooks/useFocusedAlbum';
 import useGlobalTrackListStatus from '../hooks/useGlobalTrackListStatus';
-import DatabaseBridge from '../lib/bridge-database';
-import { configQuery } from '../lib/queries';
+import {
+  allPlaylistsQuery,
+  compilationAlbumsQuery,
+  configQuery,
+} from '../lib/queries';
+import queryClient from '../lib/query-client';
 import type { QueueOrigin } from '../types/museeks';
 
 export const Route = createFileRoute('/artists/presets/compilations')({
@@ -23,8 +27,8 @@ export const Route = createFileRoute('/artists/presets/compilations')({
   validateSearch: validateFocusedAlbumSearch,
   loader: async () => {
     const [albums, playlists] = await Promise.all([
-      DatabaseBridge.getCompilationAlbums(),
-      DatabaseBridge.getAllPlaylists(),
+      queryClient.ensureQueryData(compilationAlbumsQuery),
+      queryClient.ensureQueryData(allPlaylistsQuery),
     ]);
 
     return { albums, playlists };

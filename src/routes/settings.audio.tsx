@@ -5,7 +5,10 @@ import { createFileRoute } from '@tanstack/react-router';
 import SettingsAPI from '../api/SettingsAPI';
 import * as Setting from '../components/Setting';
 import CheckboxSetting from '../components/SettingCheckbox';
-import useInvalidate, { useInvalidateCallback } from '../hooks/useInvalidate';
+import {
+  useInvalidateConfig,
+  useInvalidateConfigCallback,
+} from '../hooks/useInvalidate';
 import player from '../lib/player';
 import { configQuery } from '../lib/queries';
 import { logAndNotifyError } from '../lib/utils';
@@ -17,7 +20,7 @@ export const Route = createFileRoute('/settings/audio')({
 function ViewSettingsAudio() {
   const config = useSuspenseQuery(configQuery).data;
 
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateConfig();
   const { t } = useLingui();
 
   return (
@@ -44,7 +47,9 @@ function ViewSettingsAudio() {
           title={t`Follow playing track`}
           description={t`Automatically follow the currently playing track (only when the app is not focused)`}
           value={config.audio_follow_playing_track}
-          onChange={useInvalidateCallback(SettingsAPI.toggleFollowPlayingTrack)}
+          onChange={useInvalidateConfigCallback(
+            SettingsAPI.toggleFollowPlayingTrack,
+          )}
         />
       </Setting.Section>
     </>

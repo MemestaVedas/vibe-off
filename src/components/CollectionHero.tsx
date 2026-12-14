@@ -79,7 +79,7 @@ export default function CollectionHero({
 }: Props) {
   const { t } = useLingui();
   const primaryTrack = coverTracks[0] ?? null;
-  const primaryCover = useCover(primaryTrack);
+  const primaryCover = useCover(primaryTrack, true, 'full');
   const progressiveBlur = useProgressiveBlur(primaryCover);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 

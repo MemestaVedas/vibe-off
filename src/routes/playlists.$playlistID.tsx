@@ -25,7 +25,8 @@ import {
   getPrimaryArtist,
 } from '../lib/library-collections';
 import player from '../lib/player';
-import { allPlaylistsQuery, configQuery } from '../lib/queries';
+import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
+import queryClient from '../lib/query-client';
 import { filterTracks, stripAccents } from '../lib/utils-library';
 import type { QueueOrigin } from '../types/museeks';
 
@@ -33,6 +34,22 @@ export const Route = createFileRoute('/playlists/$playlistID')({
   component: ViewPlaylistDetails,
   loader: async ({ params }) => {
     try {
+      const [playlists, allTracks] = await Promise.all([
+        queryClient.ensureQueryData(allPlaylistsQuery),
+        queryClient.ensureQueryData(allTracksQuery),
+      ]);
+
+      const cachedPlaylist = playlists.find((p) => p.id === params.playlistID);
+      if (cachedPlaylist) {
+        const trackById = new Map(allTracks.map((t) => [t.id, t]));
+        const playlistTracks = cachedPlaylist.tracks
+          .map((id) => trackById.get(id))
+          .filter((t): t is Track => t !== undefined);
+        if (playlistTracks.length === cachedPlaylist.tracks.length) {
+          return { playlist: cachedPlaylist, playlistTracks };
+        }
+      }
+
       const playlist = await DatabaseBridge.getPlaylist(params.playlistID);
       const playlistTracks = await DatabaseBridge.getTracks(playlist.tracks);
 

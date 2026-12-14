@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import ArtistCard from '../components/ArtistCard';
 import Icon from '../components/Icon';
@@ -11,11 +11,16 @@ import LibraryPageHeader, {
   type SortMenuOption,
 } from '../components/LibraryPageHeader';
 import TrackListStates from '../components/TrackListStates';
-import Scrollable from '../elements/Scrollable';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
+import VirtualizedGrid from '../elements/VirtualizedGrid';
+import type { ArtistSummary } from '../lib/library-collections';
 import { buildArtists } from '../lib/library-collections';
-import { allTracksQuery } from '../lib/queries';
+import {
+  allTracksQuery,
+  favouriteArtistsQuery,
+  unitFontProfilesQuery,
+} from '../lib/queries';
 import useLibraryStore from '../lib/store';
 import { stripAccents } from '../lib/utils-library';
 
@@ -29,7 +34,14 @@ export const Route = createFileRoute('/artists/')({
 function ViewArtistsGrid() {
   const { t } = useLingui();
   const { data: tracks = [], isLoading } = useQuery(allTracksQuery);
+  const { data: favouriteArtists = [] } = useQuery(favouriteArtistsQuery);
+  const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
   const globalSearch = useLibraryStore((state) => state.search);
+
+  const favouriteArtistSet = useMemo(
+    () => new Set(favouriteArtists.map((fav) => fav.artist_name)),
+    [favouriteArtists],
+  );
 
   const [localFilter, setLocalFilter] = useState('');
   const [qualityFilter, setQualityFilter] = useState<ArtistFilter>('all');
@@ -126,6 +138,22 @@ function ViewArtistsGrid() {
   const activeSortLabel =
     sortOptions.find((opt) => opt.active)?.label ?? t`Artist`;
 
+  const renderArtist = useCallback(
+    (artist: ArtistSummary) => (
+      <ArtistCard
+        artist={artist}
+        isFavourited={favouriteArtistSet.has(artist.name)}
+        unitProfiles={unitProfiles}
+      />
+    ),
+    [favouriteArtistSet, unitProfiles],
+  );
+  const getArtistKey = useCallback((artist: ArtistSummary) => artist.name, []);
+  const estimateRowHeight = useCallback(
+    (colWidth: number) => colWidth + 50,
+    [],
+  );
+
   return (
     <View>
       <div {...stylex.props(styles.page)}>
@@ -175,13 +203,15 @@ function ViewArtistsGrid() {
                 </ViewMessage.Sub>
               </ViewMessage.Notice>
             ) : (
-              <Scrollable>
-                <div {...stylex.props(styles.grid)}>
-                  {filteredArtists.map((artist) => (
-                    <ArtistCard key={artist.name} artist={artist} />
-                  ))}
-                </div>
-              </Scrollable>
+              <VirtualizedGrid
+                items={filteredArtists}
+                getKey={getArtistKey}
+                minColumnWidth={168}
+                columnGap={14}
+                rowGap={14}
+                estimateRowHeight={estimateRowHeight}
+                renderItem={renderArtist}
+              />
             )}
           </TrackListStates>
         </div>
@@ -202,15 +232,6 @@ const styles = stylex.create({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))',
-    rowGap: '14px',
-    columnGap: '14px',
-    paddingTop: '4px',
-    paddingBottom: '28px',
-    paddingInline: '24px',
   },
   compilationsPill: {
     display: 'inline-flex',

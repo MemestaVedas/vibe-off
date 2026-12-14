@@ -25,8 +25,15 @@ const ARTWORK_VERTICAL_CLEARANCE = 140;
  * About metadata card, synced Lyrics tab, and Queue tab.
  */
 export default function NowPlayingPanel() {
-  const { t } = useLingui();
   const panelOpen = useUIStore((state) => state.panelOpen);
+  if (!panelOpen) {
+    return null;
+  }
+  return <NowPlayingPanelInner />;
+}
+
+function NowPlayingPanelInner() {
+  const { t } = useLingui();
   const panelTab = useUIStore((state) => state.panelTab);
   const panelWidth = useUIStore((state) => state.panelWidth);
   const setPanelTab = useUIStore((state) => state.setPanelTab);
@@ -46,7 +53,7 @@ export default function NowPlayingPanel() {
   const [maxPanelWidth, setMaxPanelWidth] = useState(460);
 
   const track = usePlayingTrack();
-  const coverUrl = useCover(track);
+  const coverUrl = useCover(track, true, 'full');
   const elapsed = usePlayingTrackCurrentTime();
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
@@ -101,10 +108,6 @@ export default function NowPlayingPanel() {
   }, []);
 
   useEffect(() => {
-    if (!panelOpen) {
-      return;
-    }
-
     const syncLimits = () => {
       const nextMax = computeMaxWidth();
       setMaxPanelWidth(nextMax);
@@ -119,7 +122,7 @@ export default function NowPlayingPanel() {
     syncLimits();
     window.addEventListener('resize', syncLimits);
     return () => window.removeEventListener('resize', syncLimits);
-  }, [panelOpen, computeMaxWidth, setPanelWidth]);
+  }, [computeMaxWidth, setPanelWidth]);
 
   useEffect(() => {
     if (!lightboxOpen) {
@@ -189,10 +192,6 @@ export default function NowPlayingPanel() {
     },
     [panelWidth, computeMaxWidth, setPanelWidth],
   );
-
-  if (!panelOpen) {
-    return null;
-  }
 
   const clampedWidth = Math.max(
     MIN_PANEL_WIDTH,

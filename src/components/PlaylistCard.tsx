@@ -4,7 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useNavigate } from '@tanstack/react-router';
 import { Menu, MenuItem, PredefinedMenuItem } from '@tauri-apps/api/menu';
 import type React from 'react';
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
 import PlaylistsAPI from '../api/PlaylistsAPI';
 import type { Track } from '../generated/typings';
@@ -44,7 +44,7 @@ function MosaicTile({ track, enabled }: { track: Track; enabled: boolean }) {
   );
 }
 
-export default function PlaylistCard({ summary }: Props) {
+function PlaylistCardInner({ summary }: Props) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const invalidate = useInvalidate();
@@ -221,6 +221,9 @@ export default function PlaylistCard({ summary }: Props) {
     </div>
   );
 }
+
+const PlaylistCard = memo(PlaylistCardInner);
+export default PlaylistCard;
 
 const styles = stylex.create({
   card: {

@@ -106,21 +106,29 @@ export default function Sidebar() {
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
   const { data: favouriteTracks = [] } = useQuery(favouriteTracksQuery);
 
-  const counts = useMemo(() => {
-    const trackIdSet = new Set(tracks.map((tr) => tr.id));
-    const likedCount = favouriteTracks.filter((fav) =>
-      trackIdSet.has(fav.track_id),
-    ).length;
-
-    return {
+  const collectionCounts = useMemo(
+    () => ({
       songs: tracks.length,
       albums: buildAlbums(tracks).length,
       artists: buildArtists(tracks).length,
       folders: buildFolders(tracks).length,
-      playlists: playlists.length,
-      liked: likedCount,
-    };
-  }, [tracks, playlists.length, favouriteTracks]);
+    }),
+    [tracks],
+  );
+
+  const likedCount = useMemo(() => {
+    if (favouriteTracks.length === 0 || tracks.length === 0) {
+      return 0;
+    }
+    const trackIdSet = new Set(tracks.map((tr) => tr.id));
+    return favouriteTracks.filter((fav) => trackIdSet.has(fav.track_id)).length;
+  }, [tracks, favouriteTracks]);
+
+  const counts = {
+    ...collectionCounts,
+    playlists: playlists.length,
+    liked: likedCount,
+  };
 
   const handleCreatePlaylist = useCallback(async () => {
     const playlist = await PlaylistsAPI.create(t`New playlist`, [], false);

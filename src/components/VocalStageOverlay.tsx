@@ -104,10 +104,17 @@ function buildLineAccentGradient(
 }
 
 export default function VocalStageOverlay() {
+  const stageOpen = useUIStore((state) => state.stageOpen);
+  if (!stageOpen) {
+    return null;
+  }
+  return <VocalStageOverlayInner />;
+}
+
+function VocalStageOverlayInner() {
   const { t } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const stageOpen = useUIStore((state) => state.stageOpen);
   const closeStage = useUIStore((state) => state.closeStage);
 
   const track = usePlayingTrack();
@@ -119,7 +126,7 @@ export default function VocalStageOverlay() {
   const volume = usePlayerState((state) => state.volume);
   const muted = usePlayerState((state) => state.muted);
   const liveTimeSec = usePlayingTrackCurrentTime();
-  const coverUrl = useCover(track);
+  const coverUrl = useCover(track, true, 'stage');
   const { data: allTracks = [] } = useQuery(allTracksQuery);
   const { data: config } = useQuery(configQuery);
   const coverUpscalingEnabled = config?.ui_cover_upscaling ?? true;
@@ -161,9 +168,44 @@ export default function VocalStageOverlay() {
   const displayCoverUrl = useUpscaledCover(
     isUsingDemo ? null : coverUrl,
     isUsingDemo ? null : (track?.path ?? null),
-    stageOpen && coverUpscalingEnabled,
+    coverUpscalingEnabled,
+  );
+  const [decodedDisplayUrl, setDecodedDisplayUrl] = useState<string | null>(
+    null,
   );
   const atmosphere = useStageAtmosphere(isUsingDemo ? null : coverUrl);
+
+  useEffect(() => {
+    if (!displayCoverUrl || displayCoverUrl === coverUrl) {
+      setDecodedDisplayUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.src = displayCoverUrl;
+    const finalize = () => {
+      if (!cancelled) {
+        setDecodedDisplayUrl(displayCoverUrl);
+      }
+    };
+    if (typeof img.decode === 'function') {
+      img
+        .decode()
+        .then(finalize)
+        .catch(() => {
+          if (!cancelled) {
+            setDecodedDisplayUrl(displayCoverUrl);
+          }
+        });
+    } else {
+      img.onload = finalize;
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayCoverUrl, coverUrl]);
 
   const stageCssVars = useMemo(() => {
     if (!atmosphere) return null;
@@ -187,24 +229,6 @@ export default function VocalStageOverlay() {
   }, [atmosphere]);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    if (!stageOpen || !stageCssVars) {
-      return;
-    }
-    const keys = Object.keys(stageCssVars);
-    for (const [key, value] of Object.entries(stageCssVars)) {
-      root.style.setProperty(key, value);
-    }
-    return () => {
-      for (const key of keys) {
-        root.style.removeProperty(key);
-      }
-    };
-  }, [stageOpen, stageCssVars]);
-
-  useEffect(() => {
-    if (!stageOpen) return;
     if (track == null) {
       setLiveTimeline(null);
       setOffsetMs(0);
@@ -304,22 +328,19 @@ export default function VocalStageOverlay() {
       subUnits: resolvedSubUnits,
       segments: seededSegments,
     });
-  }, [stageOpen, track, liveTrackLyrics, resolvedTrackCast]);
+  }, [track, liveTrackLyrics, resolvedTrackCast]);
 
   useEffect(() => {
-    if (!stageOpen || !isUsingDemo || !demoPlaying) {
+    if (!isUsingDemo || !demoPlaying) {
       return;
     }
     const id = window.setInterval(() => {
       setDemoTimeMs((prev) => (prev + 250) % DEMO_STAGE_DURATION_MS);
     }, 250);
     return () => window.clearInterval(id);
-  }, [stageOpen, isUsingDemo, demoPlaying]);
+  }, [isUsingDemo, demoPlaying]);
 
   useEffect(() => {
-    if (!stageOpen) {
-      return;
-    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       const target = event.target as HTMLElement | null;
@@ -340,7 +361,7 @@ export default function VocalStageOverlay() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stageOpen, selectedMemberId, closeStage]);
+  }, [selectedMemberId, closeStage]);
 
   const timeline = isUsingDemo
     ? demoTimeline
@@ -364,7 +385,7 @@ export default function VocalStageOverlay() {
 
   // Single event-driven timeout for next slice transition (zero 60fps polling)
   useEffect(() => {
-    if (!stageOpen || isUsingDemo || isPaused) return;
+    if (isUsingDemo || isPaused) return;
     const effective = Math.max(0, syncedTimeMs - offsetMs);
     const nextStart = getNextSliceStartMs(slices, effective);
     if (nextStart == null) return;
@@ -376,7 +397,7 @@ export default function VocalStageOverlay() {
       setSyncedTimeMs(player.getCurrentTime() * 1000);
     }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [stageOpen, isUsingDemo, isPaused, syncedTimeMs, offsetMs, slices]);
+  }, [isUsingDemo, isPaused, syncedTimeMs, offsetMs, slices]);
 
   const rawTimeMs = isUsingDemo ? demoTimeMs : syncedTimeMs;
   const currentTimeMs = Math.max(0, rawTimeMs - (isUsingDemo ? 0 : offsetMs));
@@ -449,7 +470,7 @@ export default function VocalStageOverlay() {
   const activeLineIndex = activeSegments[0]?.lineIndex ?? -1;
 
   useEffect(() => {
-    if (!stageOpen || sideView !== 'lyrics' || activeLineIndex < 0) return;
+    if (sideView !== 'lyrics' || activeLineIndex < 0) return;
     if (Date.now() < manualScrollUntilRef.current) return;
     const prefersReduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -458,7 +479,7 @@ export default function VocalStageOverlay() {
       behavior: prefersReduced ? 'auto' : 'smooth',
       block: 'center',
     });
-  }, [stageOpen, sideView, activeLineIndex]);
+  }, [sideView, activeLineIndex]);
 
   const updateTimeline = useCallback(
     (next: TrackCastTimeline) => {
@@ -731,10 +752,6 @@ export default function VocalStageOverlay() {
     return parts.length > 0 ? parts.join(' · ') : null;
   }, [isUsingDemo, track]);
 
-  if (!stageOpen) {
-    return null;
-  }
-
   const stageTitle = isUsingDemo
     ? DEMO_STAGE_TIMELINE.title
     : (track?.title ?? timeline.title ?? t`Vocal Stage`);
@@ -872,7 +889,7 @@ export default function VocalStageOverlay() {
       style={stageCssVars as React.CSSProperties | undefined}
       {...stylex.props(styles.overlay)}
     >
-      {/* Layer 0: Aligned Soft Edge Continuation */}
+      {/* Layer 0: Pre-blurred 32x32 Ambient Edge Continuation (zero live CSS blur) */}
       {(atmosphere?.ambientUrl != null || coverUrl != null) && !isUsingDemo && (
         <img
           src={atmosphere?.ambientUrl ?? coverUrl ?? undefined}
@@ -886,26 +903,29 @@ export default function VocalStageOverlay() {
         />
       )}
 
-      {/* Layer 1: Single Crisp Full-HD Artwork on Left (No Card / No Sticker) */}
+      {/* Layer 1: Base Artwork + Off-Thread Decoded Upscaled Crossfade */}
       {coverUrl != null && !isUsingDemo && (
-        <img
-          src={displayCoverUrl ?? coverUrl}
-          alt={t`Album cover`}
-          draggable={false}
-          {...stylex.props(styles.hdStageArt)}
-        />
+        <>
+          <img
+            src={coverUrl}
+            alt={t`Album cover`}
+            draggable={false}
+            {...stylex.props(styles.hdStageArt)}
+          />
+          {decodedDisplayUrl != null && (
+            <img
+              src={decodedDisplayUrl}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              {...stylex.props(styles.hdStageArt, styles.hdStageArtUpscaled)}
+            />
+          )}
+        </>
       )}
 
-      {/* Layer 2: Multi-Stage Progressive Blur Across Edge Dissolve + Solid Ramp + Bottom Controls Blur */}
-      <div aria-hidden="true" {...stylex.props(styles.progressiveBlurLayer)}>
-        <div {...stylex.props(styles.blurStrip1)} />
-        <div {...stylex.props(styles.blurStrip2)} />
-        <div {...stylex.props(styles.blurStrip3)} />
-        <div {...stylex.props(styles.blurStrip4)} />
-        <div {...stylex.props(styles.blurStrip5)} />
-      </div>
+      {/* Layer 2: Soft Solid Edge Dissolve & Bottom Controls Scrim (compositor-only, zero backdropFilter readbacks) */}
       <div aria-hidden="true" {...stylex.props(styles.solidTransitionVeil)} />
-      <div aria-hidden="true" {...stylex.props(styles.bottomControlsBlur)} />
       <div aria-hidden="true" {...stylex.props(styles.bottomControlsTint)} />
       <div aria-hidden="true" {...stylex.props(styles.backdropNoise)} />
 
@@ -1841,8 +1861,7 @@ const styles = stylex.create({
     objectPosition: 'center center',
     pointerEvents: 'none',
     zIndex: 0,
-    opacity: 0.88,
-    filter: 'blur(26px) saturate(1.36)',
+    opacity: 0.9,
     maskImage: {
       default:
         'linear-gradient(to right, #000 0%, #000 54%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.16) 88%, transparent 100%)',
@@ -1851,7 +1870,7 @@ const styles = stylex.create({
     },
   },
   edgeContinuationFallback: {
-    filter: 'blur(64px) saturate(1.36)',
+    filter: 'blur(40px) saturate(1.36)',
   },
   hdStageArt: {
     position: 'absolute',
@@ -1881,67 +1900,11 @@ const styles = stylex.create({
         'linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.78) 76%, rgba(0, 0, 0, 0.32) 89%, transparent 100%)',
     },
   },
-  progressiveBlurLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: {
-      default: 'min(74vw, 136vh)',
-      '@media (max-width: 860px)': '100vw',
-    },
-    zIndex: 2,
-    pointerEvents: 'none',
-  },
-  blurStrip1: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '48%',
-    width: '14%',
-    backdropFilter: 'blur(4px) saturate(1.12)',
-    maskImage:
-      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
-  },
-  blurStrip2: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '56%',
-    width: '16%',
-    backdropFilter: 'blur(12px) saturate(1.18)',
-    maskImage:
-      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
-  },
-  blurStrip3: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '64%',
-    width: '18%',
-    backdropFilter: 'blur(26px) saturate(1.22)',
-    maskImage:
-      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
-  },
-  blurStrip4: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '74%',
-    width: '20%',
-    backdropFilter: 'blur(44px) saturate(1.24)',
-    maskImage:
-      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
-  },
-  blurStrip5: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '84%',
-    width: '18%',
-    backdropFilter: 'blur(64px) saturate(1.2)',
-    maskImage:
-      'linear-gradient(to right, transparent 0%, #000 45%, transparent 100%)',
+  hdStageArtUpscaled: {
+    opacity: 1,
+    transitionProperty: 'opacity',
+    transitionDuration: '180ms',
+    transitionTimingFunction: 'ease-out',
   },
   solidTransitionVeil: {
     position: 'absolute',
@@ -1960,17 +1923,6 @@ const styles = stylex.create({
       '@media (max-width: 860px)':
         'linear-gradient(to bottom, transparent 0%, transparent 40%, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 45%, transparent) 58%, var(--stage-solid, var(--stage-deep)) 76%)',
     },
-  },
-  bottomControlsBlur: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '24%',
-    zIndex: 2,
-    pointerEvents: 'none',
-    backdropFilter: 'blur(22px) saturate(1.15)',
-    maskImage: 'linear-gradient(to top, #000 0%, #000 42%, transparent 100%)',
   },
   bottomControlsTint: {
     position: 'absolute',

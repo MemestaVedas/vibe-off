@@ -8,7 +8,10 @@ import SettingsAPI, { DEFAULT_MAIN_COLOR } from '../api/SettingsAPI';
 import * as Setting from '../components/Setting';
 import CheckboxSetting from '../components/SettingCheckbox';
 import type { Config, DefaultView } from '../generated/typings';
-import useInvalidate, { useInvalidateCallback } from '../hooks/useInvalidate';
+import {
+  useInvalidateConfig,
+  useInvalidateConfigCallback,
+} from '../hooks/useInvalidate';
 import { clearAllAppCaches } from '../lib/app-cache';
 import ConfigBridge from '../lib/bridge-config';
 import SettingsBridge from '../lib/bridge-settings';
@@ -74,14 +77,14 @@ function ToggleRow({
 function ViewSettingsUI() {
   const config = useSuspenseQuery(configQuery).data;
   const { t } = useLingui();
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateConfig();
   const searchFilter = useSettingsSearch();
 
-  const handleToggleNotifications = useInvalidateCallback(
+  const handleToggleNotifications = useInvalidateConfigCallback(
     SettingsAPI.toggleDisplayNotifications,
   );
-  const handleToggleSleepBlocker = useInvalidateCallback((value: boolean) =>
-    SettingsBridge.toggleSleepBlocker(value),
+  const handleToggleSleepBlocker = useInvalidateConfigCallback(
+    (value: boolean) => SettingsBridge.toggleSleepBlocker(value),
   );
 
   const { data: cacheDir = '' } = useQuery({
@@ -101,7 +104,7 @@ function ViewSettingsUI() {
   return (
     <div {...stylex.props(styles.container)}>
       {matchesSection(
-        'theme mode automatic light dark amoled pure black smooth scrolling remember zoom',
+        'theme mode automatic light dark smooth scrolling remember zoom',
       ) && (
         <section {...stylex.props(styles.group)}>
           <h2 {...stylex.props(styles.groupHeading)}>
@@ -149,19 +152,6 @@ function ViewSettingsUI() {
                 })}
               </div>
             </div>
-
-            <div {...stylex.props(styles.divider)} />
-
-            <ToggleRow
-              title={t`Pure black background (AMOLED)`}
-              description={t`Uses pure black (#000000) for the main surface of the dark theme.`}
-              checked={config.ui_amoled}
-              onCheckedChange={(next) => {
-                SettingsAPI.setAmoled(next)
-                  .then(invalidate)
-                  .catch(logAndNotifyError);
-              }}
-            />
 
             <div {...stylex.props(styles.divider)} />
 

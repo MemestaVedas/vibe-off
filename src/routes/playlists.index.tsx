@@ -10,10 +10,11 @@ import LibraryPageHeader, {
   type SortMenuOption,
 } from '../components/LibraryPageHeader';
 import PlaylistCard from '../components/PlaylistCard';
-import Scrollable from '../elements/Scrollable';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
+import VirtualizedGrid from '../elements/VirtualizedGrid';
 import useInvalidate from '../hooks/useInvalidate';
+import type { PlaylistSummary } from '../lib/library-collections';
 import { buildPlaylistSummaries } from '../lib/library-collections';
 import { allPlaylistsQuery, allTracksQuery } from '../lib/queries';
 import { stripAccents } from '../lib/utils-library';
@@ -105,6 +106,16 @@ function ViewPlaylistsGrid() {
   const activeSortLabel =
     sortOptions.find((opt) => opt.active)?.label ?? t`Name`;
 
+  const renderPlaylist = useCallback(
+    (summary: PlaylistSummary) => <PlaylistCard summary={summary} />,
+    [],
+  );
+  const getPlaylistKey = useCallback(
+    (summary: PlaylistSummary) => summary.playlist.id,
+    [],
+  );
+  const estimateRowHeight = useCallback((colWidth: number) => colWidth, []);
+
   return (
     <View>
       <div {...stylex.props(styles.page)}>
@@ -168,13 +179,15 @@ function ViewPlaylistsGrid() {
               </ViewMessage.Sub>
             </ViewMessage.Notice>
           ) : (
-            <Scrollable>
-              <div {...stylex.props(styles.grid)}>
-                {filteredPlaylists.map((summary) => (
-                  <PlaylistCard key={summary.playlist.id} summary={summary} />
-                ))}
-              </div>
-            </Scrollable>
+            <VirtualizedGrid
+              items={filteredPlaylists}
+              getKey={getPlaylistKey}
+              minColumnWidth={176}
+              columnGap={16}
+              rowGap={16}
+              estimateRowHeight={estimateRowHeight}
+              renderItem={renderPlaylist}
+            />
           )}
         </div>
       </div>
@@ -194,15 +207,6 @@ const styles = stylex.create({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))',
-    rowGap: '16px',
-    columnGap: '16px',
-    paddingTop: '4px',
-    paddingBottom: '28px',
-    paddingInline: '24px',
   },
   newPlaylistBtn: {
     display: 'inline-flex',

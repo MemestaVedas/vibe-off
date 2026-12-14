@@ -20,9 +20,8 @@ import type { Config, SortBy, SortOrder } from '../generated/typings';
 import useFilteredTracks from '../hooks/useFilteredTracks';
 import useGlobalTrackListStatus from '../hooks/useGlobalTrackListStatus';
 import ConfigBridge from '../lib/bridge-config';
-import DatabaseBridge from '../lib/bridge-database';
 import { isTrackHiRes } from '../lib/library-collections';
-import { allTracksQuery, configQuery } from '../lib/queries';
+import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
 import queryClient from '../lib/query-client';
 import type { QueueOrigin } from '../types/museeks';
 
@@ -33,9 +32,9 @@ type SongsQualityFilter = 'all' | 'hires';
 export const Route = createFileRoute('/library')({
   component: ViewLibrary,
   loader: async () => {
-    const [_, playlists] = await Promise.all([
-      queryClient.prefetchQuery(allTracksQuery),
-      DatabaseBridge.getAllPlaylists(),
+    const [, playlists] = await Promise.all([
+      queryClient.ensureQueryData(allTracksQuery),
+      queryClient.ensureQueryData(allPlaylistsQuery),
     ]);
 
     return { playlists };
