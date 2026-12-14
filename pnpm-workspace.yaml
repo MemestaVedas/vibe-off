@@ -4,6 +4,7 @@ strictPeerDependencies: true
 updateNotifier: false
 allowBuilds:
   esbuild: true
+  protobufjs: false
   simple-git-hooks: true
 
 # Vite+ setup

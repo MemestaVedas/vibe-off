@@ -23,3 +23,5 @@
 *.opus binary
 *.wav binary
 *.zip binary
+*.onnx binary
+*.wasm binary

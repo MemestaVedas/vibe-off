@@ -4,8 +4,13 @@ import { sendNotification } from '@tauri-apps/plugin-notification';
 import { useEffect } from 'react';
 
 import { usePlayerState } from '../hooks/usePlayer';
+import usePlayingTrack from '../hooks/usePlayingTrack';
 import ConfigBridge from '../lib/bridge-config';
 import { getCover } from '../lib/cover';
+import {
+  preloadTrackCover,
+  selectPreloadCandidates,
+} from '../lib/cover-upscaler';
 import player from '../lib/player';
 import { goToPlayingTrack } from '../lib/queue-origin';
 import toastManager from '../lib/toast-manager';
@@ -24,7 +29,37 @@ const AUDIO_ERRORS = {
  */
 function PlayerEvents() {
   const queueOrigin = usePlayerState((state) => state.queueOrigin);
+  const queue = usePlayerState((state) => state.queue);
+  const queueCursor = usePlayerState((state) => state.queueCursor);
+  const playingTrack = usePlayingTrack();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const candidates = selectPreloadCandidates(
+      playingTrack,
+      queue,
+      queueCursor,
+      2,
+    );
+    if (candidates.length === 0) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        for (const candidate of candidates) {
+          if (cancelled) break;
+          await preloadTrackCover(candidate.path, candidate.priority);
+        }
+      })();
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [playingTrack, queue, queueCursor]);
 
   useEffect(() => {
     function handleAudioError(error: MediaError) {

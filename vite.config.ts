@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { lingui } from '@lingui/vite-plugin';
 import babel from '@rolldown/plugin-babel';
 import stylex from '@stylexjs/unplugin';
@@ -28,7 +31,55 @@ function decoratorPreset(options: Record<string, unknown>) {
   };
 }
 
+const ORT_DIST_DIR = path.resolve(
+  process.cwd(),
+  'node_modules/onnxruntime-web/dist',
+);
+
+function ortStaticAssetsPlugin(): PluginOption {
+  return {
+    name: 'ort-static-assets',
+    configureServer(server) {
+      server.middlewares.use('/ort', (req, res, next) => {
+        const rawPath = (req.url ?? '').split('?')[0] ?? '';
+        const fileName = path.basename(rawPath);
+        if (!/^ort-wasm-[a-z0-9.-]+\.(wasm|mjs)$/i.test(fileName)) {
+          next();
+          return;
+        }
+        const filePath = path.join(ORT_DIST_DIR, fileName);
+        if (!fs.existsSync(filePath)) {
+          next();
+          return;
+        }
+        res.setHeader(
+          'Content-Type',
+          fileName.endsWith('.wasm')
+            ? 'application/wasm'
+            : 'text/javascript; charset=utf-8',
+        );
+        fs.createReadStream(filePath).pipe(res);
+      });
+    },
+    writeBundle(options) {
+      if (!fs.existsSync(ORT_DIST_DIR)) return;
+      const outDir = options.dir ?? path.resolve(process.cwd(), 'dist');
+      const ortOutDir = path.join(outDir, 'ort');
+      fs.mkdirSync(ortOutDir, { recursive: true });
+      for (const entry of fs.readdirSync(ORT_DIST_DIR)) {
+        if (/^ort-wasm-simd-threaded\.asyncify\.(wasm|mjs)$/i.test(entry)) {
+          fs.copyFileSync(
+            path.join(ORT_DIST_DIR, entry),
+            path.join(ortOutDir, entry),
+          );
+        }
+      }
+    },
+  };
+}
+
 export const VITE_PLUGINS: PluginOption[] = [
+  ortStaticAssetsPlugin(),
   stylex.vite({
     useCSSLayers: false, // Ideally true, but this creates issues with global styles
     propertyValidationMode: 'throw',
@@ -57,6 +108,27 @@ export const VITE_PLUGINS: PluginOption[] = [
 export default defineConfig({
   plugins: VITE_PLUGINS,
 
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
+  optimizeDeps: {
+    exclude: ['onnxruntime-web', 'onnxruntime-web/webgpu'],
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      '@base-ui/react/menu',
+      '@base-ui/react/navigation-menu',
+      '@base-ui/react/progress',
+      '@base-ui/react/slider',
+      '@base-ui/react/switch',
+      '@base-ui/react/toast',
+    ],
+  },
+
+  worker: {
+    format: 'es',
+  },
   build: {
     target: ['edge115', 'chrome115', 'safari13'],
     cssMinify: 'lightningcss',

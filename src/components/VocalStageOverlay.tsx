@@ -15,6 +15,7 @@ import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import { useStageAtmosphere } from '../hooks/useProgressiveBlur';
+import useUpscaledCover from '../hooks/useUpscaledCover';
 import CastBridge from '../lib/bridge-cast';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
@@ -154,6 +155,11 @@ export default function VocalStageOverlay() {
   const manualScrollUntilRef = useRef(0);
 
   const isUsingDemo = track == null || demoMode;
+  const displayCoverUrl = useUpscaledCover(
+    isUsingDemo ? null : coverUrl,
+    isUsingDemo ? null : (track?.path ?? null),
+    stageOpen,
+  );
   const atmosphere = useStageAtmosphere(isUsingDemo ? null : coverUrl);
 
   const stageCssVars = useMemo(() => {
@@ -880,7 +886,7 @@ export default function VocalStageOverlay() {
       {/* Layer 1: Single Crisp Full-HD Artwork on Left (No Card / No Sticker) */}
       {coverUrl != null && !isUsingDemo && (
         <img
-          src={coverUrl}
+          src={displayCoverUrl ?? coverUrl}
           alt={t`Album cover`}
           draggable={false}
           {...stylex.props(styles.hdStageArt)}

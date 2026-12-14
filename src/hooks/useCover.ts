@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { Track } from '../generated/typings';
-import { getCachedCover, getCover } from '../lib/cover';
+import { getCachedCover, getCover, subscribeCoverChange } from '../lib/cover';
 
 /**
  * Given a track (or null), get its associated cover as an Image src.
@@ -21,14 +21,18 @@ export default function useCover(
       return;
     }
 
+    const unsubscribe = subscribeCoverChange(trackPath, (nextUrl) => {
+      setCoverPath(nextUrl);
+    });
+
     const syncCached = getCachedCover(trackPath);
     if (syncCached !== undefined) {
       setCoverPath(syncCached);
-      return;
+      return unsubscribe;
     }
 
     if (!enabled) {
-      return;
+      return unsubscribe;
     }
 
     let cancelled = false;
@@ -42,6 +46,7 @@ export default function useCover(
     void refreshCover();
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [trackPath, enabled]);
 

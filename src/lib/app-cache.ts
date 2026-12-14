@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro';
 import type { AppCacheEntryInput, Track } from '../generated/typings';
 import DatabaseBridge from './bridge-database';
 import { clearCoverCache, getCover, precacheCovers } from './cover';
+import { clearUpscaledCoverCache } from './cover-upscaler';
 import { resolveFontExpression } from './font-expression';
 import {
   applyDynamicPalette,
@@ -193,5 +194,6 @@ export async function precacheFavouriteArtist(
 
 export async function clearAllAppCaches(): Promise<void> {
   await Promise.all([clearCoverCache(), DatabaseBridge.clearAppCache()]);
+  clearUpscaledCoverCache();
   clearDirtySeedEntries();
 }
