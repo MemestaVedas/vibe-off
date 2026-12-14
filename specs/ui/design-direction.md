@@ -10,14 +10,14 @@ rounded cards over a flat canvas; Fullscreen Vocal Stage keeps its M3 Stage.
 
 ## References
 
-| Capture                                                        | Take from it                                |
-| -------------------------------------------------------------- | ------------------------------------------- |
-| [songs](../references/sosu/shell-songs.jpg)                    | Title bar, sidebar, list row density, bar   |
-| [album + panel](../references/sosu/shell-album-panel.jpg)      | Album hero, right Info panel + About card   |
-| [artist](../references/sosu/shell-artist.jpg)                  | Artist hero, faded art, action pills        |
-| [settings](../references/sosu/shell-settings.jpg)              | Settings nav, theme, AMOLED, zoom, palette  |
-| [liked](../references/sosu/liked-page.webp)                    | Liked header, empty state, heart column     |
-| [YT Music home](../references/ytmusic/home.jpg)                | Home shelves and mood chips only            |
+| Capture                                                   | Take from it                               |
+| --------------------------------------------------------- | ------------------------------------------ |
+| [songs](../references/sosu/shell-songs.jpg)               | Title bar, sidebar, list row density, bar  |
+| [album + panel](../references/sosu/shell-album-panel.jpg) | Album hero, right Info panel + About card  |
+| [artist](../references/sosu/shell-artist.jpg)             | Artist hero, faded art, action pills       |
+| [settings](../references/sosu/shell-settings.jpg)         | Settings nav, theme, AMOLED, zoom, palette |
+| [liked](../references/sosu/liked-page.webp)               | Liked header, empty state, heart column    |
+| [YT Music home](../references/ytmusic/home.jpg)           | Home shelves and mood chips only           |
 
 ## Materials & Surfaces
 
@@ -50,13 +50,13 @@ rounded cards over a flat canvas; Fullscreen Vocal Stage keeps its M3 Stage.
 and cards by mood keywords or imported pack `fontAxes` (e.g., Printemps vs BiBi
 vs lily white).
 
-| Role            | Size / line | Axis profile                          |
-| --------------- | ----------- | ------------------------------------- |
-| Hero            | 44-56 / 1.05| Dynamic `wght/wdth/ROND/slnt` + `opsz`|
-| Title (screen)  | 28 / 36     | `wght 700, wdth 108, ROND 50, opsz 36`|
-| Display (panel) | 20 / 26     | `wght 650, wdth 100, ROND 40, opsz 24`|
-| Body / Row      | 13 / 20     | `wght 420, ROND 20`                   |
-| Label / Meta    | 11-12/14-16 | `wght 550, ROND 50`                   |
+| Role            | Size / line  | Axis profile                           |
+| --------------- | ------------ | -------------------------------------- |
+| Hero            | 44-56 / 1.05 | Dynamic `wght/wdth/ROND/slnt` + `opsz` |
+| Title (screen)  | 28 / 36      | `wght 700, wdth 108, ROND 50, opsz 36` |
+| Display (panel) | 20 / 26      | `wght 650, wdth 100, ROND 40, opsz 24` |
+| Body / Row      | 13 / 20      | `wght 420, ROND 20`                    |
+| Label / Meta    | 11-12/14-16  | `wght 550, ROND 50`                    |
 
 ## Avoid
 
