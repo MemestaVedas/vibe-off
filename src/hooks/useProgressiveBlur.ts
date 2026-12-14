@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 
 import {
   bakeProgressiveBlur,
+  bakeStageAtmosphere,
   type ProgressiveBlurTextures,
+  type StageAtmosphere,
 } from '../lib/progressive-blur';
 
 /**
@@ -35,4 +37,34 @@ export default function useProgressiveBlur(
   }, [coverUrl]);
 
   return textures;
+}
+
+/**
+ * Returns the cached 96x96 ambient cloud texture + 3-color Apple Music wash
+ * and contrast-guarded foreground/surface tokens for the fullscreen stage.
+ */
+export function useStageAtmosphere(
+  coverUrl: string | null,
+): StageAtmosphere | null {
+  const [atmosphere, setAtmosphere] = useState<StageAtmosphere | null>(null);
+
+  useEffect(() => {
+    if (!coverUrl) {
+      setAtmosphere(null);
+      return;
+    }
+
+    let cancelled = false;
+    void bakeStageAtmosphere(coverUrl).then((result) => {
+      if (!cancelled) {
+        setAtmosphere(result);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [coverUrl]);
+
+  return atmosphere;
 }

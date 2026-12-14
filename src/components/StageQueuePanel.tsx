@@ -232,16 +232,20 @@ const styles = stylex.create({
     paddingBlock: '8px',
     paddingInline: '14px',
     borderRadius: 'var(--radius-lg)',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)',
+    backgroundColor: 'var(--stage-surface-card, rgba(255, 255, 255, 0.14))',
+    backdropFilter: 'blur(20px)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor:
+      'color-mix(in srgb, var(--stage-border-tint, rgba(255, 255, 255, 0.18)) 55%, transparent)',
     boxShadow:
-      'inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+      'inset 0 1px 0 var(--stage-border-tint, rgba(255, 255, 255, 0.18))',
   },
   statusText: {
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     fontWeight: 600,
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent))',
   },
   clearBtn: {
     minHeight: '30px',
@@ -250,11 +254,11 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent))',
     },
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 650,
@@ -274,12 +278,13 @@ const styles = stylex.create({
     listStyle: 'none',
     margin: 0,
     padding: 0,
-    paddingBottom: '24px',
+    paddingTop: '8px',
+    paddingBottom: '28px',
     display: 'flex',
     flexDirection: 'column',
     rowGap: '6px',
     maskImage:
-      'linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%)',
+      'linear-gradient(to bottom, transparent 0%, #000 4%, #000 92%, transparent 100%)',
   },
   queueItem: {
     display: 'flex',
@@ -288,11 +293,16 @@ const styles = stylex.create({
     paddingInlineEnd: '6px',
     borderRadius: 'var(--radius-lg)',
     backgroundColor: {
-      default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 8%, transparent)',
-      ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 15%, transparent)',
+      default: 'var(--stage-surface-card, rgba(255, 255, 255, 0.14))',
+      ':hover': 'var(--stage-surface-card-hover, rgba(255, 255, 255, 0.22))',
     },
+    backdropFilter: 'blur(20px)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor:
+      'color-mix(in srgb, var(--stage-border-tint, rgba(255, 255, 255, 0.18)) 55%, transparent)',
+    boxShadow:
+      'inset 0 1px 0 var(--stage-border-tint, rgba(255, 255, 255, 0.18))',
     transitionProperty: 'background-color',
     transitionDuration: 'var(--motion-duration-effects-fast)',
   },
@@ -307,7 +317,7 @@ const styles = stylex.create({
     borderRadius: 'var(--radius-lg)',
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     textAlign: 'left',
     cursor: 'pointer',
   },
@@ -318,7 +328,7 @@ const styles = stylex.create({
     overflow: 'hidden',
     flexShrink: 0,
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
   },
   itemInfo: {
     flexGrow: 1,
@@ -331,7 +341,7 @@ const styles = stylex.create({
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-title-medium-size)',
     fontWeight: 650,
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -339,7 +349,7 @@ const styles = stylex.create({
   itemMeta: {
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent))',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -349,7 +359,7 @@ const styles = stylex.create({
     fontVariantNumeric: 'tabular-nums',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 70%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 70%, transparent))',
   },
   removeBtn: {
     flexShrink: 0,
@@ -363,10 +373,10 @@ const styles = stylex.create({
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
     },
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent))',
     fontSize: '18px',
     cursor: 'pointer',
     opacity: {
@@ -389,11 +399,11 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent))',
     },
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     fontWeight: 600,
@@ -414,13 +424,13 @@ const styles = stylex.create({
     fontFamily: 'var(--font-display)',
     fontSize: 'var(--md-sys-typescale-title-large-size)',
     fontWeight: 650,
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   emptyHint: {
     margin: 0,
     maxWidth: '320px',
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent))',
   },
 });

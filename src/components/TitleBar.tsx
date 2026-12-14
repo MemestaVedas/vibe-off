@@ -419,7 +419,7 @@ const styles = stylex.create({
     color: 'var(--md-sys-color-on-surface-variant)',
   },
   titleBarFullscreen: {
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   leftZone: {
     display: 'flex',
@@ -440,9 +440,9 @@ const styles = stylex.create({
   },
   brandCapsuleFullscreen: {
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent))',
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)))',
     boxShadow:
-      'var(--elevation-1), inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent)',
+      'var(--elevation-1), inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent))',
   },
   historyCapsule: {
     display: 'flex',
@@ -477,11 +477,11 @@ const styles = stylex.create({
     transitionTimingFunction: 'var(--motion-spring-effects-fast)',
   },
   brandButtonFullscreen: {
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
     },
   },
   brandBadge: {
@@ -496,8 +496,8 @@ const styles = stylex.create({
   },
   brandBadgeFullscreen: {
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
-    color: 'var(--md-sys-color-on-primary)',
+      'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   exitFullscreenBtn: {
     display: 'flex',
@@ -509,14 +509,14 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent))',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-primary) 54%, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-primary) 42%, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent))',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-primary) 42%, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent)))',
     },
     backdropFilter: 'blur(var(--surface-blur))',
     boxShadow:
-      'var(--elevation-1), inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent)',
-    color: 'var(--md-sys-color-on-primary)',
+      'var(--elevation-1), inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 20%, transparent))',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     cursor: 'pointer',
     transform: {
       default: 'scale(1)',

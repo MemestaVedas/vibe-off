@@ -14,7 +14,7 @@ import { parseDuration } from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
-import useProgressiveBlur from '../hooks/useProgressiveBlur';
+import { useStageAtmosphere } from '../hooks/useProgressiveBlur';
 import CastBridge from '../lib/bridge-cast';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
@@ -135,7 +135,7 @@ export default function VocalStageOverlay() {
   const [oshiMemberId, setOshiMemberId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [sideView, setSideView] = useState<StageSideView>('none');
-  const [volumeOpen, setVolumeOpen] = useState(false);
+  const [scrubberHovered, setScrubberHovered] = useState(false);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
     null,
   );
@@ -151,11 +151,48 @@ export default function VocalStageOverlay() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
-  const volumeWrapRef = useRef<HTMLDivElement>(null);
   const manualScrollUntilRef = useRef(0);
 
   const isUsingDemo = track == null || demoMode;
-  const progressiveBlur = useProgressiveBlur(isUsingDemo ? null : coverUrl);
+  const atmosphere = useStageAtmosphere(isUsingDemo ? null : coverUrl);
+
+  const stageCssVars = useMemo(() => {
+    if (!atmosphere) return null;
+    return {
+      '--stage-dominant': atmosphere.dominant,
+      '--stage-vibrant': atmosphere.vibrant,
+      '--stage-highlight': atmosphere.highlight,
+      '--stage-deep': atmosphere.deep,
+      '--stage-solid': atmosphere.solid,
+      '--stage-fg': atmosphere.fg,
+      '--stage-fg-muted': atmosphere.fgMuted,
+      '--stage-text-shadow': atmosphere.textShadow,
+      '--stage-surface-card': atmosphere.surfaceCard,
+      '--stage-surface-card-hover': atmosphere.surfaceCardHover,
+      '--stage-pill-bg': atmosphere.pillBg,
+      '--stage-pill-bg-hover': atmosphere.pillBgHover,
+      '--stage-accent-bg': atmosphere.accentBg,
+      '--stage-accent-fg': atmosphere.accentFg,
+      '--stage-border-tint': atmosphere.borderTint,
+    } as Record<string, string>;
+  }, [atmosphere]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (!stageOpen || !stageCssVars) {
+      return;
+    }
+    const keys = Object.keys(stageCssVars);
+    for (const [key, value] of Object.entries(stageCssVars)) {
+      root.style.setProperty(key, value);
+    }
+    return () => {
+      for (const key of keys) {
+        root.style.removeProperty(key);
+      }
+    };
+  }, [stageOpen, stageCssVars]);
 
   useEffect(() => {
     if (!stageOpen) return;
@@ -272,7 +309,6 @@ export default function VocalStageOverlay() {
 
   useEffect(() => {
     if (!stageOpen) {
-      setVolumeOpen(false);
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {
@@ -291,29 +327,11 @@ export default function VocalStageOverlay() {
         setSelectedMemberId(null);
         return;
       }
-      if (volumeOpen) {
-        setVolumeOpen(false);
-        return;
-      }
       closeStage();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stageOpen, selectedMemberId, volumeOpen, closeStage]);
-
-  useEffect(() => {
-    if (!volumeOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        volumeWrapRef.current != null &&
-        !volumeWrapRef.current.contains(event.target as Node)
-      ) {
-        setVolumeOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [volumeOpen]);
+  }, [stageOpen, selectedMemberId, closeStage]);
 
   const timeline = isUsingDemo
     ? demoTimeline
@@ -688,6 +706,22 @@ export default function VocalStageOverlay() {
     [],
   );
 
+  const qualityBadgeText = useMemo(() => {
+    if (isUsingDemo || track == null) return null;
+    if (/\b(bit|khz|kbps)\b/i.test(track.format_label)) {
+      return track.format_label;
+    }
+    const parts: string[] = [];
+    if (track.format_label) parts.push(track.format_label);
+    if (track.bit_depth) parts.push(`${track.bit_depth}-bit`);
+    if (track.sample_rate) {
+      parts.push(`${Number((track.sample_rate / 1000).toFixed(1))} kHz`);
+    } else if (track.bitrate) {
+      parts.push(`${track.bitrate} kbps`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
+  }, [isUsingDemo, track]);
+
   if (!stageOpen) {
     return null;
   }
@@ -698,6 +732,10 @@ export default function VocalStageOverlay() {
   const artistLabel = isUsingDemo
     ? DEMO_STAGE_TIMELINE.groupName
     : track?.artists.join(', ') || timeline.groupName || t`Unknown artist`;
+  const playingFromLabel = isUsingDemo ? t`DEMO STAGE` : t`PLAYING FROM ARTIST`;
+  const playingFromValue = isUsingDemo
+    ? DEMO_STAGE_TIMELINE.groupName
+    : artistLabel;
   const activePlaying = isUsingDemo ? demoPlaying : !isPaused;
   const isSplit = sideView !== 'none';
   const hasCastMembers = timeline.members.length > 0;
@@ -711,6 +749,7 @@ export default function VocalStageOverlay() {
   const footerMetaText = isUsingDemo
     ? t`Demo vocal stage · Love Live! 9-member prototype`
     : [track?.album, track?.format_label].filter(Boolean).join(' · ');
+  const badgeLabel = qualityBadgeText || footerMetaText;
 
   const renderMemberStrip = (compact: boolean) => {
     if (!hasCastMembers && !editorOpen) {
@@ -821,66 +860,44 @@ export default function VocalStageOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label={t`Vocal Stage`}
+      style={stageCssVars as React.CSSProperties | undefined}
       {...stylex.props(styles.overlay)}
     >
-      {/* Seamless edge-to-edge artwork stage: full-width by default, compresses to left half in split mode */}
-      <div
-        aria-hidden="true"
-        {...stylex.props(
-          styles.artworkStage,
-          isSplit && styles.artworkStageSplit,
-        )}
-      >
-        {/* Layer 0: Crisp edge-to-edge album artwork */}
-        {coverUrl != null && !isUsingDemo && (
-          <img
-            src={coverUrl}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            {...stylex.props(styles.backdropArt)}
-          />
-        )}
-
-        {/* Layer 1a: Pre-baked soft cover blur band (bridges sharp artwork -> deep blur) */}
-        {progressiveBlur != null && !isUsingDemo && (
-          <img
-            src={progressiveBlur.softUrl}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            {...stylex.props(styles.backdropSoftBlur)}
-          />
-        )}
-
-        {/* Layer 1b: Pre-baked deep cover blur band in a concentric hemisphere dome */}
-        {(progressiveBlur != null || coverUrl != null) && !isUsingDemo && (
-          <img
-            src={progressiveBlur?.deepUrl ?? coverUrl ?? undefined}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            {...stylex.props(
-              styles.backdropDeepBlur,
-              progressiveBlur == null && styles.backdropBlurFallback,
-            )}
-          />
-        )}
-
-        {/* Layer 2: Material primary hemisphere dome veil (guarantees on-primary contrast) */}
-        <div aria-hidden="true" {...stylex.props(styles.backdropPrimaryVeil)} />
-
-        {/* Layer 3: Seamless feather dissolving the right edge into solid material.primary in split mode */}
-        <div
+      {/* Layer 0: Aligned Soft Edge Continuation */}
+      {(atmosphere?.ambientUrl != null || coverUrl != null) && !isUsingDemo && (
+        <img
+          src={atmosphere?.ambientUrl ?? coverUrl ?? undefined}
+          alt=""
           aria-hidden="true"
+          draggable={false}
           {...stylex.props(
-            styles.artworkSeamFeather,
-            isSplit && styles.artworkSeamFeatherVisible,
+            styles.edgeContinuationImg,
+            atmosphere?.ambientUrl == null && styles.edgeContinuationFallback,
           )}
         />
-      </div>
+      )}
 
-      {/* Layer 4: Fine micro-noise anti-banding grain across the entire stage */}
+      {/* Layer 1: Single Crisp Full-HD Artwork on Left (No Card / No Sticker) */}
+      {coverUrl != null && !isUsingDemo && (
+        <img
+          src={coverUrl}
+          alt={t`Album cover`}
+          draggable={false}
+          {...stylex.props(styles.hdStageArt)}
+        />
+      )}
+
+      {/* Layer 2: Multi-Stage Progressive Blur Across Edge Dissolve + Solid Ramp + Bottom Controls Blur */}
+      <div aria-hidden="true" {...stylex.props(styles.progressiveBlurLayer)}>
+        <div {...stylex.props(styles.blurStrip1)} />
+        <div {...stylex.props(styles.blurStrip2)} />
+        <div {...stylex.props(styles.blurStrip3)} />
+        <div {...stylex.props(styles.blurStrip4)} />
+        <div {...stylex.props(styles.blurStrip5)} />
+      </div>
+      <div aria-hidden="true" {...stylex.props(styles.solidTransitionVeil)} />
+      <div aria-hidden="true" {...stylex.props(styles.bottomControlsBlur)} />
+      <div aria-hidden="true" {...stylex.props(styles.bottomControlsTint)} />
       <div aria-hidden="true" {...stylex.props(styles.backdropNoise)} />
 
       <input
@@ -892,13 +909,34 @@ export default function VocalStageOverlay() {
       />
 
       <div {...stylex.props(styles.stageShell)}>
-        {queuePositionText != null && (
-          <div {...stylex.props(styles.topMetaRow)}>
+        {/* Top Context Row (SOSU style) */}
+        <div {...stylex.props(styles.sosuTopRow)}>
+          <div {...stylex.props(styles.sosuContextWrap)}>
+            <button
+              type="button"
+              onClick={closeStage}
+              title={t`Exit fullscreen`}
+              aria-label={t`Exit fullscreen`}
+              {...stylex.props(styles.sosuCollapseBtn)}
+            >
+              <Icon name="chevronDown" size={20} />
+            </button>
+            <div {...stylex.props(styles.sosuContextText)}>
+              <span {...stylex.props(styles.sosuContextEyebrow)}>
+                {playingFromLabel}
+              </span>
+              <span {...stylex.props(styles.sosuContextValue)}>
+                {playingFromValue}
+              </span>
+            </div>
+          </div>
+
+          {queuePositionText != null && (
             <span {...stylex.props(styles.queueCounter)}>
               {queuePositionText}
             </span>
-          </div>
-        )}
+          )}
+        </div>
 
         {statusError != null && (
           <div role="alert" {...stylex.props(styles.errorBanner)}>
@@ -913,330 +951,65 @@ export default function VocalStageOverlay() {
           </div>
         )}
 
+        {/* Middle Area: Solo puts metadata on the clean solid right side; Split puts metadata bottom-left and Lyrics/Queue right */}
         <div
-          {...stylex.props(styles.stageBody, isSplit && styles.stageBodySplit)}
+          {...stylex.props(
+            styles.sosuMiddle,
+            isSplit && styles.sosuMiddleSplit,
+          )}
         >
-          {/* Hero / Transport Column: centered over the lower hemisphere, smoothly pushed left in split mode */}
           <div
             {...stylex.props(
-              styles.heroColumn,
-              isSplit && styles.heroColumnSplit,
+              styles.sosuHeroZone,
+              !isSplit && styles.sosuHeroZoneSolo,
             )}
           >
             {!isSplit && hasCastMembers && renderMemberStrip(true)}
 
-            {/* Artist / Sub-unit Pill */}
-            <div {...stylex.props(styles.metaPillRow)}>
-              <span {...stylex.props(styles.artistPill)}>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="2" />
-                  <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
-                </svg>
-                <span>{artistLabel}</span>
-              </span>
-
-              {isAllActive ? (
-                <span {...stylex.props(styles.allBadge)}>
-                  {t`ALL`} · {timeline.members.length}
-                </span>
-              ) : (
-                activeSubUnit != null && (
-                  <span
-                    style={
-                      {
-                        '--badge-bg': activeSubUnit.colorHex,
-                        '--badge-fg': getContrastTextColor(
-                          activeSubUnit.colorHex,
-                        ),
-                      } as React.CSSProperties
-                    }
-                    {...stylex.props(styles.subUnitBadge)}
-                  >
-                    {activeSubUnit.name}
-                  </span>
-                )
-              )}
-            </div>
-
-            {/* Hero Track Title */}
-            <h1
-              {...stylex.props(
-                styles.heroTitle,
-                isSplit && styles.heroTitleSplit,
-              )}
-            >
-              {stageTitle}
-            </h1>
-
-            {/* Centered Transport + Stage Panel Toggles */}
-            <div {...stylex.props(styles.controlsRow)}>
-              <button
-                type="button"
-                title={t`Lyrics`}
-                aria-label={t`Lyrics`}
-                aria-pressed={sideView === 'lyrics'}
-                onClick={() => toggleSideView('lyrics')}
+            <div {...stylex.props(styles.sosuMetaStack)}>
+              <h1
                 {...stylex.props(
-                  styles.controlBtn,
-                  sideView === 'lyrics' && styles.controlBtnActive,
+                  styles.heroTitle,
+                  isSplit && styles.heroTitleSplit,
                 )}
               >
-                <Icon name="microphone" size={20} />
-              </button>
+                {stageTitle}
+              </h1>
+              <div {...stylex.props(styles.sosuArtistText)}>{artistLabel}</div>
 
-              <button
-                type="button"
-                title={t`Queue`}
-                aria-label={t`Queue`}
-                aria-pressed={sideView === 'queue'}
-                onClick={() => toggleSideView('queue')}
-                {...stylex.props(
-                  styles.controlBtn,
-                  sideView === 'queue' && styles.controlBtnActive,
-                )}
-              >
-                <Icon name="list" size={20} />
-              </button>
-
-              <button
-                type="button"
-                title={t`Shuffle`}
-                aria-label={t`Shuffle`}
-                aria-pressed={shuffle}
-                disabled={isUsingDemo}
-                onClick={() => {
-                  void player.toggleShuffle();
-                }}
-                {...stylex.props(
-                  styles.controlBtn,
-                  shuffle && !isUsingDemo && styles.controlBtnActive,
-                  isUsingDemo && styles.controlBtnDisabled,
-                )}
-              >
-                <Icon name="shuffle" size={20} />
-              </button>
-
-              <button
-                type="button"
-                title={t`Previous`}
-                aria-label={t`Previous`}
-                onClick={() => {
-                  if (isUsingDemo) {
-                    setDemoTimeMs(0);
-                  } else {
-                    void player.previous();
-                  }
-                }}
-                {...stylex.props(styles.controlBtn)}
-              >
-                <Icon name="skipBack" size={20} />
-              </button>
-
-              <button
-                type="button"
-                title={activePlaying ? t`Pause` : t`Play`}
-                aria-label={activePlaying ? t`Pause` : t`Play`}
-                onClick={() => {
-                  if (isUsingDemo) {
-                    setDemoPlaying((v) => !v);
-                  } else {
-                    void player.playPause();
-                  }
-                }}
-                {...stylex.props(
-                  styles.playBtn,
-                  activePlaying && styles.playBtnPlaying,
-                )}
-              >
-                <Icon name={activePlaying ? 'pause' : 'play'} size={24} />
-              </button>
-
-              <button
-                type="button"
-                title={t`Next`}
-                aria-label={t`Next`}
-                onClick={() => {
-                  if (isUsingDemo) {
-                    setDemoTimeMs((prev) =>
-                      Math.min(DEMO_STAGE_DURATION_MS - 1_000, prev + 4_000),
-                    );
-                  } else {
-                    void player.next();
-                  }
-                }}
-                {...stylex.props(styles.controlBtn)}
-              >
-                <Icon name="skipForward" size={20} />
-              </button>
-
-              <button
-                type="button"
-                title={t`Repeat`}
-                aria-label={t`Repeat`}
-                aria-pressed={
-                  repeat === 'All' ? true : repeat === 'One' ? 'mixed' : false
-                }
-                disabled={isUsingDemo}
-                onClick={() => {
-                  void player.toggleRepeat();
-                }}
-                {...stylex.props(
-                  styles.controlBtn,
-                  styles.repeatWrap,
-                  (repeat === 'All' || repeat === 'One') &&
-                    !isUsingDemo &&
-                    styles.controlBtnActive,
-                  isUsingDemo && styles.controlBtnDisabled,
-                )}
-              >
-                <Icon
-                  name={repeat === 'One' ? 'repeatOne' : 'repeat'}
-                  size={20}
-                />
-                {repeat === 'One' && !isUsingDemo && (
-                  <span
-                    aria-hidden="true"
-                    {...stylex.props(styles.repeatOnePip)}
-                  >
-                    1
-                  </span>
-                )}
-              </button>
-
-              <div ref={volumeWrapRef} {...stylex.props(styles.volumeWrap)}>
-                <button
-                  type="button"
-                  title={t`Volume`}
-                  aria-label={t`Volume`}
-                  aria-expanded={volumeOpen}
-                  onClick={() => setVolumeOpen((v) => !v)}
-                  {...stylex.props(
-                    styles.controlBtn,
-                    volumeOpen && styles.controlBtnActive,
+              {(badgeLabel || isAllActive || activeSubUnit != null) && (
+                <div {...stylex.props(styles.sosuBadgeRow)}>
+                  {badgeLabel && (
+                    <span {...stylex.props(styles.sosuQualityPill)}>
+                      <Icon name="disc" size={12} />
+                      <span>{badgeLabel}</span>
+                    </span>
                   )}
-                >
-                  <Icon
-                    name={getVolumeIcon(unsmoothifyVolume(volume), muted)}
-                    size={20}
-                  />
-                </button>
 
-                {volumeOpen && (
-                  <div
-                    role="region"
-                    aria-label={t`Volume control`}
-                    {...stylex.props(styles.volumePopover)}
-                  >
-                    <button
-                      type="button"
-                      title={muted ? t`Unmute` : t`Mute`}
-                      aria-label={muted ? t`Unmute` : t`Mute`}
-                      aria-pressed={muted}
-                      onClick={() => {
-                        void player.toggleMute();
-                      }}
-                      {...stylex.props(styles.volumeMuteBtn)}
-                    >
-                      <Icon
-                        name={getVolumeIcon(unsmoothifyVolume(volume), muted)}
-                        size={16}
-                      />
-                    </button>
-
-                    <Slider.Root
-                      value={unsmoothifyVolume(volume)}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      onKeyDown={stopPropagation}
-                      onValueChange={handleVolumeChange}
-                      aria-label={t`Volume`}
-                      {...stylex.props(styles.volumeSliderRoot)}
-                    >
-                      <Slider.Control
-                        {...stylex.props(
-                          styles.volumeSliderControl,
-                          muted && styles.volumeSliderMuted,
-                        )}
+                  {isAllActive ? (
+                    <span {...stylex.props(styles.allBadge)}>
+                      {t`ALL`} · {timeline.members.length}
+                    </span>
+                  ) : (
+                    activeSubUnit != null && (
+                      <span
+                        style={
+                          {
+                            '--badge-bg': activeSubUnit.colorHex,
+                            '--badge-fg': getContrastTextColor(
+                              activeSubUnit.colorHex,
+                            ),
+                          } as React.CSSProperties
+                        }
+                        {...stylex.props(styles.subUnitBadge)}
                       >
-                        <Slider.Track {...stylex.props(styles.volumeTrack)}>
-                          <Slider.Indicator
-                            {...stylex.props(styles.volumeFill)}
-                          />
-                        </Slider.Track>
-                        <Slider.Thumb {...stylex.props(styles.volumeThumb)} />
-                      </Slider.Control>
-                    </Slider.Root>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Scrubber Row */}
-            <div
-              {...stylex.props(
-                styles.scrubberWrap,
-                isSplit && styles.scrubberWrapSplit,
+                        {activeSubUnit.name}
+                      </span>
+                    )
+                  )}
+                </div>
               )}
-            >
-              <span {...stylex.props(styles.timeLabel)}>
-                {parseDuration(Math.floor(currentTimeMs / 1000))}
-              </span>
-              <Slider.Root
-                min={0}
-                max={totalDurationMs}
-                step={100}
-                value={Math.min(currentTimeMs, totalDurationMs)}
-                onValueChange={handleSeekMs}
-                aria-label={t`Stage timeline`}
-                {...stylex.props(styles.sliderRoot)}
-              >
-                <Slider.Control {...stylex.props(styles.sliderControl)}>
-                  <Slider.Track {...stylex.props(styles.sliderTrack)}>
-                    <div
-                      style={
-                        hasSeekSlices
-                          ? ({
-                              '--seek-gradient': seekGradient,
-                            } as React.CSSProperties)
-                          : undefined
-                      }
-                      {...stylex.props(
-                        styles.sliderRail,
-                        hasSeekSlices && styles.sliderRailCast,
-                      )}
-                    />
-                    <Slider.Indicator {...stylex.props(styles.sliderIndicator)}>
-                      <div
-                        {...stylex.props(
-                          styles.sliderFill,
-                          hasSeekSlices && styles.sliderFillCast,
-                        )}
-                      />
-                    </Slider.Indicator>
-                  </Slider.Track>
-                  <Slider.Thumb {...stylex.props(styles.sliderThumb)} />
-                </Slider.Control>
-              </Slider.Root>
-              <span {...stylex.props(styles.timeLabel)}>
-                {parseDuration(Math.floor(totalDurationMs / 1000))}
-              </span>
             </div>
-
-            {/* Subtle Bottom Caption */}
-            {footerMetaText && (
-              <p {...stylex.props(styles.bottomCaption)}>{footerMetaText}</p>
-            )}
           </div>
 
           {/* Right Split Column: Lyrics (with F11 Vocal Stage) or Queue */}
@@ -1571,7 +1344,7 @@ export default function VocalStageOverlay() {
                                         ? memberMap.get(seg.memberIds[0])
                                         : null;
                                       const segColor = seg.isAll
-                                        ? 'var(--md-sys-color-on-primary)'
+                                        ? 'var(--stage-fg, var(--md-sys-color-on-primary))'
                                         : (firstMember?.colorHex ??
                                           'transparent');
 
@@ -1628,6 +1401,241 @@ export default function VocalStageOverlay() {
               )}
             </div>
           )}
+        </div>
+
+        {/* Full-Width Scrubber (SOSU style) */}
+        <div {...stylex.props(styles.sosuScrubberSection)}>
+          <div {...stylex.props(styles.sosuTimeRow)}>
+            <span {...stylex.props(styles.timeLabel)}>
+              {parseDuration(Math.floor(currentTimeMs / 1000))}
+            </span>
+            <span {...stylex.props(styles.timeLabel)}>
+              {parseDuration(Math.floor(totalDurationMs / 1000))}
+            </span>
+          </div>
+
+          <Slider.Root
+            min={0}
+            max={totalDurationMs}
+            step={100}
+            value={Math.min(currentTimeMs, totalDurationMs)}
+            onValueChange={handleSeekMs}
+            aria-label={t`Stage timeline`}
+            {...stylex.props(styles.sliderRoot)}
+          >
+            <Slider.Control
+              onPointerEnter={() => setScrubberHovered(true)}
+              onPointerLeave={() => setScrubberHovered(false)}
+              {...stylex.props(styles.sliderControl)}
+            >
+              <Slider.Track {...stylex.props(styles.sliderTrack)}>
+                <div
+                  style={
+                    hasSeekSlices
+                      ? ({
+                          '--seek-gradient': seekGradient,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                  {...stylex.props(
+                    styles.sliderRail,
+                    scrubberHovered && styles.sliderBarHovered,
+                    hasSeekSlices && styles.sliderRailCast,
+                  )}
+                />
+                <Slider.Indicator {...stylex.props(styles.sliderIndicator)}>
+                  <div
+                    {...stylex.props(
+                      styles.sliderFill,
+                      scrubberHovered && styles.sliderBarHovered,
+                      hasSeekSlices && styles.sliderFillCast,
+                    )}
+                  />
+                </Slider.Indicator>
+              </Slider.Track>
+              <Slider.Thumb {...stylex.props(styles.sliderThumb)} />
+            </Slider.Control>
+          </Slider.Root>
+        </div>
+
+        {/* Full-Width Bottom Transport Bar (SOSU style) */}
+        <div {...stylex.props(styles.sosuTransportBar)}>
+          <div {...stylex.props(styles.sosuTransportLeft)}>
+            <button
+              type="button"
+              title={t`Previous`}
+              aria-label={t`Previous`}
+              onClick={() => {
+                if (isUsingDemo) {
+                  setDemoTimeMs(0);
+                } else {
+                  void player.previous();
+                }
+              }}
+              {...stylex.props(styles.sosuTransportCircleBtn)}
+            >
+              <Icon name="skipBack" size={20} />
+            </button>
+
+            <button
+              type="button"
+              title={activePlaying ? t`Pause` : t`Play`}
+              aria-label={activePlaying ? t`Pause` : t`Play`}
+              onClick={() => {
+                if (isUsingDemo) {
+                  setDemoPlaying((v) => !v);
+                } else {
+                  void player.playPause();
+                }
+              }}
+              {...stylex.props(
+                styles.playBtn,
+                activePlaying && styles.playBtnPlaying,
+              )}
+            >
+              <Icon name={activePlaying ? 'pause' : 'play'} size={24} />
+            </button>
+
+            <button
+              type="button"
+              title={t`Next`}
+              aria-label={t`Next`}
+              onClick={() => {
+                if (isUsingDemo) {
+                  setDemoTimeMs((prev) =>
+                    Math.min(DEMO_STAGE_DURATION_MS - 1_000, prev + 4_000),
+                  );
+                } else {
+                  void player.next();
+                }
+              }}
+              {...stylex.props(styles.sosuTransportCircleBtn)}
+            >
+              <Icon name="skipForward" size={20} />
+            </button>
+
+            <button
+              type="button"
+              title={t`Shuffle`}
+              aria-label={t`Shuffle`}
+              aria-pressed={shuffle}
+              disabled={isUsingDemo}
+              onClick={() => {
+                void player.toggleShuffle();
+              }}
+              {...stylex.props(
+                styles.controlBtn,
+                shuffle && !isUsingDemo && styles.controlBtnActive,
+                isUsingDemo && styles.controlBtnDisabled,
+              )}
+            >
+              <Icon name="shuffle" size={20} />
+            </button>
+
+            <button
+              type="button"
+              title={t`Repeat`}
+              aria-label={t`Repeat`}
+              aria-pressed={
+                repeat === 'All' ? true : repeat === 'One' ? 'mixed' : false
+              }
+              disabled={isUsingDemo}
+              onClick={() => {
+                void player.toggleRepeat();
+              }}
+              {...stylex.props(
+                styles.controlBtn,
+                styles.repeatWrap,
+                (repeat === 'All' || repeat === 'One') &&
+                  !isUsingDemo &&
+                  styles.controlBtnActive,
+                isUsingDemo && styles.controlBtnDisabled,
+              )}
+            >
+              <Icon
+                name={repeat === 'One' ? 'repeatOne' : 'repeat'}
+                size={20}
+              />
+              {repeat === 'One' && !isUsingDemo && (
+                <span aria-hidden="true" {...stylex.props(styles.repeatOnePip)}>
+                  1
+                </span>
+              )}
+            </button>
+
+            <span aria-hidden="true" {...stylex.props(styles.sosuDivider)} />
+
+            <div {...stylex.props(styles.sosuVolumeGroup)}>
+              <button
+                type="button"
+                title={muted ? t`Unmute` : t`Mute`}
+                aria-label={muted ? t`Unmute` : t`Mute`}
+                aria-pressed={muted}
+                onClick={() => {
+                  void player.toggleMute();
+                }}
+                {...stylex.props(styles.sosuVolumeBtn)}
+              >
+                <Icon
+                  name={getVolumeIcon(unsmoothifyVolume(volume), muted)}
+                  size={20}
+                />
+              </button>
+
+              <Slider.Root
+                value={unsmoothifyVolume(volume)}
+                min={0}
+                max={1}
+                step={0.01}
+                onKeyDown={stopPropagation}
+                onValueChange={handleVolumeChange}
+                aria-label={t`Volume`}
+                {...stylex.props(styles.volumeSliderRoot)}
+              >
+                <Slider.Control
+                  {...stylex.props(
+                    styles.volumeSliderControl,
+                    muted && styles.volumeSliderMuted,
+                  )}
+                >
+                  <Slider.Track {...stylex.props(styles.volumeTrack)}>
+                    <Slider.Indicator {...stylex.props(styles.volumeFill)} />
+                  </Slider.Track>
+                  <Slider.Thumb {...stylex.props(styles.volumeThumb)} />
+                </Slider.Control>
+              </Slider.Root>
+            </div>
+          </div>
+
+          <div {...stylex.props(styles.sosuTransportRight)}>
+            <button
+              type="button"
+              title={t`Lyrics`}
+              aria-label={t`Lyrics`}
+              aria-pressed={sideView === 'lyrics'}
+              onClick={() => toggleSideView('lyrics')}
+              {...stylex.props(
+                styles.controlBtn,
+                sideView === 'lyrics' && styles.controlBtnActive,
+              )}
+            >
+              <Icon name="microphone" size={20} />
+            </button>
+
+            <button
+              type="button"
+              title={t`Queue`}
+              aria-label={t`Queue`}
+              aria-pressed={sideView === 'queue'}
+              onClick={() => toggleSideView('queue')}
+              {...stylex.props(
+                styles.controlBtn,
+                sideView === 'queue' && styles.controlBtnActive,
+              )}
+            >
+              <Icon name="list" size={20} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1805,132 +1813,244 @@ const styles = stylex.create({
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: 'var(--md-sys-color-primary)',
-    color: 'var(--md-sys-color-on-primary)',
+    backgroundColor:
+      'var(--stage-solid, var(--stage-deep, var(--md-sys-color-primary)))',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     transitionProperty: 'background-color, color',
     transitionDuration: 'var(--motion-duration-ambient)',
   },
-  artworkStage: {
+  edgeContinuationImg: {
     position: 'absolute',
     top: 0,
-    bottom: 0,
     left: 0,
-    width: '100%',
+    width: {
+      default: 'min(72vw, 132vh)',
+      '@media (max-width: 860px)': '100vw',
+    },
     height: '100%',
-    overflow: 'hidden',
+    objectFit: 'cover',
+    objectPosition: 'center center',
     pointerEvents: 'none',
     zIndex: 0,
-    transitionProperty: 'width, height',
-    transitionDuration: {
-      default: 'var(--motion-duration-spatial-default)',
-      '@media (prefers-reduced-motion: reduce)': '60ms',
+    opacity: 0.88,
+    filter: 'blur(26px) saturate(1.36)',
+    maskImage: {
+      default:
+        'linear-gradient(to right, #000 0%, #000 54%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.16) 88%, transparent 100%)',
+      '@media (max-width: 860px)':
+        'linear-gradient(to bottom, #000 0%, #000 52%, rgba(0, 0, 0, 0.45) 74%, transparent 100%)',
     },
-    transitionTimingFunction: 'var(--motion-spring-spatial-default)',
   },
-  artworkStageSplit: {
+  edgeContinuationFallback: {
+    filter: 'blur(64px) saturate(1.36)',
+  },
+  hdStageArt: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     width: {
-      default: '50%',
-      '@media (max-width: 860px)': '100%',
+      default: 'min(54vw, 100vh)',
+      '@media (max-width: 860px)': '100vw',
     },
     height: {
       default: '100%',
-      '@media (max-width: 860px)': '42%',
+      '@media (max-width: 860px)': '58vh',
     },
-    bottom: {
-      default: 0,
-      '@media (max-width: 860px)': 'auto',
+    objectFit: 'cover',
+    objectPosition: 'center center',
+    imageRendering: 'auto',
+    pointerEvents: 'none',
+    zIndex: 1,
+    filter: 'none',
+    borderWidth: 0,
+    borderRadius: 0,
+    boxShadow: 'none',
+    maskImage: {
+      default:
+        'linear-gradient(to right, #000 0%, #000 72%, rgba(0, 0, 0, 0.86) 81%, rgba(0, 0, 0, 0.48) 90%, rgba(0, 0, 0, 0.14) 96%, transparent 100%)',
+      '@media (max-width: 860px)':
+        'linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.78) 76%, rgba(0, 0, 0, 0.32) 89%, transparent 100%)',
     },
   },
-  backdropArt: {
+  progressiveBlurLayer: {
     position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    objectPosition: 'center 24%',
-    opacity: 0.96,
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: {
+      default: 'min(74vw, 136vh)',
+      '@media (max-width: 860px)': '100vw',
+    },
+    zIndex: 2,
     pointerEvents: 'none',
   },
-  backdropSoftBlur: {
+  blurStrip1: {
     position: 'absolute',
-    inset: '-4%',
-    width: '108%',
-    height: '108%',
-    objectFit: 'cover',
-    objectPosition: 'center 24%',
-    opacity: 0.94,
+    top: 0,
+    bottom: 0,
+    left: '48%',
+    width: '14%',
+    backdropFilter: 'blur(4px) saturate(1.12)',
     maskImage:
-      'radial-gradient(ellipse 84% 84% at 50% 108%, #000 0%, #000 44%, rgba(0, 0, 0, 0.72) 64%, rgba(0, 0, 0, 0.25) 82%, transparent 100%)',
-    pointerEvents: 'none',
+      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
   },
-  backdropDeepBlur: {
+  blurStrip2: {
     position: 'absolute',
-    inset: '-6%',
-    width: '112%',
-    height: '112%',
-    objectFit: 'cover',
-    objectPosition: 'center 24%',
-    opacity: 0.98,
+    top: 0,
+    bottom: 0,
+    left: '56%',
+    width: '16%',
+    backdropFilter: 'blur(12px) saturate(1.18)',
     maskImage:
-      'radial-gradient(ellipse 76% 70% at 50% 110%, #000 0%, #000 38%, rgba(0, 0, 0, 0.7) 58%, rgba(0, 0, 0, 0.18) 78%, transparent 100%)',
-    pointerEvents: 'none',
+      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
   },
-  backdropBlurFallback: {
-    filter: 'blur(48px) saturate(1.35)',
-  },
-  backdropPrimaryVeil: {
+  blurStrip3: {
     position: 'absolute',
-    inset: 0,
-    pointerEvents: 'none',
-    backgroundImage:
-      'radial-gradient(ellipse 82% 76% at 50% 112%, var(--md-sys-color-primary) 0%, var(--md-sys-color-primary) 34%, color-mix(in srgb, var(--md-sys-color-primary) 92%, transparent) 48%, color-mix(in srgb, var(--md-sys-color-primary) 64%, transparent) 62%, color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent) 76%, color-mix(in srgb, var(--md-sys-color-primary) 6%, transparent) 89%, transparent 100%), linear-gradient(0deg, color-mix(in srgb, var(--md-sys-color-primary) 94%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent) 12%, transparent 24%)',
+    top: 0,
+    bottom: 0,
+    left: '64%',
+    width: '18%',
+    backdropFilter: 'blur(26px) saturate(1.22)',
+    maskImage:
+      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
   },
-  artworkSeamFeather: {
+  blurStrip4: {
     position: 'absolute',
-    inset: 0,
+    top: 0,
+    bottom: 0,
+    left: '74%',
+    width: '20%',
+    backdropFilter: 'blur(44px) saturate(1.24)',
+    maskImage:
+      'linear-gradient(to right, transparent 0%, #000 50%, transparent 100%)',
+  },
+  blurStrip5: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '84%',
+    width: '18%',
+    backdropFilter: 'blur(64px) saturate(1.2)',
+    maskImage:
+      'linear-gradient(to right, transparent 0%, #000 45%, transparent 100%)',
+  },
+  solidTransitionVeil: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: {
+      default: 'min(76vw, 140vh)',
+      '@media (max-width: 860px)': '100vw',
+    },
+    zIndex: 2,
     pointerEvents: 'none',
-    opacity: 0,
     backgroundImage: {
       default:
-        'linear-gradient(90deg, transparent 0%, transparent 66%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent) 76%, color-mix(in srgb, var(--md-sys-color-primary) 58%, transparent) 86%, color-mix(in srgb, var(--md-sys-color-primary) 90%, transparent) 94%, var(--md-sys-color-primary) 100%)',
+        'linear-gradient(to right, transparent 0%, transparent 52%, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 22%, transparent) 64%, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 68%, transparent) 78%, var(--stage-solid, var(--stage-deep)) 94%)',
       '@media (max-width: 860px)':
-        'linear-gradient(180deg, transparent 0%, transparent 54%, color-mix(in srgb, var(--md-sys-color-primary) 68%, transparent) 80%, var(--md-sys-color-primary) 100%)',
+        'linear-gradient(to bottom, transparent 0%, transparent 40%, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 45%, transparent) 58%, var(--stage-solid, var(--stage-deep)) 76%)',
     },
-    transitionProperty: 'opacity',
-    transitionDuration: 'var(--motion-duration-ambient)',
   },
-  artworkSeamFeatherVisible: {
-    opacity: 1,
+  bottomControlsBlur: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '24%',
+    zIndex: 2,
+    pointerEvents: 'none',
+    backdropFilter: 'blur(22px) saturate(1.15)',
+    maskImage: 'linear-gradient(to top, #000 0%, #000 42%, transparent 100%)',
+  },
+  bottomControlsTint: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '26%',
+    zIndex: 2,
+    pointerEvents: 'none',
+    backgroundImage:
+      'linear-gradient(to top, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 78%, transparent) 0%, color-mix(in srgb, var(--stage-solid, var(--stage-deep)) 32%, transparent) 52%, transparent 100%)',
   },
   backdropNoise: {
     position: 'absolute',
     inset: 0,
     pointerEvents: 'none',
-    zIndex: 0,
+    zIndex: 2,
     backgroundImage: 'var(--noise-svg-url)',
     backgroundRepeat: 'repeat',
-    opacity: 'var(--noise-opacity)',
+    mixBlendMode: 'overlay',
+    opacity: 0.022,
   },
   hiddenInput: {
     display: 'none',
   },
   stageShell: {
     position: 'relative',
-    zIndex: 1,
+    zIndex: 3,
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
     minHeight: 0,
-    paddingTop: '48px',
-    paddingBottom: '20px',
-    paddingInline: 'clamp(20px, 4vw, 56px)',
-    rowGap: '10px',
+    paddingTop: '52px',
+    paddingBottom: '22px',
+    paddingInline: 'clamp(24px, 3.2vw, 44px)',
+    rowGap: '14px',
   },
-  topMetaRow: {
+  sosuTopRow: {
     display: 'flex',
-    justifyContent: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     flexShrink: 0,
-    minHeight: '18px',
+    columnGap: '16px',
+  },
+  sosuContextWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '14px',
+    minWidth: 0,
+  },
+  sosuCollapseBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '32px',
+    height: '32px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'var(--stage-pill-bg-hover, rgba(255, 255, 255, 0.16))',
+    },
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
+  sosuContextText: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '2px',
+    minWidth: 0,
+  },
+  sosuContextEyebrow: {
+    fontSize: '10px',
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+    color:
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
+  },
+  sosuContextValue: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
   queueCounter: {
     fontVariantNumeric: 'tabular-nums',
@@ -1938,7 +2058,9 @@ const styles = stylex.create({
     fontWeight: 650,
     letterSpacing: '0.03em',
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
+    flexShrink: 0,
   },
   errorBanner: {
     display: 'flex',
@@ -1962,103 +2084,111 @@ const styles = stylex.create({
     color: 'inherit',
     cursor: 'pointer',
   },
-  stageBody: {
+  sosuMiddle: {
     display: 'flex',
     flexGrow: 1,
     minHeight: 0,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    columnGap: 'clamp(24px, 4vw, 56px)',
-    rowGap: '18px',
+    alignItems: {
+      default: 'center',
+      '@media (max-width: 860px)': 'flex-end',
+    },
+    justifyContent: 'flex-end',
+    paddingBottom: '6px',
   },
-  stageBodySplit: {
+  sosuMiddleSplit: {
     alignItems: 'stretch',
     justifyContent: 'space-between',
-    columnGap: 'clamp(28px, 4vw, 56px)',
+    columnGap: 'clamp(24px, 3.5vw, 48px)',
+    rowGap: '16px',
+    paddingBottom: 0,
     flexDirection: {
       default: 'row',
-      '@media (max-width: 860px)': 'column',
+      '@media (max-width: 900px)': 'column',
     },
   },
-  heroColumn: {
+  sosuHeroZone: {
+    flexGrow: 0,
+    minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'center',
     justifyContent: 'flex-end',
-    textAlign: 'center',
-    width: 'min(700px, 100%)',
-    marginInline: 'auto',
-    paddingBottom: '8px',
-    rowGap: '14px',
-    transitionProperty: 'width, max-width, transform',
-    transitionDuration: {
-      default: 'var(--motion-duration-spatial-default)',
-      '@media (prefers-reduced-motion: reduce)': '60ms',
+    alignSelf: 'flex-end',
+    maxWidth: {
+      default: 'min(480px, 44vw)',
+      '@media (max-width: 900px)': '100%',
     },
-    transitionTimingFunction: 'var(--motion-spring-spatial-default)',
+    paddingBottom: '6px',
+    rowGap: '16px',
   },
-  heroColumnSplit: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    textAlign: 'center',
-    marginInline: 0,
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: {
-      default: '50%',
-      '@media (max-width: 860px)': 'auto',
-    },
+  sosuHeroZoneSolo: {
+    marginInlineStart: 'auto',
+    alignSelf: 'center',
+    justifyContent: 'center',
     width: {
-      default: '50%',
+      default: 'min(520px, 44vw)',
       '@media (max-width: 860px)': '100%',
     },
     maxWidth: {
-      default: '50%',
+      default: 'min(520px, 44vw)',
       '@media (max-width: 860px)': '100%',
     },
-    minWidth: {
-      default: '260px',
-      '@media (max-width: 860px)': 0,
-    },
-    paddingInlineEnd: {
-      default: 'clamp(16px, 2.5vw, 36px)',
-      '@media (max-width: 860px)': 0,
-    },
-    paddingBottom: '12px',
-    rowGap: '12px',
+    paddingBottom: 'clamp(16px, 4vh, 48px)',
   },
-  metaPillRow: {
+  sosuMetaStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    textAlign: 'left',
+    rowGap: '6px',
+    minWidth: 0,
+    paddingBottom: '4px',
+  },
+  sosuArtistText: {
+    fontSize: 'clamp(14px, 1.3vw, 17px)',
+    fontWeight: 550,
+    color:
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  sosuBadgeRow: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
     flexWrap: 'wrap',
     rowGap: '6px',
     columnGap: '8px',
+    marginTop: '4px',
   },
-  artistPill: {
+  sosuQualityPill: {
     display: 'inline-flex',
     alignItems: 'center',
-    columnGap: '7px',
-    minHeight: '28px',
-    paddingBlock: '4px',
-    paddingInline: '12px',
+    columnGap: '6px',
+    minHeight: '24px',
+    paddingBlock: '3px',
+    paddingInline: '10px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
-    boxShadow:
-      'inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
-    color: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-pill-bg, rgba(255, 255, 255, 0.14))',
+    backdropFilter: 'blur(12px)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor:
+      'color-mix(in srgb, var(--stage-border-tint, rgba(255, 255, 255, 0.2)) 60%, transparent)',
+    color:
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent))',
     fontFamily: 'var(--font-sans)',
-    fontSize: 'var(--md-sys-typescale-label-large-size)',
-    fontWeight: 600,
-    maxWidth: '100%',
+    fontSize: '11px',
+    fontWeight: 650,
+    letterSpacing: '0.02em',
   },
   allBadge: {
     paddingBlock: '3px',
     paddingInline: '10px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
-    color: 'var(--md-sys-color-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 700,
   },
@@ -2075,42 +2205,35 @@ const styles = stylex.create({
     margin: 0,
     maxWidth: '100%',
     fontFamily: 'var(--font-display)',
-    fontSize: 'clamp(34px, 4.8vw, 56px)',
-    lineHeight: 1.06,
+    fontSize: 'clamp(26px, 3vw, 40px)',
+    lineHeight: 1.08,
     fontWeight: 800,
     fontVariationSettings: '"ROND" 40, "opsz" 72',
     letterSpacing: '-0.02em',
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
   },
   heroTitleSplit: {
-    fontSize: 'clamp(24px, 2.7vw, 34px)',
+    fontSize: 'clamp(22px, 2.3vw, 32px)',
     lineHeight: 1.12,
     fontWeight: 760,
-  },
-  controlsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    rowGap: '8px',
-    columnGap: '8px',
   },
   controlBtn: {
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '38px',
-    height: '38px',
+    width: '36px',
+    height: '36px',
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
     },
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 88%, transparent)',
+      'var(--stage-fg, color-mix(in srgb, var(--md-sys-color-on-primary) 88%, transparent))',
     cursor: 'pointer',
     transform: {
       default: 'scale(1)',
@@ -2123,27 +2246,48 @@ const styles = stylex.create({
   controlBtnActive: {
     borderRadius: 'var(--radius-md)',
     backgroundColor: {
-      default: 'var(--md-sys-color-on-primary)',
-      ':hover': 'var(--md-sys-color-on-primary)',
+      default: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+      ':hover': 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     },
-    color: 'var(--md-sys-color-primary)',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
   },
   controlBtnDisabled: {
     opacity: 0.36,
     cursor: 'default',
     pointerEvents: 'none',
   },
+  sosuTransportCircleBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36px',
+    height: '36px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'var(--stage-pill-bg, rgba(255, 255, 255, 0.14))',
+      ':hover': 'var(--stage-pill-bg-hover, rgba(255, 255, 255, 0.24))',
+    },
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    cursor: 'pointer',
+    transform: {
+      default: 'scale(1)',
+      ':active': 'scale(0.92)',
+    },
+    transitionProperty: 'background-color, transform',
+    transitionDuration: 'var(--motion-duration-spatial-fast)',
+    transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
+  },
   playBtn: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '48px',
-    height: '48px',
-    marginInline: '4px',
-    borderRadius: 'var(--radius-lg)',
+    width: '44px',
+    height: '44px',
+    borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
-    backgroundColor: 'var(--md-sys-color-on-primary)',
-    color: 'var(--md-sys-color-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
     boxShadow: 'var(--elevation-2)',
     cursor: 'pointer',
     transform: {
@@ -2169,56 +2313,82 @@ const styles = stylex.create({
     height: '14px',
     paddingInline: '3px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-primary)',
-    color: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
+    color: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: 'var(--md-sys-color-on-primary)',
+    borderColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     fontSize: '9px',
     lineHeight: '12px',
     fontWeight: 800,
     textAlign: 'center',
     pointerEvents: 'none',
   },
-  volumeWrap: {
-    position: 'relative',
+  sosuScrubberSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '4px',
+    flexShrink: 0,
+    width: '100%',
   },
-  volumePopover: {
-    position: 'absolute',
-    bottom: '46px',
-    right: 0,
-    zIndex: 25,
+  sosuTimeRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  sosuTransportBar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: '10px',
+    columnGap: '16px',
+    flexShrink: 0,
+    width: '100%',
+  },
+  sosuTransportLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    rowGap: '8px',
+    columnGap: '10px',
+  },
+  sosuTransportRight: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '6px',
+  },
+  sosuDivider: {
+    width: '1px',
+    height: '18px',
+    backgroundColor: 'var(--stage-border-tint, rgba(255, 255, 255, 0.2))',
+    marginInline: '2px',
+  },
+  sosuVolumeGroup: {
     display: 'flex',
     alignItems: 'center',
     columnGap: '8px',
-    paddingBlock: '8px',
-    paddingInline: '12px',
-    borderRadius: 'var(--radius-pill)',
-    backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-primary) 74%, color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent))',
-    backdropFilter: 'blur(var(--surface-blur))',
-    boxShadow:
-      'var(--elevation-2), inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent)',
   },
-  volumeMuteBtn: {
+  sosuVolumeBtn: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '28px',
-    height: '28px',
+    width: '32px',
+    height: '32px',
     borderRadius: 'var(--radius-pill)',
     borderWidth: 0,
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
     },
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     cursor: 'pointer',
     flexShrink: 0,
   },
   volumeSliderRoot: {
-    width: '96px',
+    width: '108px',
   },
   volumeSliderControl: {
     position: 'relative',
@@ -2226,7 +2396,7 @@ const styles = stylex.create({
     alignItems: 'center',
     userSelect: 'none',
     touchAction: 'none',
-    height: '18px',
+    height: '20px',
     width: '100%',
     cursor: 'pointer',
   },
@@ -2239,34 +2409,24 @@ const styles = stylex.create({
     height: '4px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 26%, transparent)',
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent))',
   },
   volumeFill: {
     position: 'absolute',
     height: '100%',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
   },
   volumeThumb: {
-    width: '12px',
-    height: '12px',
+    width: '5px',
+    height: '14px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     borderWidth: 0,
     cursor: 'pointer',
   },
-  scrubberWrap: {
-    width: 'min(480px, 100%)',
-    display: 'flex',
-    alignItems: 'center',
-    columnGap: '10px',
-    minWidth: 0,
-  },
-  scrubberWrapSplit: {
-    width: 'min(440px, 100%)',
-  },
   sliderRoot: {
-    flexGrow: 1,
+    width: '100%',
     minWidth: 0,
   },
   sliderControl: {
@@ -2290,11 +2450,13 @@ const styles = stylex.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: '5px',
+    height: '4px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent)',
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent))',
     pointerEvents: 'none',
+    transitionProperty: 'height',
+    transitionDuration: '140ms',
   },
   sliderRailCast: {
     backgroundColor: 'transparent',
@@ -2309,18 +2471,23 @@ const styles = stylex.create({
   },
   sliderFill: {
     width: '100%',
-    height: '5px',
+    height: '4px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    transitionProperty: 'height',
+    transitionDuration: '140ms',
+  },
+  sliderBarHovered: {
+    height: '6px',
   },
   sliderFillCast: {
     backgroundColor: 'rgba(255, 255, 255, 0.36)',
   },
   sliderThumb: {
-    width: '12px',
-    height: '12px',
+    width: '6px',
+    height: '16px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     boxShadow: 'var(--elevation-1)',
     borderWidth: 0,
     cursor: 'pointer',
@@ -2330,29 +2497,18 @@ const styles = stylex.create({
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 600,
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent)',
-    minWidth: '38px',
-    textAlign: 'center',
-  },
-  bottomCaption: {
-    margin: 0,
-    fontSize: 'var(--md-sys-typescale-label-medium-size)',
-    fontWeight: 550,
-    color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent)',
-    maxWidth: '100%',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent))',
+    textShadow: 'var(--stage-text-shadow, 0 2px 16px rgba(0, 0, 0, 0.28))',
   },
   sideColumn: {
-    flexGrow: 1,
+    flexGrow: 0,
+    flexShrink: 0,
+    width: {
+      default: 'min(540px, 46vw)',
+      '@media (max-width: 900px)': '100%',
+    },
     minWidth: 0,
     minHeight: 0,
-    paddingInlineStart: {
-      default: 'clamp(8px, 1.5vw, 24px)',
-      '@media (max-width: 860px)': 0,
-    },
     display: 'flex',
     flexDirection: 'column',
     rowGap: '12px',
@@ -2373,9 +2529,10 @@ const styles = stylex.create({
     padding: '4px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent)',
+      'var(--stage-surface-card, color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent))',
+    backdropFilter: 'blur(20px)',
     boxShadow:
-      'inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
+      'inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
   },
   sideTabBtn: {
     display: 'inline-flex',
@@ -2388,10 +2545,10 @@ const styles = stylex.create({
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent))',
     },
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent))',
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     fontWeight: 600,
@@ -2401,10 +2558,10 @@ const styles = stylex.create({
   },
   sideTabBtnActive: {
     backgroundColor: {
-      default: 'var(--md-sys-color-on-primary)',
-      ':hover': 'var(--md-sys-color-on-primary)',
+      default: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+      ':hover': 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     },
-    color: 'var(--md-sys-color-primary)',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
   },
   sideActions: {
     display: 'flex',
@@ -2420,13 +2577,14 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 24%, transparent))',
     },
+    backdropFilter: 'blur(18px)',
     boxShadow:
-      'inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
-    color: 'var(--md-sys-color-on-primary)',
+      'inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontFamily: 'var(--font-sans)',
     fontSize: 'var(--md-sys-typescale-label-large-size)',
     fontWeight: 600,
@@ -2434,10 +2592,10 @@ const styles = stylex.create({
   },
   stagePillBtnActive: {
     backgroundColor: {
-      default: 'var(--md-sys-color-on-primary)',
-      ':hover': 'var(--md-sys-color-on-primary)',
+      default: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+      ':hover': 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
     },
-    color: 'var(--md-sys-color-primary)',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
   },
   sideCloseBtn: {
     width: '32px',
@@ -2449,11 +2607,12 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 26%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 26%, transparent))',
     },
-    color: 'var(--md-sys-color-on-primary)',
+    backdropFilter: 'blur(18px)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontSize: '19px',
     cursor: 'pointer',
     flexShrink: 0,
@@ -2493,9 +2652,10 @@ const styles = stylex.create({
     paddingInline: '12px',
     borderRadius: 'var(--radius-xl)',
     backgroundColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent)',
+      'var(--stage-surface-card, color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent))',
+    backdropFilter: 'blur(18px)',
     boxShadow:
-      'inset 0 1px 0 color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
+      'inset 0 1px 0 var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
   },
   memberStripCompact: {
     paddingBlock: '6px',
@@ -2518,7 +2678,7 @@ const styles = stylex.create({
     margin: 0,
     fontSize: 'var(--md-sys-typescale-body-medium-size)',
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 76%, transparent))',
   },
   memberStrip: {
     display: 'flex',
@@ -2541,7 +2701,7 @@ const styles = stylex.create({
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 12%, transparent))',
     },
     cursor: 'pointer',
     transitionProperty: 'opacity, transform, background-color',
@@ -2595,7 +2755,7 @@ const styles = stylex.create({
   memberAvatarOshi: {
     outlineWidth: '2px',
     outlineStyle: 'solid',
-    outlineColor: 'var(--md-sys-color-on-primary)',
+    outlineColor: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     outlineOffset: '2px',
   },
   memberAvatarImg: {
@@ -2613,10 +2773,10 @@ const styles = stylex.create({
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 550,
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent))',
   },
   memberLabelActive: {
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontWeight: 700,
   },
   oshiBar: {
@@ -2628,7 +2788,7 @@ const styles = stylex.create({
   oshiTag: {
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 700,
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   oshiJumpBtn: {
     minHeight: '28px',
@@ -2638,11 +2798,11 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent)',
+        'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 16%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 26%, transparent)',
+        'var(--stage-pill-bg-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 26%, transparent))',
     },
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
     fontSize: 'var(--md-sys-typescale-label-medium-size)',
     fontWeight: 600,
     cursor: 'pointer',
@@ -2671,7 +2831,7 @@ const styles = stylex.create({
     fontFamily: 'var(--font-display)',
     fontSize: 'var(--md-sys-typescale-title-large-size)',
     fontWeight: 650,
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   lyricsList: {
     maxWidth: '720px',
@@ -2695,11 +2855,11 @@ const styles = stylex.create({
     backgroundColor: {
       default: 'transparent',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent)',
+        'var(--stage-surface-card, color-mix(in srgb, var(--md-sys-color-on-primary) 10%, transparent))',
     },
     textAlign: 'left',
     cursor: 'pointer',
-    opacity: 0.46,
+    opacity: 0.56,
     transitionProperty:
       'opacity, background-color, transform, border-color, box-shadow',
     transitionDuration: 'var(--motion-duration-spatial-fast)',
@@ -2710,12 +2870,13 @@ const styles = stylex.create({
     paddingBlock: '14px',
     backgroundColor: {
       default:
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent)',
+        'var(--stage-surface-card, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
       ':hover':
-        'color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
+        'var(--stage-surface-card-hover, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
     },
+    backdropFilter: 'blur(18px)',
     borderColor:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent)',
+      'var(--stage-border-tint, color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent))',
     boxShadow: 'var(--elevation-1)',
     transform: {
       default: 'scale(1.015)',
@@ -2723,7 +2884,7 @@ const styles = stylex.create({
     },
   },
   lyricRowSelected: {
-    borderColor: 'var(--md-sys-color-on-primary)',
+    borderColor: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   lyricAccentBar: {
     width: '3px',
@@ -2751,8 +2912,8 @@ const styles = stylex.create({
     paddingBlock: '2px',
     paddingInline: '9px',
     borderRadius: 'var(--radius-pill)',
-    backgroundColor: 'var(--md-sys-color-on-primary)',
-    color: 'var(--md-sys-color-primary)',
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
     fontSize: '11px',
     fontWeight: 700,
   },
@@ -2767,7 +2928,7 @@ const styles = stylex.create({
     fontSize: '11px',
     fontWeight: 600,
     color:
-      'color-mix(in srgb, var(--md-sys-color-on-primary) 80%, transparent)',
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 80%, transparent))',
   },
   quietDot: {
     width: '8px',
@@ -2777,7 +2938,7 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   quietDotEnergy: {
-    backgroundColor: 'var(--md-sys-color-on-primary)',
+    backgroundColor: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   aiDraftTag: {
     paddingBlock: '1px',
@@ -2794,7 +2955,7 @@ const styles = stylex.create({
     fontSize: '20px',
     lineHeight: '28px',
     fontWeight: 600,
-    color: 'var(--md-sys-color-on-primary)',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
   },
   lyricTextActive: {
     fontSize: '26px',
