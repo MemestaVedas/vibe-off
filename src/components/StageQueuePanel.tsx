@@ -1,3 +1,4 @@
+import { Switch } from '@base-ui/react/switch';
 import { DndContext, type DragEndEvent } from '@dnd-kit/core';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
@@ -14,7 +15,9 @@ import type { Track } from '../generated/typings';
 import useDndSensors from '../hooks/useDnDSensors';
 import { parseDuration } from '../hooks/useFormattedDuration';
 import { useTrackListStatus } from '../hooks/useGlobalTrackListStatus';
+import { usePlayerState } from '../hooks/usePlayer';
 import player from '../lib/player';
+import { isOffVocalTitle } from '../lib/track-identity';
 import Cover from './Cover';
 import TrackListStatus from './TrackListStatus';
 
@@ -109,19 +112,38 @@ type Props = {
 export default function StageQueuePanel({ queue, queueCursor }: Props) {
   const { t } = useLingui();
   const [queueSize, setQueueSize] = useState(INITIAL_QUEUE_SIZE);
+  const excludeOffVocal = usePlayerState((state) => state.excludeOffVocal);
   const sensors = useDndSensors();
   const dndId = useId();
 
-  const incomingQueue = useMemo(() => {
+  const rawUpcoming = useMemo(() => {
     if (queueCursor == null) return [];
     return queue.slice(queueCursor + 1);
   }, [queue, queueCursor]);
 
-  const shownQueue = useMemo(
-    () => incomingQueue.slice(0, queueSize),
-    [incomingQueue, queueSize],
+  const hiddenOffVocalCount = useMemo(() => {
+    if (!excludeOffVocal) return 0;
+    return rawUpcoming.filter((track) => isOffVocalTitle(track.title)).length;
+  }, [rawUpcoming, excludeOffVocal]);
+
+  const incomingEntries = useMemo(() => {
+    const mapped = rawUpcoming.map((track, relativeIndex) => ({
+      track,
+      relativeIndex,
+    }));
+    if (!excludeOffVocal) return mapped;
+    return mapped.filter((entry) => !isOffVocalTitle(entry.track.title));
+  }, [rawUpcoming, excludeOffVocal]);
+
+  const shownEntries = useMemo(
+    () => incomingEntries.slice(0, queueSize),
+    [incomingEntries, queueSize],
   );
-  const hiddenCount = incomingQueue.length - shownQueue.length;
+  const hiddenCount = incomingEntries.length - shownEntries.length;
+  const incomingQueue = useMemo(
+    () => incomingEntries.map((entry) => entry.track),
+    [incomingEntries],
+  );
   const status = useTrackListStatus(incomingQueue);
 
   const onDragEnd = useCallback(
@@ -145,15 +167,47 @@ export default function StageQueuePanel({ queue, queueCursor }: Props) {
     [queue],
   );
 
-  if (queueCursor == null || incomingQueue.length === 0) {
+  const filterControls = (
+    <div {...stylex.props(styles.filterRow)}>
+      <span {...stylex.props(styles.filterLabel)}>
+        <Trans>Exclude off-vocal</Trans>
+        {hiddenOffVocalCount > 0 ? ` (${hiddenOffVocalCount})` : ''}
+      </span>
+      <Switch.Root
+        checked={excludeOffVocal}
+        onCheckedChange={(checked) => {
+          void player.setExcludeOffVocal(checked);
+        }}
+        aria-label={t`Exclude off-vocal`}
+        {...stylex.props(
+          styles.switchRoot,
+          excludeOffVocal && styles.switchRootChecked,
+        )}
+      >
+        <Switch.Thumb
+          {...stylex.props(
+            styles.switchThumb,
+            excludeOffVocal && styles.switchThumbChecked,
+          )}
+        />
+      </Switch.Root>
+    </div>
+  );
+
+  if (queueCursor == null || incomingEntries.length === 0) {
     return (
-      <div {...stylex.props(styles.emptyState)}>
-        <p {...stylex.props(styles.emptyTitle)}>
-          <Trans>Queue is empty</Trans>
-        </p>
-        <p {...stylex.props(styles.emptyHint)}>
-          {t`Play an album, playlist, or add songs to see what comes next.`}
-        </p>
+      <div {...stylex.props(styles.container)}>
+        <div {...stylex.props(styles.headerBar)}>{filterControls}</div>
+        <div {...stylex.props(styles.emptyState)}>
+          <p {...stylex.props(styles.emptyTitle)}>
+            <Trans>Queue is empty</Trans>
+          </p>
+          <p {...stylex.props(styles.emptyHint)}>
+            {hiddenOffVocalCount > 0
+              ? t`All upcoming tracks are off-vocal and currently hidden.`
+              : t`Play an album, playlist, or add songs to see what comes next.`}
+          </p>
+        </div>
       </div>
     );
   }
@@ -164,13 +218,16 @@ export default function StageQueuePanel({ queue, queueCursor }: Props) {
         <span {...stylex.props(styles.statusText)}>
           <TrackListStatus {...status} />
         </span>
-        <button
-          type="button"
-          onClick={() => player.clearQueue()}
-          {...stylex.props(styles.clearBtn)}
-        >
-          <Trans>Clear queue</Trans>
-        </button>
+        <div {...stylex.props(styles.headerActions)}>
+          {filterControls}
+          <button
+            type="button"
+            onClick={() => player.clearQueue()}
+            {...stylex.props(styles.clearBtn)}
+          >
+            <Trans>Clear queue</Trans>
+          </button>
+        </div>
       </div>
 
       <DndContext
@@ -181,14 +238,14 @@ export default function StageQueuePanel({ queue, queueCursor }: Props) {
       >
         <ul {...stylex.props(styles.list)}>
           <SortableContext
-            items={shownQueue}
+            items={shownEntries.map((entry) => entry.track.id)}
             strategy={verticalListSortingStrategy}
           >
-            {shownQueue.map((track, index) => (
+            {shownEntries.map((entry) => (
               <StageQueueItem
-                key={`stage-queue-${track.id}-${index}`}
-                index={index}
-                track={track}
+                key={`stage-queue-${entry.track.id}-${entry.relativeIndex}`}
+                index={entry.relativeIndex}
+                track={entry.track}
                 queueCursor={queueCursor}
               />
             ))}
@@ -200,7 +257,7 @@ export default function StageQueuePanel({ queue, queueCursor }: Props) {
                 type="button"
                 onClick={() =>
                   setQueueSize((prev) =>
-                    Math.min(prev + INITIAL_QUEUE_SIZE, incomingQueue.length),
+                    Math.min(prev + INITIAL_QUEUE_SIZE, incomingEntries.length),
                   )
                 }
                 {...stylex.props(styles.seeMoreBtn)}
@@ -246,6 +303,52 @@ const styles = stylex.create({
     fontWeight: 600,
     color:
       'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 82%, transparent))',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '12px',
+  },
+  filterRow: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
+  },
+  filterLabel: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+  },
+  switchRoot: {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    width: '34px',
+    height: '18px',
+    padding: '2px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor:
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 22%, transparent))',
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
+  switchRootChecked: {
+    backgroundColor: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+  },
+  switchThumb: {
+    display: 'block',
+    width: '14px',
+    height: '14px',
+    borderRadius: '50%',
+    backgroundColor: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    transform: 'translateX(0)',
+    transitionProperty: 'transform, background-color',
+    transitionDuration: '140ms',
+  },
+  switchThumbChecked: {
+    backgroundColor: 'var(--md-sys-color-primary)',
+    transform: 'translateX(16px)',
   },
   clearBtn: {
     minHeight: '30px',

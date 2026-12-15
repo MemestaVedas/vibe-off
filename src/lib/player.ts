@@ -2,10 +2,11 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import EventEmitter from 'eventemitter3';
 import debounce from 'lodash-es/debounce';
 
-import type { Repeat, Track } from '../generated/typings';
+import type { Config, Repeat, Track } from '../generated/typings';
 import type { QueueOrigin } from '../types/museeks';
 import ConfigBridge from './bridge-config';
 import { getCover } from './cover';
+import { isOffVocalTitle } from './track-identity';
 import { logAndNotifyError } from './utils';
 import { shuffleTracks } from './utils-player';
 
@@ -15,6 +16,7 @@ interface PlayerOptions {
   muted?: boolean;
   repeat?: Repeat;
   shuffle?: boolean;
+  excludeOffVocal?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export interface PlayerState {
   queueOrigin: QueueOrigin | null;
   repeat: Repeat;
   shuffle: boolean;
+  excludeOffVocal: boolean;
   volume: number;
   muted: boolean;
   isPaused: boolean;
@@ -67,6 +70,7 @@ class Player extends EventEmitter<PlayerEvents> {
   // Playback modes
   private repeat: Repeat;
   private shuffle: boolean;
+  private excludeOffVocal: boolean;
 
   // Cached state for useSyncExternalStore
   private state: PlayerState | null = null;
@@ -81,6 +85,7 @@ class Player extends EventEmitter<PlayerEvents> {
       muted: false,
       repeat: 'None' as Repeat,
       shuffle: false,
+      excludeOffVocal: false,
       ...options,
     };
 
@@ -91,6 +96,7 @@ class Player extends EventEmitter<PlayerEvents> {
     this.queueOrigin = null;
     this.repeat = mergedOptions.repeat;
     this.shuffle = mergedOptions.shuffle;
+    this.excludeOffVocal = mergedOptions.excludeOffVocal;
 
     this.audio.defaultPlaybackRate = mergedOptions.playbackRate;
     this.audio.playbackRate = mergedOptions.playbackRate;
@@ -116,6 +122,8 @@ class Player extends EventEmitter<PlayerEvents> {
     this.setQueue = this.setQueue.bind(this);
     this.toggleShuffle = this.toggleShuffle.bind(this);
     this.toggleRepeat = this.toggleRepeat.bind(this);
+    this.toggleExcludeOffVocal = this.toggleExcludeOffVocal.bind(this);
+    this.setExcludeOffVocal = this.setExcludeOffVocal.bind(this);
     this.setTrack = this.setTrack.bind(this);
     this.setCurrentTime = this.setCurrentTime.bind(this);
     this.setVolume = this.setVolume.bind(this);
@@ -251,6 +259,7 @@ class Player extends EventEmitter<PlayerEvents> {
       queueOrigin: this.queueOrigin,
       repeat: this.repeat,
       shuffle: this.shuffle,
+      excludeOffVocal: this.excludeOffVocal,
       volume: this.audio.volume,
       muted: this.audio.muted,
       isPaused: this.audio.paused,
@@ -302,27 +311,40 @@ class Player extends EventEmitter<PlayerEvents> {
    * Jump to next track in queue
    */
   async next() {
-    if (this.queueCursor === null) {
+    if (this.queueCursor === null || this.queue.length === 0) {
       return;
     }
 
-    let newQueueCursor: number;
+    let newQueueCursor: number | null = null;
 
     if (this.repeat === 'One') {
       newQueueCursor = this.queueCursor;
-    } else if (
-      this.repeat === 'All' &&
-      this.queueCursor === this.queue.length - 1
-    ) {
-      // Last track with repeat all -> go to first
-      newQueueCursor = 0;
     } else {
-      newQueueCursor = this.queueCursor + 1;
+      const len = this.queue.length;
+      for (let step = 1; step <= len; step++) {
+        let candidate = this.queueCursor + step;
+        if (candidate >= len) {
+          if (this.repeat === 'All') {
+            candidate = candidate % len;
+          } else {
+            break;
+          }
+        }
+        const candidateTrack = this.queue[candidate];
+        if (
+          candidateTrack &&
+          (!this.excludeOffVocal || !isOffVocalTitle(candidateTrack.title))
+        ) {
+          newQueueCursor = candidate;
+          break;
+        }
+      }
     }
 
-    const track = this.queue[newQueueCursor];
+    const track =
+      newQueueCursor !== null ? this.queue[newQueueCursor] : undefined;
 
-    if (track !== undefined) {
+    if (track !== undefined && newQueueCursor !== null) {
       this.queueCursor = newQueueCursor;
       await this.setTrack(track);
       await this.play();
@@ -335,20 +357,32 @@ class Player extends EventEmitter<PlayerEvents> {
    * Jump to previous track, or restart current track if > 5 seconds
    */
   async previous() {
-    if (this.queueCursor === null) {
+    if (this.queueCursor === null || this.queue.length === 0) {
       return;
     }
 
-    let newQueueCursor = this.queueCursor;
+    let newQueueCursor: number | null = null;
 
-    // If track started less than 5 seconds ago, play the previous track
-    if (this.audio.currentTime < 5) {
-      newQueueCursor = this.queueCursor - 1;
+    // If track started less than 5 seconds ago, play the previous playable track
+    if (this.audio.currentTime >= 5) {
+      newQueueCursor = this.queueCursor;
+    } else {
+      for (let candidate = this.queueCursor - 1; candidate >= 0; candidate--) {
+        const candidateTrack = this.queue[candidate];
+        if (
+          candidateTrack &&
+          (!this.excludeOffVocal || !isOffVocalTitle(candidateTrack.title))
+        ) {
+          newQueueCursor = candidate;
+          break;
+        }
+      }
     }
 
-    const track = this.queue[newQueueCursor];
+    const track =
+      newQueueCursor !== null ? this.queue[newQueueCursor] : undefined;
 
-    if (track !== undefined) {
+    if (track !== undefined && newQueueCursor !== null) {
       this.queueCursor = newQueueCursor;
       await this.setTrack(track);
       await this.play();
@@ -374,15 +408,32 @@ class Player extends EventEmitter<PlayerEvents> {
     }
 
     const targetTrackID = trackID ?? tracks[0].id;
-    const queuePosition = tracks.findIndex((t) => t.id === targetTrackID);
+    const requestedIndex = tracks.findIndex((t) => t.id === targetTrackID);
 
-    if (queuePosition === -1) {
+    if (requestedIndex === -1) {
       return;
     }
 
-    let queue = [...tracks];
-    let queueCursor = queuePosition;
-    const oldQueue = [...tracks];
+    let effectiveTracks = tracks;
+    if (tracks.length > 1 && this.excludeOffVocal) {
+      if (trackID != null) {
+        effectiveTracks = tracks.filter(
+          (t) => t.id === targetTrackID || !isOffVocalTitle(t.title),
+        );
+      } else {
+        const nonOffVocal = tracks.filter((t) => !isOffVocalTitle(t.title));
+        effectiveTracks = nonOffVocal.length > 0 ? nonOffVocal : tracks;
+      }
+    }
+
+    const finalTargetID =
+      trackID != null ? targetTrackID : effectiveTracks[0].id;
+    let queue = [...effectiveTracks];
+    let queueCursor = queue.findIndex((t) => t.id === finalTargetID);
+    if (queueCursor === -1) {
+      queueCursor = 0;
+    }
+    const oldQueue = [...effectiveTracks];
 
     // Apply shuffle if enabled
     if (this.shuffle) {
@@ -419,10 +470,18 @@ class Player extends EventEmitter<PlayerEvents> {
    * Add tracks to the end of the queue
    */
   addToQueue(tracks: Track[]) {
-    this.queue = [...this.queue, ...tracks];
+    const toAdd =
+      tracks.length > 1 && this.excludeOffVocal
+        ? tracks.filter((t) => !isOffVocalTitle(t.title))
+        : tracks;
+    if (toAdd.length === 0) {
+      return;
+    }
+
+    this.queue = [...this.queue, ...toAdd];
 
     // If queue was empty, set cursor to 0
-    if (this.queueCursor === null && tracks.length > 0) {
+    if (this.queueCursor === null && toAdd.length > 0) {
       this.queueCursor = 0;
     }
 
@@ -434,11 +493,19 @@ class Player extends EventEmitter<PlayerEvents> {
    * Add tracks after the currently playing track
    */
   addNextInQueue(tracks: Track[]) {
+    const toAdd =
+      tracks.length > 1 && this.excludeOffVocal
+        ? tracks.filter((t) => !isOffVocalTitle(t.title))
+        : tracks;
+    if (toAdd.length === 0) {
+      return;
+    }
+
     if (this.queueCursor === null) {
-      this.queue = tracks;
+      this.queue = [...toAdd];
       this.queueCursor = 0;
     } else {
-      this.queue.splice(this.queueCursor + 1, 0, ...tracks);
+      this.queue.splice(this.queueCursor + 1, 0, ...toAdd);
     }
 
     this.queueVersion += 1;
@@ -569,6 +636,23 @@ class Player extends EventEmitter<PlayerEvents> {
     this.repeat = nextRepeatState;
     this.emitStateChange();
     await ConfigBridge.set('audio_repeat', nextRepeatState);
+  }
+
+  /**
+   * Toggle off-vocal queue filtering without altering or cutting off current playback
+   */
+  async toggleExcludeOffVocal() {
+    await this.setExcludeOffVocal(!this.excludeOffVocal);
+  }
+
+  async setExcludeOffVocal(enabled: boolean) {
+    this.excludeOffVocal = enabled;
+    this.emitStateChange();
+    await ConfigBridge.set('queue_exclude_off_vocal', enabled);
+  }
+
+  getExcludeOffVocal(): boolean {
+    return this.excludeOffVocal;
   }
 
   /**
@@ -715,20 +799,36 @@ class Player extends EventEmitter<PlayerEvents> {
   }
 }
 
+export { Player };
 export type PlayerInstance = InstanceType<typeof Player>;
+
+function safeGetInitialConfig<K extends keyof Config>(
+  key: K,
+  fallback: Config[K],
+): Config[K] {
+  try {
+    const val = ConfigBridge.getInitial(key);
+    return val !== undefined ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Create and export singleton player instance
  */
 const playerInstance = new Player({
-  volume: ConfigBridge.getInitial('audio_volume'),
-  playbackRate: ConfigBridge.getInitial('audio_playback_rate') ?? 1,
-  muted: ConfigBridge.getInitial('audio_muted'),
-  repeat: ConfigBridge.getInitial('audio_repeat'),
-  shuffle: ConfigBridge.getInitial('audio_shuffle'),
+  volume: safeGetInitialConfig('audio_volume', 1),
+  playbackRate: safeGetInitialConfig('audio_playback_rate', 1) ?? 1,
+  muted: safeGetInitialConfig('audio_muted', false),
+  repeat: safeGetInitialConfig('audio_repeat', 'None'),
+  shuffle: safeGetInitialConfig('audio_shuffle', false),
+  excludeOffVocal: safeGetInitialConfig('queue_exclude_off_vocal', false),
 });
 
 export default playerInstance;
 
 // Expose for debugging
-window.__MUSEEKS_PLAYER = playerInstance;
+if (typeof window !== 'undefined') {
+  window.__MUSEEKS_PLAYER = playerInstance;
+}

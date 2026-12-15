@@ -26,6 +26,7 @@ export const MOCK_CONFIG: Config = {
   ui_remember_position: true,
   ui_zoom: 1.0,
   ui_cover_upscaling: true,
+  queue_exclude_off_vocal: false,
 };
 
 /**
