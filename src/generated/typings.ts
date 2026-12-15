@@ -32,6 +32,10 @@ export type LyricsCacheStats = { lyricsCount: number, romajiCount: number, trans
 
 export type LyricsCandidate = { provider: string, title: string, artist: string, album: string | null, durationSecs: number | null, format: string, synced: boolean, text: string, };
 
+export type MusicBrainzArtistDna = { normArtist: string, mbid: string | null, artistName: string, relations: Array<MusicBrainzRelation>, fetchedAt: number, };
+
+export type MusicBrainzRelation = { relationType: string, direction: string, targetName: string, targetMbid: string | null, targetType: string, };
+
 export type PackFontAxes = { wght: number | null, wdth: number | null, rond: number | null, slnt: number | null, grad: number | null, };
 
 export type PackImportSummary = { pack: CastPackSummary, warnings: Array<string>, };
@@ -62,6 +66,16 @@ export type RomajiResult = { contentHash: string, romaniserVersion: string, line
 export type ScanProgress = { current: number, total: number, };
 
 export type ScanResult = { track_count: number, track_failures: number, playlist_count: number, playlist_failures: number, };
+
+export type SongDnaCatalog = { units: Array<SongDnaUnit>, members: Array<CastMemberSummary>, memberships: Array<SongDnaMembership>, works: Array<SongDnaWork>, versions: Array<SongDnaVersion>, mbArtists: Array<MusicBrainzArtistDna>, };
+
+export type SongDnaMembership = { unitId: string, memberId: string, joined: string, left: string | null, };
+
+export type SongDnaUnit = { id: string, kind: string, parentId: string | null, name: string, aliases: Array<string>, colorCanonical: string | null, colorOnDark: string | null, colorOnLight: string | null, };
+
+export type SongDnaVersion = { id: string, workId: string, kind: string, unitId: string | null, creditKind: string, memberIds: Array<string>, };
+
+export type SongDnaWork = { id: string, franchiseId: string, title: string, aliases: Array<string>, originalVersionId: string, };
 
 export type SortBy = "Artist" | "Album" | "Title" | "Duration" | "Genre";
 

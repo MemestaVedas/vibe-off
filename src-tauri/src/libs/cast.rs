@@ -273,6 +273,88 @@ pub struct ConnectionGraphData {
     pub edges: Vec<GraphEdgeSummary>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct SongDnaUnit {
+    pub id: String,
+    pub kind: String,
+    pub parent_id: Option<String>,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub color_canonical: Option<String>,
+    pub color_on_dark: Option<String>,
+    pub color_on_light: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct SongDnaMembership {
+    pub unit_id: String,
+    pub member_id: String,
+    pub joined: String,
+    pub left: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct SongDnaWork {
+    pub id: String,
+    pub franchise_id: String,
+    pub title: String,
+    pub aliases: Vec<String>,
+    pub original_version_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct SongDnaVersion {
+    pub id: String,
+    pub work_id: String,
+    pub kind: String,
+    pub unit_id: Option<String>,
+    pub credit_kind: String,
+    pub member_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct MusicBrainzRelation {
+    pub relation_type: String,
+    pub direction: String,
+    pub target_name: String,
+    pub target_mbid: Option<String>,
+    pub target_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct MusicBrainzArtistDna {
+    pub norm_artist: String,
+    pub mbid: Option<String>,
+    pub artist_name: String,
+    pub relations: Vec<MusicBrainzRelation>,
+    #[ts(type = "number")]
+    pub fetched_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct SongDnaCatalog {
+    pub units: Vec<SongDnaUnit>,
+    pub members: Vec<CastMemberSummary>,
+    pub memberships: Vec<SongDnaMembership>,
+    pub works: Vec<SongDnaWork>,
+    pub versions: Vec<SongDnaVersion>,
+    pub mb_artists: Vec<MusicBrainzArtistDna>,
+}
+
 // ============================================================================
 // Internal SQLx Rows
 // ============================================================================
@@ -1963,6 +2045,372 @@ pub async fn get_connection_graph(conn: &mut SqliteConnection) -> AnyResult<Conn
     Ok(ConnectionGraphData { nodes, edges })
 }
 
+/// Removes an installed pack cleanly while preserving playback, library tracks, and other packs.
+pub async fn delete_pack(conn: &mut SqliteConnection, pack_id: &str) -> AnyResult<()> {
+    sqlx::query("DELETE FROM cast_unit_memberships WHERE pack_id = ?1")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    sqlx::query("DELETE FROM cast_versions WHERE pack_id = ?1")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    sqlx::query("DELETE FROM cast_works WHERE pack_id = ?1")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    sqlx::query("DELETE FROM cast_units WHERE pack_id = ?1 AND kind != 'franchise'")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    sqlx::query(
+        r#"
+        DELETE FROM cast_units
+        WHERE pack_id = ?1
+          AND kind = 'franchise'
+          AND id NOT IN (SELECT DISTINCT parent_id FROM cast_units WHERE parent_id IS NOT NULL)
+        "#,
+    )
+    .bind(pack_id)
+    .execute(&mut *conn)
+    .await?;
+
+    sqlx::query("DELETE FROM cast_members WHERE pack_id = ?1")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    sqlx::query("DELETE FROM cast_packs WHERE pack_id = ?1")
+        .bind(pack_id)
+        .execute(&mut *conn)
+        .await?;
+
+    rebuild_fts_index(conn).await?;
+    compile_graph_edges(conn).await?;
+    Ok(())
+}
+
+pub async fn get_song_dna_catalog(conn: &mut SqliteConnection) -> AnyResult<SongDnaCatalog> {
+    #[derive(FromRow)]
+    struct DnaUnitRow {
+        id: String,
+        kind: String,
+        parent_id: Option<String>,
+        name: String,
+        aliases_json: String,
+        color_canonical: Option<String>,
+        color_on_dark: Option<String>,
+        color_on_light: Option<String>,
+    }
+
+    #[derive(FromRow)]
+    struct DnaMembershipRow {
+        unit_id: String,
+        member_id: String,
+        joined: String,
+        left: Option<String>,
+    }
+
+    #[derive(FromRow)]
+    struct DnaWorkRow {
+        id: String,
+        franchise_id: String,
+        title: String,
+        aliases_json: String,
+        original_version_id: String,
+    }
+
+    #[derive(FromRow)]
+    struct DnaVersionRow {
+        id: String,
+        work_id: String,
+        kind: String,
+        unit_id: Option<String>,
+        credit_kind: String,
+        member_ids_json: String,
+    }
+
+    #[derive(FromRow)]
+    struct MbCacheRow {
+        norm_artist: String,
+        mbid: Option<String>,
+        artist_name: String,
+        relations_json: String,
+        fetched_at: i64,
+    }
+
+    let unit_rows: Vec<DnaUnitRow> = sqlx::query_as(
+        "SELECT id, kind, parent_id, name, aliases_json, color_canonical, color_on_dark, color_on_light FROM cast_units ORDER BY rowid ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let member_rows: Vec<MemberRow> = sqlx::query_as(
+        "SELECT id, franchise_id, mbid, name, display_name, aliases_json, voice_actor_json, color_canonical, color_on_dark, color_on_light FROM cast_members ORDER BY rowid ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let membership_rows: Vec<DnaMembershipRow> = sqlx::query_as(
+        "SELECT unit_id, member_id, joined, left FROM cast_unit_memberships ORDER BY rowid ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let work_rows: Vec<DnaWorkRow> = sqlx::query_as(
+        "SELECT id, franchise_id, title, aliases_json, original_version_id FROM cast_works ORDER BY rowid ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let version_rows: Vec<DnaVersionRow> = sqlx::query_as(
+        "SELECT id, work_id, kind, unit_id, credit_kind, member_ids_json FROM cast_versions ORDER BY rowid ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mb_rows: Vec<MbCacheRow> = sqlx::query_as(
+        "SELECT norm_artist, mbid, artist_name, relations_json, fetched_at FROM song_dna_mb_cache",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    Ok(SongDnaCatalog {
+        units: unit_rows
+            .into_iter()
+            .map(|u| SongDnaUnit {
+                id: u.id,
+                kind: u.kind,
+                parent_id: u.parent_id,
+                name: u.name,
+                aliases: serde_json::from_str(&u.aliases_json).unwrap_or_default(),
+                color_canonical: u.color_canonical,
+                color_on_dark: u.color_on_dark,
+                color_on_light: u.color_on_light,
+            })
+            .collect(),
+        members: member_rows.into_iter().map(Into::into).collect(),
+        memberships: membership_rows
+            .into_iter()
+            .map(|m| SongDnaMembership {
+                unit_id: m.unit_id,
+                member_id: m.member_id,
+                joined: m.joined,
+                left: m.left,
+            })
+            .collect(),
+        works: work_rows
+            .into_iter()
+            .map(|w| SongDnaWork {
+                id: w.id,
+                franchise_id: w.franchise_id,
+                title: w.title,
+                aliases: serde_json::from_str(&w.aliases_json).unwrap_or_default(),
+                original_version_id: w.original_version_id,
+            })
+            .collect(),
+        versions: version_rows
+            .into_iter()
+            .map(|v| SongDnaVersion {
+                id: v.id,
+                work_id: v.work_id,
+                kind: v.kind,
+                unit_id: v.unit_id,
+                credit_kind: v.credit_kind,
+                member_ids: serde_json::from_str(&v.member_ids_json).unwrap_or_default(),
+            })
+            .collect(),
+        mb_artists: mb_rows
+            .into_iter()
+            .map(|r| MusicBrainzArtistDna {
+                norm_artist: r.norm_artist,
+                mbid: r.mbid,
+                artist_name: r.artist_name,
+                relations: serde_json::from_str(&r.relations_json).unwrap_or_default(),
+                fetched_at: r.fetched_at,
+            })
+            .collect(),
+    })
+}
+
+/// Resolves artist relationships from permanent local `song_dna_mb_cache`,
+/// falling back to the MusicBrainz REST API when online fallback is enabled.
+pub async fn resolve_musicbrainz_artist(
+    pool: &sqlx::SqlitePool,
+    artist_name: &str,
+    allow_network: bool,
+) -> AnyResult<Option<MusicBrainzArtistDna>> {
+    let norm = crate::libs::lyrics::normalize_key_part(artist_name);
+    if norm.is_empty() {
+        return Ok(None);
+    }
+
+    #[derive(FromRow)]
+    struct MbCacheRow {
+        norm_artist: String,
+        mbid: Option<String>,
+        artist_name: String,
+        relations_json: String,
+        fetched_at: i64,
+    }
+
+    if let Some(cached) = sqlx::query_as::<_, MbCacheRow>(
+        "SELECT norm_artist, mbid, artist_name, relations_json, fetched_at FROM song_dna_mb_cache WHERE norm_artist = ?1",
+    )
+    .bind(&norm)
+    .fetch_optional(pool)
+    .await?
+    {
+        return Ok(Some(MusicBrainzArtistDna {
+            norm_artist: cached.norm_artist,
+            mbid: cached.mbid,
+            artist_name: cached.artist_name,
+            relations: serde_json::from_str(&cached.relations_json).unwrap_or_default(),
+            fetched_at: cached.fetched_at,
+        }));
+    }
+
+    if !allow_network {
+        return Ok(None);
+    }
+
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(4000))
+        .user_agent("vibe-off/0.23.4 (https://github.com/MemestaVedas/vibe-off)")
+        .build()
+    else {
+        return Ok(None);
+    };
+
+    let query = format!("artist:\"{}\"", artist_name.replace('"', ""));
+    let Ok(search_url) = reqwest::Url::parse_with_params(
+        "https://musicbrainz.org/ws/2/artist/",
+        &[("query", query.as_str()), ("fmt", "json"), ("limit", "1")],
+    ) else {
+        return Ok(None);
+    };
+
+    let Ok(search_resp) = client.get(search_url).send().await else {
+        return Ok(None);
+    };
+    if !search_resp.status().is_success() {
+        return Ok(None);
+    }
+    let Ok(search_json) = search_resp.json::<serde_json::Value>().await else {
+        return Ok(None);
+    };
+
+    let Some(first_artist) = search_json
+        .pointer("/artists/0")
+        .and_then(|v| v.as_object())
+    else {
+        return Ok(None);
+    };
+
+    let Some(mbid) = first_artist.get("id").and_then(|v| v.as_str()) else {
+        return Ok(None);
+    };
+    let canonical_name = first_artist
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or(artist_name)
+        .to_string();
+
+    let detail_url = format!(
+        "https://musicbrainz.org/ws/2/artist/{}?inc=artist-rels&fmt=json",
+        mbid
+    );
+    let mut relations = Vec::new();
+    if let Ok(detail_resp) = client.get(&detail_url).send().await {
+        if detail_resp.status().is_success() {
+            if let Ok(detail_json) = detail_resp.json::<serde_json::Value>().await {
+                if let Some(rel_arr) = detail_json.get("relations").and_then(|v| v.as_array()) {
+                    for rel in rel_arr.iter().take(24) {
+                        let rel_type = rel
+                            .get("type")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string();
+                        if !matches!(
+                            rel_type.as_str(),
+                            "member of band" | "subgroup" | "collaboration" | "supporting musician"
+                        ) {
+                            continue;
+                        }
+                        let direction = rel
+                            .get("direction")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("forward")
+                            .to_string();
+                        if let Some(target_artist) = rel.get("artist") {
+                            let target_name = target_artist
+                                .get("name")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("")
+                                .to_string();
+                            let target_mbid = target_artist
+                                .get("id")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            let target_type = target_artist
+                                .get("type")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("Group")
+                                .to_string();
+                            if !target_name.is_empty() {
+                                relations.push(MusicBrainzRelation {
+                                    relation_type: rel_type,
+                                    direction,
+                                    target_name,
+                                    target_mbid,
+                                    target_type,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let relations_json = serde_json::to_string(&relations).unwrap_or_else(|_| "[]".into());
+
+    sqlx::query(
+        r#"
+        INSERT INTO song_dna_mb_cache (norm_artist, mbid, artist_name, relations_json, fetched_at)
+        VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(norm_artist) DO UPDATE SET
+          mbid = excluded.mbid,
+          artist_name = excluded.artist_name,
+          relations_json = excluded.relations_json,
+          fetched_at = excluded.fetched_at
+        "#,
+    )
+    .bind(&norm)
+    .bind(mbid)
+    .bind(&canonical_name)
+    .bind(&relations_json)
+    .bind(now)
+    .execute(pool)
+    .await?;
+
+    Ok(Some(MusicBrainzArtistDna {
+        norm_artist: norm,
+        mbid: Some(mbid.to_string()),
+        artist_name: canonical_name,
+        relations,
+        fetched_at: now,
+    }))
+}
+
 // ============================================================================
 // Unit & Integration Tests
 // ============================================================================
@@ -2261,5 +2709,55 @@ mod tests {
             Some("ll-strawberry-trapper--orig")
         );
         assert_eq!(trapper_resolved.members.len(), 3);
+    }
+
+    #[tokio::test]
+    async fn all_five_packs_compile_kon_stays_in_kon_and_delete_pack_leaves_app_intact() {
+        let db = setup_test_db().await;
+        let mut conn = db.pool.acquire().await.unwrap();
+
+        for json in [
+            include_str!("../../../packs/liella-starter.pack.json"),
+            include_str!("../../../packs/muse-starter.pack.json"),
+            include_str!("../../../packs/aqours-starter.pack.json"),
+            include_str!("../../../packs/bandori-starter.pack.json"),
+            include_str!("../../../packs/kon-starter.pack.json"),
+        ] {
+            let summary = compile_pack_into_db(&mut conn, json, Some(100))
+                .await
+                .expect("compile all 5 starter packs");
+            assert!(summary.warnings.is_empty());
+        }
+
+        let catalog = get_song_dna_catalog(&mut conn).await.unwrap();
+        let htt = catalog
+            .units
+            .iter()
+            .find(|u| u.id == "kon-htt")
+            .expect("Ho-kago Tea Time unit");
+        assert_eq!(htt.parent_id.as_deref(), Some("k-on"));
+
+        // Remove K-On pack -> units/members from K-On vanish, other packs remain intact
+        delete_pack(&mut conn, "kon-starter").await.unwrap();
+        let after = get_song_dna_catalog(&mut conn).await.unwrap();
+        assert!(!after.units.iter().any(|u| u.id == "kon-htt"));
+        assert!(after.units.iter().any(|u| u.id == "bd-popipa"));
+        assert!(after.units.iter().any(|u| u.id == "ll-muse"));
+
+        // Cached MusicBrainz offline lookup works without network
+        drop(conn);
+        sqlx::query(
+            "INSERT INTO song_dna_mb_cache (norm_artist, mbid, artist_name, relations_json, fetched_at) VALUES ('claris', 'mbid-claris', 'ClariS', '[{\"relationType\":\"member of band\",\"direction\":\"backward\",\"targetName\":\"Clara\",\"targetMbid\":null,\"targetType\":\"Person\"}]', 1000)",
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+        let mb_offline = resolve_musicbrainz_artist(&db.pool, "ClariS", false)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(mb_offline.artist_name, "ClariS");
+        assert_eq!(mb_offline.relations.len(), 1);
     }
 }

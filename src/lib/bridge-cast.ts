@@ -3,8 +3,10 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   CastPackSummary,
   ConnectionGraphData,
+  MusicBrainzArtistDna,
   PackImportSummary,
   ResolvedTrackCast,
+  SongDnaCatalog,
   UnitFontProfile,
 } from '../generated/typings';
 
@@ -61,6 +63,27 @@ const castBridge = {
 
   async listUnitFontProfiles(): Promise<UnitFontProfile[]> {
     return invoke<UnitFontProfile[]>('plugin:cast|list_unit_font_profiles');
+  },
+
+  async deletePack(packID: string): Promise<void> {
+    return invoke('plugin:cast|delete_pack', { packId: packID });
+  },
+
+  async getSongDnaCatalog(): Promise<SongDnaCatalog> {
+    return invoke<SongDnaCatalog>('plugin:cast|get_song_dna_catalog');
+  },
+
+  async resolveMusicbrainzArtist(
+    artistName: string,
+    allowNetwork = true,
+  ): Promise<MusicBrainzArtistDna | null> {
+    return invoke<MusicBrainzArtistDna | null>(
+      'plugin:cast|resolve_musicbrainz_artist',
+      {
+        artistName,
+        allowNetwork,
+      },
+    );
   },
 };
 

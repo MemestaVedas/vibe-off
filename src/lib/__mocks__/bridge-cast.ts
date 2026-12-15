@@ -3,8 +3,10 @@ import { vi } from 'vite-plus/test';
 import type {
   CastPackSummary,
   ConnectionGraphData,
+  MusicBrainzArtistDna,
   PackImportSummary,
   ResolvedTrackCast,
+  SongDnaCatalog,
   UnitFontProfile,
 } from '../../generated/typings';
 
@@ -48,6 +50,15 @@ const defaultGraph: ConnectionGraphData = {
   edges: [],
 };
 
+const defaultSongDnaCatalog: SongDnaCatalog = {
+  units: [],
+  members: [],
+  memberships: [],
+  works: [],
+  versions: [],
+  mbArtists: [],
+};
+
 const castBridge = {
   importPack: vi.fn(
     async (): Promise<PackImportSummary> => defaultImportSummary,
@@ -71,6 +82,13 @@ const castBridge = {
   ),
   getGraph: vi.fn(async (): Promise<ConnectionGraphData> => defaultGraph),
   listUnitFontProfiles: vi.fn(async (): Promise<UnitFontProfile[]> => []),
+  deletePack: vi.fn(async () => undefined),
+  getSongDnaCatalog: vi.fn(
+    async (): Promise<SongDnaCatalog> => defaultSongDnaCatalog,
+  ),
+  resolveMusicbrainzArtist: vi.fn(
+    async (): Promise<MusicBrainzArtistDna | null> => null,
+  ),
 };
 
 export default castBridge;

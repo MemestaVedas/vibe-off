@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "packId": "bandori-starter",
+  "name": "BanG Dream! (Poppin'Party & Roselia) Starter Pack",
+  "version": "1.0.0",
+  "franchiseId": "bang-dream",
+  "attribution": [
+    "Structured credits inspired by MusicBrainz; canonical character colors via BanG Dream! Wiki"
+  ],
+  "containsLyrics": false,
+  "containsOfficialArt": false,
+  "members": [
+    {
+      "id": "bd-kasumi",
+      "franchiseId": "bang-dream",
+      "name": "Toyama Kasumi",
+      "displayName": "Kasumi",
+      "aliases": ["戸山香澄", "Kasumi Toyama"],
+      "voiceActor": {
+        "id": "va-aimi",
+        "name": "Aimi",
+        "aliases": ["愛美", "Terakawa Aimi"]
+      },
+      "colors": { "canonical": "#FF5522" }
+    },
+    {
+      "id": "bd-tae",
+      "franchiseId": "bang-dream",
+      "name": "Hanazono Tae",
+      "displayName": "Tae",
+      "aliases": ["花園たえ", "Tae Hanazono"],
+      "voiceActor": {
+        "id": "va-otsuka-sae",
+        "name": "Otsuka Sae",
+        "aliases": ["大塚紗英", "Sae Otsuka"]
+      },
+      "colors": { "canonical": "#0077DD" }
+    },
+    {
+      "id": "bd-rimi",
+      "franchiseId": "bang-dream",
+      "name": "Ushigome Rimi",
+      "displayName": "Rimi",
+      "aliases": ["牛込りみ", "Rimi Ushigome"],
+      "voiceActor": {
+        "id": "va-nishimoto-rimi",
+        "name": "Nishimoto Rimi",
+        "aliases": ["西本りみ", "Rimi Nishimoto"]
+      },
+      "colors": { "canonical": "#FF55BB" }
+    },
+    {
+      "id": "bd-saya",
+      "franchiseId": "bang-dream",
+      "name": "Yamabuki Saya",
+      "displayName": "Saya",
+      "aliases": ["山吹沙綾", "Saya Yamabuki", "Saaya Yamabuki"],
+      "voiceActor": {
+        "id": "va-ohashi-ayaka",
+        "name": "Ohashi Ayaka",
+        "aliases": ["大橋彩香", "Ayaka Ohashi"]
+      },
+      "colors": { "canonical": "#FFCC11" }
+    },
+    {
+      "id": "bd-arisa",
+      "franchiseId": "bang-dream",
+      "name": "Ichigaya Arisa",
+      "displayName": "Arisa",
+      "aliases": ["市ヶ谷有咲", "Arisa Ichigaya"],
+      "voiceActor": {
+        "id": "va-ito-ayasa",
+        "name": "Ito Ayasa",
+        "aliases": ["伊藤彩沙", "Ayasa Ito"]
+      },
+      "colors": { "canonical": "#AA66DD" }
+    },
+    {
+      "id": "bd-yukina",
+      "franchiseId": "bang-dream",
+      "name": "Minato Yukina",
+      "displayName": "Yukina",
+      "aliases": ["湊友希那", "Yukina Minato"],
+      "voiceActor": {
+        "id": "va-aiba-aina",
+        "name": "Aiba Aina",
+        "aliases": ["相羽あいな", "Aina Aiba"]
+      },
+      "colors": { "canonical": "#881188" }
+    },
+    {
+      "id": "bd-sayo",
+      "franchiseId": "bang-dream",
+      "name": "Hikawa Sayo",
+      "displayName": "Sayo",
+      "aliases": ["氷川紗夜", "Sayo Hikawa"],
+      "voiceActor": {
+        "id": "va-kudo-haruka",
+        "name": "Kudo Haruka",
+        "aliases": ["工藤晴香", "Haruka Kudo"]
+      },
+      "colors": { "canonical": "#00AABB" }
+    },
+    {
+      "id": "bd-lisa",
+      "franchiseId": "bang-dream",
+      "name": "Imai Lisa",
+      "displayName": "Lisa",
+      "aliases": ["今井リサ", "Lisa Imai"],
+      "voiceActor": {
+        "id": "va-nakashima-yuki",
+        "name": "Nakashima Yuki",
+        "aliases": ["中島由貴", "Yuki Nakashima"]
+      },
+      "colors": { "canonical": "#DD2200" }
+    },
+    {
+      "id": "bd-ako",
+      "franchiseId": "bang-dream",
+      "name": "Udagawa Ako",
+      "displayName": "Ako",
+      "aliases": ["宇田川あこ", "Ako Udagawa"],
+      "voiceActor": {
+        "id": "va-sakuragawa-megu",
+        "name": "Sakuragawa Megu",
+        "aliases": ["櫻川めぐ", "Megu Sakuragawa"]
+      },
+      "colors": { "canonical": "#DD0088" }
+    },
+    {
+      "id": "bd-rinko",
+      "franchiseId": "bang-dream",
+      "name": "Shirokane Rinko",
+      "displayName": "Rinko",
+      "aliases": ["白金燐子", "Rinko Shirokane"],
+      "voiceActor": {
+        "id": "va-shizaki-kanon",
+        "name": "Shizaki Kanon",
+        "aliases": ["志崎樺音", "Kanon Shizaki"]
+      },
+      "colors": { "canonical": "#BBBBBB" }
+    }
+  ],
+  "units": [
+    {
+      "id": "bd-popipa",
+      "kind": "group",
+      "parentId": "bang-dream",
+      "name": "Poppin'Party",
+      "aliases": ["ポッピンパーティ", "ポピパ", "Poppin' Party"],
+      "colors": { "canonical": "#FF3377" },
+      "memberships": [
+        { "memberId": "bd-kasumi", "joined": "2015-02-28", "left": null },
+        { "memberId": "bd-tae", "joined": "2015-02-28", "left": null },
+        { "memberId": "bd-rimi", "joined": "2015-02-28", "left": null },
+        { "memberId": "bd-saya", "joined": "2015-02-28", "left": null },
+        { "memberId": "bd-arisa", "joined": "2015-02-28", "left": null }
+      ]
+    },
+    {
+      "id": "bd-roselia",
+      "kind": "group",
+      "parentId": "bang-dream",
+      "name": "Roselia",
+      "aliases": ["ロゼリア"],
+      "colors": { "canonical": "#5533CC" },
+      "memberships": [
+        { "memberId": "bd-yukina", "joined": "2017-01-01", "left": null },
+        { "memberId": "bd-sayo", "joined": "2017-01-01", "left": null },
+        { "memberId": "bd-lisa", "joined": "2017-01-01", "left": null },
+        { "memberId": "bd-ako", "joined": "2017-01-01", "left": null },
+        { "memberId": "bd-rinko", "joined": "2017-01-01", "left": null }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "id": "bd-tokimeki-experience",
+      "franchiseId": "bang-dream",
+      "title": "Tokimeki Experience!",
+      "aliases": ["ときめきエクスペリエンス！"],
+      "originalVersionId": "bd-tokimeki-experience--orig"
+    },
+    {
+      "id": "bd-fire-bird",
+      "franchiseId": "bang-dream",
+      "title": "FIRE BIRD",
+      "aliases": [],
+      "originalVersionId": "bd-fire-bird--orig"
+    }
+  ],
+  "versions": [
+    {
+      "id": "bd-tokimeki-experience--orig",
+      "workId": "bd-tokimeki-experience",
+      "kind": "original",
+      "unitId": "bd-popipa",
+      "creditKind": "group",
+      "memberIds": ["bd-kasumi", "bd-tae", "bd-rimi", "bd-saya", "bd-arisa"],
+      "releaseDate": "2017-02-01",
+      "expectedDurationMs": 261000
+    },
+    {
+      "id": "bd-fire-bird--orig",
+      "workId": "bd-fire-bird",
+      "kind": "original",
+      "unitId": "bd-roselia",
+      "creditKind": "group",
+      "memberIds": ["bd-yukina", "bd-sayo", "bd-lisa", "bd-ako", "bd-rinko"],
+      "releaseDate": "2019-07-24",
+      "expectedDurationMs": 324000
+    }
+  ]
+}

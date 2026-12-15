@@ -82,6 +82,9 @@ fn main() {
                     "set_offset",
                     "get_graph",
                     "list_unit_font_profiles",
+                    "delete_pack",
+                    "get_song_dna_catalog",
+                    "resolve_musicbrainz_artist",
                 ]),
             )
             .plugin(

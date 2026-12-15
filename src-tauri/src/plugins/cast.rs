@@ -3,10 +3,12 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Runtime, generate_handler};
 
 use crate::libs::cast::{
-    CastPackSummary, ConnectionGraphData, PackImportSummary, ResolvedTrackCast, UnitFontProfile,
-    compile_pack_into_db, get_connection_graph, list_packs as db_list_packs,
-    list_unit_font_profiles as db_list_unit_font_profiles, reset_user_override, resolve_track_cast,
-    save_user_override, set_track_offset,
+    CastPackSummary, ConnectionGraphData, MusicBrainzArtistDna, PackImportSummary,
+    ResolvedTrackCast, SongDnaCatalog, UnitFontProfile, compile_pack_into_db,
+    delete_pack as db_delete_pack, get_connection_graph,
+    get_song_dna_catalog as db_get_song_dna_catalog, list_packs as db_list_packs,
+    list_unit_font_profiles as db_list_unit_font_profiles, reset_user_override, resolve_musicbrainz_artist as db_resolve_mb_artist,
+    resolve_track_cast, save_user_override, set_track_offset,
 };
 use crate::libs::error::AnyResult;
 use crate::plugins::db::DBState;
@@ -79,6 +81,27 @@ async fn list_unit_font_profiles(
     db_list_unit_font_profiles(&mut conn).await
 }
 
+#[tauri::command]
+async fn delete_pack(db_state: State<'_, DBState>, pack_id: String) -> AnyResult<()> {
+    let mut conn = db_state.pool().acquire().await?;
+    db_delete_pack(&mut conn, &pack_id).await
+}
+
+#[tauri::command]
+async fn get_song_dna_catalog(db_state: State<'_, DBState>) -> AnyResult<SongDnaCatalog> {
+    let mut conn = db_state.pool().acquire().await?;
+    db_get_song_dna_catalog(&mut conn).await
+}
+
+#[tauri::command]
+async fn resolve_musicbrainz_artist(
+    db_state: State<'_, DBState>,
+    artist_name: String,
+    allow_network: Option<bool>,
+) -> AnyResult<Option<MusicBrainzArtistDna>> {
+    db_resolve_mb_artist(db_state.pool(), &artist_name, allow_network.unwrap_or(true)).await
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::<R>::new("cast")
         .invoke_handler(generate_handler![
@@ -90,6 +113,9 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             set_offset,
             get_graph,
             list_unit_font_profiles,
+            delete_pack,
+            get_song_dna_catalog,
+            resolve_musicbrainz_artist,
         ])
         .build()
 }

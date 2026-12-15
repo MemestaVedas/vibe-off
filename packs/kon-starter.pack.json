@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "packId": "kon-starter",
+  "name": "K-ON! (Ho-kago Tea Time) Starter Pack",
+  "version": "1.0.0",
+  "franchiseId": "k-on",
+  "attribution": [
+    "Structured credits inspired by MusicBrainz; Ho-kago Tea Time belongs to K-ON!"
+  ],
+  "containsLyrics": false,
+  "containsOfficialArt": false,
+  "members": [
+    {
+      "id": "kon-yui",
+      "franchiseId": "k-on",
+      "name": "Hirasawa Yui",
+      "displayName": "Yui",
+      "aliases": ["平沢唯", "Yui Hirasawa"],
+      "voiceActor": {
+        "id": "va-toyosaki-aki",
+        "name": "Toyosaki Aki",
+        "aliases": ["豊崎愛生", "Aki Toyosaki"]
+      },
+      "colors": { "canonical": "#E65C47" }
+    },
+    {
+      "id": "kon-mio",
+      "franchiseId": "k-on",
+      "name": "Akiyama Mio",
+      "displayName": "Mio",
+      "aliases": ["秋山澪", "Mio Akiyama"],
+      "voiceActor": {
+        "id": "va-hikasa-yoko",
+        "name": "Hikasa Yoko",
+        "aliases": ["日笠陽子", "Yoko Hikasa"]
+      },
+      "colors": { "canonical": "#3B82F6" }
+    },
+    {
+      "id": "kon-ritsu",
+      "franchiseId": "k-on",
+      "name": "Tainaka Ritsu",
+      "displayName": "Ritsu",
+      "aliases": ["田井中律", "Ritsu Tainaka"],
+      "voiceActor": {
+        "id": "va-sato-satomi",
+        "name": "Sato Satomi",
+        "aliases": ["佐藤聡美", "Satomi Sato"]
+      },
+      "colors": { "canonical": "#F59E0B" }
+    },
+    {
+      "id": "kon-tsumugi",
+      "franchiseId": "k-on",
+      "name": "Kotobuki Tsumugi",
+      "displayName": "Mugi",
+      "aliases": ["琴吹紬", "Tsumugi Kotobuki", "Mugi"],
+      "voiceActor": {
+        "id": "va-kotobuki-minako",
+        "name": "Kotobuki Minako",
+        "aliases": ["寿美菜子", "Minako Kotobuki"]
+      },
+      "colors": { "canonical": "#FBBF24" }
+    },
+    {
+      "id": "kon-azusa",
+      "franchiseId": "k-on",
+      "name": "Nakano Azusa",
+      "displayName": "Azusa",
+      "aliases": ["中野梓", "Azusa Nakano", "Azu-nyan"],
+      "voiceActor": {
+        "id": "va-taketatsu-ayana",
+        "name": "Taketatsu Ayana",
+        "aliases": ["竹達彩奈", "Ayana Taketatsu"]
+      },
+      "colors": { "canonical": "#EC4899" }
+    }
+  ],
+  "units": [
+    {
+      "id": "kon-htt",
+      "kind": "group",
+      "parentId": "k-on",
+      "name": "Ho-kago Tea Time",
+      "aliases": ["放課後ティータイム", "HTT", "Houkago Tea Time"],
+      "colors": { "canonical": "#F97316" },
+      "memberships": [
+        { "memberId": "kon-yui", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-mio", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-ritsu", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-tsumugi", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-azusa", "joined": "2009-06-05", "left": null }
+      ]
+    },
+    {
+      "id": "kon-bu",
+      "kind": "group",
+      "parentId": "k-on",
+      "name": "Sakurakou K-ON Bu",
+      "aliases": ["桜高軽音部"],
+      "colors": { "canonical": "#EA580C" },
+      "memberships": [
+        { "memberId": "kon-yui", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-mio", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-ritsu", "joined": "2009-04-03", "left": null },
+        { "memberId": "kon-tsumugi", "joined": "2009-04-03", "left": null }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "id": "kon-dont-say-lazy",
+      "franchiseId": "k-on",
+      "title": "Don't say \"lazy\"",
+      "aliases": [],
+      "originalVersionId": "kon-dont-say-lazy--orig"
+    },
+    {
+      "id": "kon-fuwa-fuwa-time",
+      "franchiseId": "k-on",
+      "title": "Fuwa Fuwa Time",
+      "aliases": ["ふわふわ時間"],
+      "originalVersionId": "kon-fuwa-fuwa-time--orig"
+    },
+    {
+      "id": "kon-u-and-i",
+      "franchiseId": "k-on",
+      "title": "U&I",
+      "aliases": [],
+      "originalVersionId": "kon-u-and-i--orig"
+    }
+  ],
+  "versions": [
+    {
+      "id": "kon-dont-say-lazy--orig",
+      "workId": "kon-dont-say-lazy",
+      "kind": "original",
+      "unitId": "kon-bu",
+      "creditKind": "group",
+      "memberIds": ["kon-mio", "kon-yui", "kon-ritsu", "kon-tsumugi"],
+      "releaseDate": "2009-04-22",
+      "expectedDurationMs": 264000
+    },
+    {
+      "id": "kon-fuwa-fuwa-time--orig",
+      "workId": "kon-fuwa-fuwa-time",
+      "kind": "original",
+      "unitId": "kon-htt",
+      "creditKind": "group",
+      "memberIds": [
+        "kon-yui",
+        "kon-mio",
+        "kon-ritsu",
+        "kon-tsumugi",
+        "kon-azusa"
+      ],
+      "releaseDate": "2009-05-20",
+      "expectedDurationMs": 238000
+    },
+    {
+      "id": "kon-u-and-i--orig",
+      "workId": "kon-u-and-i",
+      "kind": "original",
+      "unitId": "kon-htt",
+      "creditKind": "group",
+      "memberIds": [
+        "kon-yui",
+        "kon-mio",
+        "kon-ritsu",
+        "kon-tsumugi",
+        "kon-azusa"
+      ],
+      "releaseDate": "2010-09-08",
+      "expectedDurationMs": 275000
+    }
+  ]
+}
