@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { LyricsCandidate } from '../generated/typings';
@@ -53,6 +54,7 @@ export default function NowPlayingPanel() {
 
 function NowPlayingPanelInner() {
   const { t } = useLingui();
+  const navigate = useNavigate();
   const panelTab = useUIStore((state) => state.panelTab);
   const panelWidth = useUIStore((state) => state.panelWidth);
   const setPanelTab = useUIStore((state) => state.setPanelTab);
@@ -550,7 +552,23 @@ function NowPlayingPanelInner() {
 
               {/* Sosu About Card */}
               <div {...stylex.props(styles.aboutCard)}>
-                <h3 {...stylex.props(styles.aboutHeading)}>{t`About`}</h3>
+                <div {...stylex.props(styles.lyricsTabHeader)}>
+                  <h3 {...stylex.props(styles.aboutHeading)}>{t`About`}</h3>
+                  {track.artists[0] && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigate({
+                          to: '/artists/$artistID',
+                          params: { artistID: track.artists[0] },
+                        });
+                      }}
+                      {...stylex.props(styles.miniPillButton)}
+                    >
+                      {t`View Song DNA`}
+                    </button>
+                  )}
+                </div>
                 <dl {...stylex.props(styles.aboutList)}>
                   <div {...stylex.props(styles.aboutRow)}>
                     <dt {...stylex.props(styles.aboutTerm)}>{t`Track name`}</dt>

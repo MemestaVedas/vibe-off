@@ -13,11 +13,13 @@ import { useCallback, useMemo, useRef } from 'react';
 import AlbumCard from '../components/AlbumCard';
 import CollectionHero from '../components/CollectionHero';
 import CollectionTrackList from '../components/CollectionTrackList';
+import SongDnaGraph from '../components/SongDnaGraph';
 import Scrollable from '../elements/Scrollable';
 import View from '../elements/View';
 import * as ViewMessage from '../elements/ViewMessage';
 import useCover from '../hooks/useCover';
 import useCoverPalette, { heroPaletteToStyle } from '../hooks/useCoverPalette';
+import usePlayingTrack from '../hooks/usePlayingTrack';
 import { precacheFavouriteArtist } from '../lib/app-cache';
 import DatabaseBridge from '../lib/bridge-database';
 import { resolveFontExpression } from '../lib/font-expression';
@@ -46,6 +48,7 @@ function ViewArtistDetails() {
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
   const { data: favouriteArtists = [] } = useQuery(favouriteArtistsQuery);
   const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
+  const playingTrack = usePlayingTrack();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const artist = useMemo(() => {
@@ -215,6 +218,14 @@ function ViewArtistDetails() {
               </div>
             </section>
           )}
+
+          <div {...stylex.props(styles.dnaSection)}>
+            <SongDnaGraph
+              focusArtist={artist.name}
+              currentTrack={playingTrack}
+              allTracks={tracks}
+            />
+          </div>
         </Scrollable>
       </div>
     </View>
@@ -243,6 +254,10 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     rowGap: '14px',
+  },
+  dnaSection: {
+    paddingInline: '24px',
+    paddingBottom: '28px',
   },
   sectionHeading: {
     margin: 0,
