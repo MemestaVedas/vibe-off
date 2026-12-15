@@ -3,6 +3,7 @@ import { vi } from 'vite-plus/test';
 import type {
   LyricsCacheStats,
   LyricsCandidate,
+  MetadataRomajiEnrichResult,
   ResolvedLyrics,
   RomajiResult,
   TranslationResult,
@@ -46,6 +47,13 @@ const LyricsBridge = {
   clearCache: vi.fn(async () => undefined),
   getDisabledProviders: vi.fn(async (): Promise<string[]> => []),
   resetDisabledProviders: vi.fn(async () => undefined),
+  enrichMetadataRomaji: vi.fn(
+    async (): Promise<MetadataRomajiEnrichResult> => ({
+      tracksUpdated: 0,
+      uniqueResolved: 0,
+      remainingPending: 0,
+    }),
+  ),
 };
 
 export default LyricsBridge;

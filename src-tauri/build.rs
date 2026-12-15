@@ -100,6 +100,7 @@ fn main() {
                     "clear_lyrics_cache",
                     "get_disabled_providers",
                     "reset_disabled_providers",
+                    "enrich_metadata_romaji",
                 ]),
             ),
     )

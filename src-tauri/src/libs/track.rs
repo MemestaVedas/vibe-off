@@ -46,6 +46,11 @@ pub struct Track {
     pub is_hires: bool,
     pub isrc: Option<String>,
     pub lyrics: Option<String>,
+    pub title_romaji: String,
+    pub album_romaji: String,
+    pub album_artist_romaji: String,
+    #[sqlx(json)]
+    pub artists_romaji: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -213,24 +218,36 @@ pub fn get_track_from_file(path: &PathBuf) -> AnyResult<Track> {
                 .filter(|s| !s.trim().is_empty())
                 .map(ToString::to_string);
 
+            let title_str = tag
+                .get_string(ItemKey::TrackTitle)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+                .unwrap_or_else(|| {
+                    path.file_name()
+                        .and_then(|f| f.to_str())
+                        .unwrap_or("Unknown")
+                        .to_string()
+                });
+            let album_str = tag
+                .get_string(ItemKey::AlbumTitle)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+                .unwrap_or_else(|| "Unknown".to_string());
+
+            let title_romaji = crate::libs::lyrics::offline_kana_display_romaji(&title_str);
+            let album_romaji = crate::libs::lyrics::offline_kana_display_romaji(&album_str);
+            let album_artist_romaji =
+                crate::libs::lyrics::offline_kana_display_romaji(&album_artist);
+            let artists_romaji = artists
+                .iter()
+                .map(|a| crate::libs::lyrics::offline_kana_display_romaji(a))
+                .collect::<Vec<_>>();
+
             Ok(Track {
                 id,
                 path: path.to_string_lossy().into_owned(),
-                title: tag
-                    .get_string(ItemKey::TrackTitle)
-                    .filter(|s| !s.is_empty())
-                    .map(ToString::to_string)
-                    .unwrap_or_else(|| {
-                        path.file_name()
-                            .and_then(|f| f.to_str())
-                            .unwrap_or("Unknown")
-                            .to_string()
-                    }),
-                album: tag
-                    .get_string(ItemKey::AlbumTitle)
-                    .filter(|s| !s.is_empty())
-                    .map(ToString::to_string)
-                    .unwrap_or_else(|| "Unknown".to_string()),
+                title: title_str,
+                album: album_str,
                 album_artist,
                 artists,
                 genres: tag
@@ -253,6 +270,10 @@ pub fn get_track_from_file(path: &PathBuf) -> AnyResult<Track> {
                 is_hires,
                 isrc,
                 lyrics,
+                title_romaji,
+                album_romaji,
+                album_artist_romaji,
+                artists_romaji,
             })
         }
         Err(err) => {
@@ -456,6 +477,10 @@ mod tests {
             is_hires: false,
             isrc: None,
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         };
 
         let resolved_sidecar = resolve_track_lyrics(&track_sidecar_only).unwrap();

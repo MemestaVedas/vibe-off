@@ -3,11 +3,12 @@ use tauri::{Manager, Runtime, State};
 
 use crate::libs::error::AnyResult;
 use crate::libs::lyrics::{
-    LyricsCacheStats, LyricsCandidate, LyricsRuntimeState, ResolvedLyrics, RomajiResult,
-    TranslationResult, clear_lyrics_cache as db_clear_lyrics_cache,
-    get_lyrics_cache_stats as db_get_lyrics_cache_stats, get_or_fetch_romaji,
-    get_or_fetch_translation, resolve_lyrics_for_track, save_user_lyrics_override,
-    save_user_romaji as db_save_user_romaji, search_candidates_for_track,
+    LyricsCacheStats, LyricsCandidate, LyricsRuntimeState, MetadataRomajiEnrichResult,
+    ResolvedLyrics, RomajiResult, TranslationResult, clear_lyrics_cache as db_clear_lyrics_cache,
+    enrich_library_metadata_romaji, get_lyrics_cache_stats as db_get_lyrics_cache_stats,
+    get_or_fetch_romaji, get_or_fetch_translation, resolve_lyrics_for_track,
+    save_user_lyrics_override, save_user_romaji as db_save_user_romaji,
+    search_candidates_for_track,
 };
 use crate::plugins::config::ConfigManager;
 use crate::plugins::db::DBState;
@@ -138,6 +139,24 @@ fn reset_disabled_providers(runtime_state: State<'_, LyricsRuntimeState>) {
     runtime_state.reset();
 }
 
+#[tauri::command]
+async fn enrich_metadata_romaji(
+    db_state: State<'_, DBState>,
+    config_manager: State<'_, ConfigManager>,
+    allow_network: Option<bool>,
+    max_unique: Option<u32>,
+) -> AnyResult<MetadataRomajiEnrichResult> {
+    let db = db_state.db();
+    let config = config_manager.get()?;
+    enrich_library_metadata_romaji(
+        &db,
+        &config,
+        allow_network.unwrap_or(true),
+        max_unique.unwrap_or(240) as usize,
+    )
+    .await
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::<R>::new("lyrics")
         .invoke_handler(tauri::generate_handler![
@@ -151,6 +170,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             clear_lyrics_cache,
             get_disabled_providers,
             reset_disabled_providers,
+            enrich_metadata_romaji,
         ])
         .setup(|app_handle, _api| {
             app_handle.manage(LyricsRuntimeState::default());

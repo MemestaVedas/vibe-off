@@ -2568,6 +2568,10 @@ mod tests {
             is_hires: false,
             isrc: Some("JPLAY2100001".to_string()),
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         };
         db.insert_tracks(vec![track]).await.unwrap();
 
@@ -2668,6 +2672,10 @@ mod tests {
             is_hires: false,
             isrc: None,
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         };
         let strawberry_track = Track {
             id: "trk-trapper".to_string(),
@@ -2692,6 +2700,10 @@ mod tests {
             is_hires: false,
             isrc: None,
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         };
         db.insert_tracks(vec![snow_track, strawberry_track]).await.unwrap();
 

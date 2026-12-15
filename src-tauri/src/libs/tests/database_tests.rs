@@ -35,6 +35,10 @@ fn sample_track_1() -> Track {
         is_hires: true,
         isrc: Some("JPXX02400001".to_string()),
         lyrics: Some("[00:01.00]Hello world".to_string()),
+        title_romaji: String::new(),
+        album_romaji: String::new(),
+        album_artist_romaji: String::new(),
+        artists_romaji: vec![],
     }
 }
 
@@ -62,6 +66,10 @@ fn sample_track_2() -> Track {
         is_hires: false,
         isrc: None,
         lyrics: None,
+        title_romaji: String::new(),
+        album_romaji: String::new(),
+        album_artist_romaji: String::new(),
+        artists_romaji: vec![],
     }
 }
 
@@ -89,6 +97,10 @@ fn sample_track_3() -> Track {
         is_hires: false,
         isrc: None,
         lyrics: None,
+        title_romaji: String::new(),
+        album_romaji: String::new(),
+        album_artist_romaji: String::new(),
+        artists_romaji: vec![],
     }
 }
 
@@ -176,6 +188,10 @@ async fn test_tracks_db() {
             is_hires: false,
             isrc: None,
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         }]
     );
 
@@ -250,6 +266,24 @@ async fn test_search_tracks_db() {
     // Nothing to search for returns nothing
     assert!(db.search_tracks("   ", 100).await.unwrap().is_empty());
     assert!(db.search_tracks("***", 100).await.unwrap().is_empty());
+
+    // Japanese track matches both original script and romaji queries via FTS5
+    let mut jp_track = sample_track_2();
+    jp_track.id = "5".to_string();
+    jp_track.path = "/music/lilywhite/onaji.flac".to_string();
+    jp_track.title = "同じ星が見たい".to_string();
+    jp_track.album = "μ's Complete BEST BOX".to_string();
+    jp_track.album_artist = "lily white".to_string();
+    jp_track.artists = vec!["lily white".to_string()];
+    jp_track.title_romaji = "Onaji Hoshi ga Mitai".to_string();
+    jp_track.album_romaji = "Muse Complete BEST BOX".to_string();
+    jp_track.album_artist_romaji = String::new();
+    jp_track.artists_romaji = vec![String::new()];
+    db.insert_tracks(vec![jp_track]).await.unwrap();
+
+    assert_eq!(db.search_tracks("同じ星", 10).await.unwrap().len(), 1);
+    assert_eq!(db.search_tracks("Onaji Hoshi", 10).await.unwrap().len(), 1);
+    assert_eq!(db.search_tracks("Hoshi", 10).await.unwrap().len(), 1);
 }
 
 /** ----------------------------------------------------------------------------

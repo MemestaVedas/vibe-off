@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -115,6 +115,15 @@ pub struct LyricsCacheStats {
     pub overrides_count: u32,
     #[ts(type = "number")]
     pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+pub struct MetadataRomajiEnrichResult {
+    pub tracks_updated: u32,
+    pub unique_resolved: u32,
+    pub remaining_pending: u32,
 }
 
 fn now_epoch_secs() -> i64 {
@@ -1839,6 +1848,529 @@ pub async fn clear_lyrics_cache(pool: &SqlitePool) -> AnyResult<()> {
     Ok(())
 }
 
+// ============================================================================
+// Metadata Display-Name Romanisation (Tracks / Albums / Artists)
+// ============================================================================
+
+pub fn has_japanese_script(text: &str) -> bool {
+    text.chars().any(|c| {
+        matches!(
+            c,
+            '\u{3040}'..='\u{309F}'
+                | '\u{30A0}'..='\u{30FF}'
+                | '\u{4E00}'..='\u{9FFF}'
+                | '\u{3400}'..='\u{4DBF}'
+                | '\u{FF66}'..='\u{FF9F}'
+        )
+    })
+}
+
+pub fn has_kanji(text: &str) -> bool {
+    text.chars()
+        .any(|c| matches!(c, '\u{4E00}'..='\u{9FFF}' | '\u{3400}'..='\u{4DBF}' | '\u{3005}'))
+}
+
+fn katakana_to_hiragana(c: char) -> char {
+    let code = c as u32;
+    if (0x30A1..=0x30F6).contains(&code) {
+        char::from_u32(code - 0x60).unwrap_or(c)
+    } else {
+        c
+    }
+}
+
+fn lookup_digraph(a: char, b: char) -> Option<&'static str> {
+    Some(match (a, b) {
+        ('き', 'ゃ') => "kya",
+        ('き', 'ゅ') => "kyu",
+        ('き', 'ょ') => "kyo",
+        ('し', 'ゃ') => "sha",
+        ('し', 'ゅ') => "shu",
+        ('し', 'ょ') => "sho",
+        ('し', 'ぇ') => "she",
+        ('ち', 'ゃ') => "cha",
+        ('ち', 'ゅ') => "chu",
+        ('ち', 'ょ') => "cho",
+        ('ち', 'ぇ') => "che",
+        ('に', 'ゃ') => "nya",
+        ('に', 'ゅ') => "nyu",
+        ('に', 'ょ') => "nyo",
+        ('ひ', 'ゃ') => "hya",
+        ('ひ', 'ゅ') => "hyu",
+        ('ひ', 'ょ') => "hyo",
+        ('み', 'ゃ') => "mya",
+        ('み', 'ゅ') => "myu",
+        ('み', 'ょ') => "myo",
+        ('り', 'ゃ') => "rya",
+        ('り', 'ゅ') => "ryu",
+        ('り', 'ょ') => "ryo",
+        ('ぎ', 'ゃ') => "gya",
+        ('ぎ', 'ゅ') => "gyu",
+        ('ぎ', 'ょ') => "gyo",
+        ('じ', 'ゃ') => "ja",
+        ('じ', 'ゅ') => "ju",
+        ('じ', 'ょ') => "jo",
+        ('じ', 'ぇ') => "je",
+        ('び', 'ゃ') => "bya",
+        ('び', 'ゅ') => "byu",
+        ('び', 'ょ') => "byo",
+        ('ぴ', 'ゃ') => "pya",
+        ('ぴ', 'ゅ') => "pyu",
+        ('ぴ', 'ょ') => "pyo",
+        ('ふ', 'ぁ') => "fa",
+        ('ふ', 'ぃ') => "fi",
+        ('ふ', 'ぇ') => "fe",
+        ('ふ', 'ぉ') => "fo",
+        ('て', 'ぃ') => "ti",
+        ('で', 'ぃ') => "di",
+        ('と', 'ぅ') => "tu",
+        ('ど', 'ぅ') => "du",
+        ('う', 'ぃ') => "wi",
+        ('う', 'ぇ') => "we",
+        ('う', 'ぉ') => "wo",
+        ('ゔ', 'ぁ') => "va",
+        ('ゔ', 'ぃ') => "vi",
+        ('ゔ', 'ぇ') => "ve",
+        ('ゔ', 'ぉ') => "vo",
+        _ => return None,
+    })
+}
+
+fn lookup_monograph(c: char) -> Option<&'static str> {
+    Some(match c {
+        'あ' | 'ぁ' => "a",
+        'い' | 'ぃ' => "i",
+        'う' | 'ぅ' => "u",
+        'え' | 'ぇ' => "e",
+        'お' | 'ぉ' => "o",
+        'か' => "ka",
+        'き' => "ki",
+        'く' => "ku",
+        'け' => "ke",
+        'こ' => "ko",
+        'さ' => "sa",
+        'し' => "shi",
+        'す' => "su",
+        'せ' => "se",
+        'そ' => "so",
+        'た' => "ta",
+        'ち' => "chi",
+        'つ' => "tsu",
+        'て' => "te",
+        'と' => "to",
+        'な' => "na",
+        'に' => "ni",
+        'ぬ' => "nu",
+        'ね' => "ne",
+        'の' => "no",
+        'は' => "ha",
+        'ひ' => "hi",
+        'ふ' => "fu",
+        'へ' => "he",
+        'ほ' => "ho",
+        'ま' => "ma",
+        'み' => "mi",
+        'む' => "mu",
+        'め' => "me",
+        'も' => "mo",
+        'や' | 'ゃ' => "ya",
+        'ゆ' | 'ゅ' => "yu",
+        'よ' | 'ょ' => "yo",
+        'ら' => "ra",
+        'り' => "ri",
+        'る' => "ru",
+        'れ' => "re",
+        'ろ' => "ro",
+        'わ' | 'ゎ' => "wa",
+        'ゐ' => "wi",
+        'ゑ' => "we",
+        'を' => "o",
+        'ん' => "n",
+        'が' => "ga",
+        'ぎ' => "gi",
+        'ぐ' => "gu",
+        'げ' => "ge",
+        'ご' => "go",
+        'ざ' => "za",
+        'じ' => "ji",
+        'ず' => "zu",
+        'ぜ' => "ze",
+        'ぞ' => "zo",
+        'だ' => "da",
+        'ぢ' => "ji",
+        'づ' => "zu",
+        'で' => "de",
+        'ど' => "do",
+        'ば' => "ba",
+        'び' => "bi",
+        'ぶ' => "bu",
+        'べ' => "be",
+        'ぼ' => "bo",
+        'ぱ' => "pa",
+        'ぴ' => "pi",
+        'ぷ' => "pu",
+        'ぺ' => "pe",
+        'ぽ' => "po",
+        'ゔ' => "vu",
+        'ゕ' => "ka",
+        'ゖ' => "ke",
+        _ => return None,
+    })
+}
+
+pub fn kana_to_romaji(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+
+    while i < chars.len() {
+        let orig = chars[i];
+        let hira = katakana_to_hiragana(orig);
+
+        if hira == 'っ' {
+            if let Some(&next_orig) = chars.get(i + 1) {
+                let next_hira = katakana_to_hiragana(next_orig);
+                let next_syllable = chars
+                    .get(i + 2)
+                    .and_then(|&c2| lookup_digraph(next_hira, katakana_to_hiragana(c2)))
+                    .or_else(|| lookup_monograph(next_hira));
+                if let Some(syl) = next_syllable {
+                    if syl.starts_with("ch") {
+                        out.push('t');
+                    } else if let Some(first) = syl.chars().next()
+                        && !matches!(first, 'a' | 'i' | 'u' | 'e' | 'o' | 'n')
+                    {
+                        out.push(first);
+                    }
+                }
+            }
+            i += 1;
+            continue;
+        }
+
+        if orig == 'ー' {
+            if let Some(last) = out.chars().last()
+                && matches!(last, 'a' | 'i' | 'u' | 'e' | 'o')
+            {
+                out.push(last);
+            }
+            i += 1;
+            continue;
+        }
+
+        if hira == '・' || hira == '　' {
+            if !out.ends_with(' ') {
+                out.push(' ');
+            }
+            i += 1;
+            continue;
+        }
+
+        if let Some(&next_orig) = chars.get(i + 1) {
+            let next_hira = katakana_to_hiragana(next_orig);
+            if let Some(dig) = lookup_digraph(hira, next_hira) {
+                out.push_str(dig);
+                i += 2;
+                continue;
+            }
+        }
+
+        if let Some(mono) = lookup_monograph(hira) {
+            // Word boundary spacing when transitioning back from Latin/digits? Only keep existing chars
+            out.push_str(mono);
+        } else {
+            out.push(orig);
+        }
+        i += 1;
+    }
+
+    out
+}
+
+pub fn format_display_romaji(raw: &str) -> String {
+    const PARTICLES: &[&str] = &[
+        "no", "ga", "wo", "o", "ni", "wa", "to", "de", "e", "mo", "ya", "ka", "na", "ne", "yo",
+        "wa",
+    ];
+    let collapsed: String = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.is_empty() {
+        return String::new();
+    }
+
+    collapsed
+        .split(' ')
+        .enumerate()
+        .map(|(idx, word)| {
+            let lower = word.to_ascii_lowercase();
+            if idx > 0 && PARTICLES.contains(&lower.as_str()) {
+                return lower;
+            }
+            let mut chars = word.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(first) if first.is_ascii_alphabetic() => {
+                    let mut out = String::new();
+                    out.push(first.to_ascii_uppercase());
+                    out.push_str(chars.as_str());
+                    out
+                }
+                Some(_) => word.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub fn offline_kana_display_romaji(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || !has_japanese_script(trimmed) || has_kanji(trimmed) {
+        return String::new();
+    }
+    let converted = format_display_romaji(&kana_to_romaji(trimmed));
+    if converted.eq_ignore_ascii_case(trimmed) {
+        String::new()
+    } else {
+        converted
+    }
+}
+
+pub async fn enrich_library_metadata_romaji(
+    db: &DB,
+    config: &Config,
+    allow_network: bool,
+    max_unique: usize,
+) -> AnyResult<MetadataRomajiEnrichResult> {
+    let tracks = db.get_all_tracks().await?;
+    let mut pending_unique: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+
+    let mut push_if_needed = |orig: &str, existing_romaji: &str| {
+        let t = orig.trim();
+        if existing_romaji.trim().is_empty() && has_japanese_script(t) && seen.insert(t.to_string())
+        {
+            pending_unique.push(t.to_string());
+        }
+    };
+
+    for track in &tracks {
+        push_if_needed(&track.title, &track.title_romaji);
+        push_if_needed(&track.album, &track.album_romaji);
+        push_if_needed(&track.album_artist, &track.album_artist_romaji);
+        for (idx, artist) in track.artists.iter().enumerate() {
+            let existing = track
+                .artists_romaji
+                .get(idx)
+                .map(String::as_str)
+                .unwrap_or("");
+            push_if_needed(artist, existing);
+        }
+    }
+
+    if pending_unique.is_empty() {
+        return Ok(MetadataRomajiEnrichResult {
+            tracks_updated: 0,
+            unique_resolved: 0,
+            remaining_pending: 0,
+        });
+    }
+
+    #[derive(FromRow)]
+    struct MetaCacheRow {
+        original_text: String,
+        romaji_text: String,
+    }
+
+    let cached_rows = sqlx::query_as::<_, MetaCacheRow>(
+        "SELECT original_text, romaji_text FROM metadata_romaji_cache",
+    )
+    .fetch_all(&db.pool)
+    .await?;
+
+    let mut resolved_map: HashMap<String, String> = HashMap::with_capacity(cached_rows.len());
+    for row in cached_rows {
+        if !row.romaji_text.trim().is_empty() {
+            resolved_map.insert(row.original_text, row.romaji_text);
+        }
+    }
+
+    let now = now_epoch_secs();
+    let mut newly_cached: Vec<(String, String, &'static str)> = Vec::new();
+    let mut kanji_misses: Vec<String> = Vec::new();
+
+    for item in &pending_unique {
+        if resolved_map.contains_key(item) {
+            continue;
+        }
+        let local = offline_kana_display_romaji(item);
+        if !local.is_empty() {
+            resolved_map.insert(item.clone(), local.clone());
+            newly_cached.push((item.clone(), local, "kana_local"));
+        } else if has_kanji(item) {
+            kanji_misses.push(item.clone());
+        }
+    }
+
+    let total_kanji_misses = kanji_misses.len();
+    let mut remaining_pending = total_kanji_misses;
+
+    if allow_network && config.lyrics_network_enabled && !kanji_misses.is_empty() && max_unique > 0 {
+        let to_fetch_count = kanji_misses.len().min(max_unique);
+        remaining_pending = total_kanji_misses.saturating_sub(to_fetch_count);
+        let to_fetch = &kanji_misses[..to_fetch_count];
+        let client = build_http_client(config.lyrics_timeout_ms)?;
+
+        for chunk in to_fetch.chunks(30) {
+            let clean_chunk: Vec<String> = chunk
+                .iter()
+                .map(|s| s.replace(['\r', '\n'], " ").trim().to_string())
+                .collect();
+
+            let fetched = if let Some(endpoint) = config
+                .romaji_endpoint
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                match fetch_custom_romaji(&client, endpoint, &clean_chunk).await {
+                    Some(v) => Some(v),
+                    None => fetch_google_gtx_romaji(&client, &clean_chunk).await,
+                }
+            } else {
+                fetch_google_gtx_romaji(&client, &clean_chunk).await
+            };
+
+            if let Some(lines) = fetched {
+                for (orig, raw_rm) in chunk.iter().zip(lines.iter()) {
+                    let formatted = format_display_romaji(raw_rm);
+                    if !formatted.is_empty()
+                        && !formatted.eq_ignore_ascii_case(orig)
+                        && !has_japanese_script(&formatted)
+                    {
+                        resolved_map.insert(orig.clone(), formatted.clone());
+                        newly_cached.push((orig.clone(), formatted, "online"));
+                    }
+                }
+            }
+        }
+    }
+
+    if !newly_cached.is_empty() {
+        let mut tx = db.pool.begin().await?;
+        for (orig, romaji, source) in &newly_cached {
+            sqlx::query(
+                r#"
+                INSERT INTO metadata_romaji_cache (original_text, romaji_text, source, updated_at)
+                VALUES (?1, ?2, ?3, ?4)
+                ON CONFLICT(original_text) DO UPDATE SET
+                  romaji_text = excluded.romaji_text,
+                  source = excluded.source,
+                  updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(orig)
+            .bind(romaji)
+            .bind(source)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+    }
+
+    let mut updates: Vec<(String, String, String, String, Vec<String>)> = Vec::new();
+    for track in &tracks {
+        let next_title = if track.title_romaji.trim().is_empty() {
+            resolved_map
+                .get(track.title.trim())
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            track.title_romaji.clone()
+        };
+        let next_album = if track.album_romaji.trim().is_empty() {
+            resolved_map
+                .get(track.album.trim())
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            track.album_romaji.clone()
+        };
+        let next_album_artist = if track.album_artist_romaji.trim().is_empty() {
+            resolved_map
+                .get(track.album_artist.trim())
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            track.album_artist_romaji.clone()
+        };
+        let next_artists: Vec<String> = track
+            .artists
+            .iter()
+            .enumerate()
+            .map(|(idx, artist)| {
+                let existing = track
+                    .artists_romaji
+                    .get(idx)
+                    .map(|s| s.trim().to_string())
+                    .unwrap_or_default();
+                if !existing.is_empty() {
+                    existing
+                } else {
+                    resolved_map
+                        .get(artist.trim())
+                        .cloned()
+                        .unwrap_or_default()
+                }
+            })
+            .collect();
+
+        if next_title != track.title_romaji
+            || next_album != track.album_romaji
+            || next_album_artist != track.album_artist_romaji
+            || next_artists != track.artists_romaji
+        {
+            updates.push((
+                track.id.clone(),
+                next_title,
+                next_album,
+                next_album_artist,
+                next_artists,
+            ));
+        }
+    }
+
+    let tracks_updated = updates.len() as u32;
+    if !updates.is_empty() {
+        let mut tx = db.pool.begin().await?;
+        for (id, title_romaji, album_romaji, album_artist_romaji, artists_romaji) in updates {
+            sqlx::query(
+                r#"
+                UPDATE tracks SET
+                  title_romaji = ?1,
+                  album_romaji = ?2,
+                  album_artist_romaji = ?3,
+                  artists_romaji = ?4
+                WHERE id = ?5
+                "#,
+            )
+            .bind(&title_romaji)
+            .bind(&album_romaji)
+            .bind(&album_artist_romaji)
+            .bind(serde_json::json!(&artists_romaji))
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+    }
+
+    Ok(MetadataRomajiEnrichResult {
+        tracks_updated,
+        unique_resolved: newly_cached.len() as u32,
+        remaining_pending: remaining_pending as u32,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1957,6 +2489,10 @@ Todokete setsunasa ni wa
             is_hires: false,
             isrc: None,
             lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
         };
 
         // Pre-populate lyrics_cache and read offline
@@ -2010,5 +2546,84 @@ Todokete setsunasa ni wa
 
         state.reset();
         assert!(!state.is_disabled("netease"));
+    }
+
+    #[test]
+    fn kana_romaniser_and_formatter_handle_jp_metadata() {
+        assert!(has_japanese_script("同じ星が見たい"));
+        assert!(has_kanji("同じ星が見たい"));
+        assert!(!has_kanji("スノハレ"));
+        assert_eq!(
+            offline_kana_display_romaji("すのはれ"),
+            "Sunohare"
+        );
+        assert_eq!(
+            format_display_romaji("onaji hoshi ga mitai"),
+            "Onaji Hoshi ga Mitai"
+        );
+        // Kanji strings defer to online lookup
+        assert_eq!(offline_kana_display_romaji("同じ星が見たい"), "");
+    }
+
+    #[tokio::test]
+    async fn enrich_metadata_romaji_uses_cache_and_updates_fts5() {
+        let db = setup_test_db().await;
+        let config = Config::default();
+
+        let jp_track = Track {
+            id: "jp-1".into(),
+            path: "C:/nonexistent/onaji.flac".into(),
+            title: "同じ星が見たい".into(),
+            album: "同じ星が見たい".into(),
+            album_artist: "リリー・ホワイト".into(),
+            artists: vec!["リリー・ホワイト".into()],
+            genres: vec![],
+            year: Some(2014),
+            duration: 267,
+            track_no: None,
+            track_of: None,
+            disk_no: None,
+            disk_of: None,
+            is_compilation: false,
+            sample_rate: None,
+            bit_depth: None,
+            bitrate: None,
+            format_label: "FLAC".into(),
+            is_lossless: true,
+            is_hires: false,
+            isrc: None,
+            lyrics: None,
+            title_romaji: String::new(),
+            album_romaji: String::new(),
+            album_artist_romaji: String::new(),
+            artists_romaji: vec![],
+        };
+        db.insert_tracks(vec![jp_track]).await.unwrap();
+
+        sqlx::query(
+            "INSERT INTO metadata_romaji_cache (original_text, romaji_text, source, updated_at) VALUES (?1, ?2, 'manual', 100)",
+        )
+        .bind("同じ星が見たい")
+        .bind("Onaji Hoshi ga Mitai")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+        let summary = enrich_library_metadata_romaji(&db, &config, false, 100)
+            .await
+            .unwrap();
+        assert_eq!(summary.tracks_updated, 1);
+        assert_eq!(summary.remaining_pending, 0);
+
+        let updated = db.get_track("jp-1").await.unwrap().unwrap();
+        assert_eq!(updated.title_romaji, "Onaji Hoshi ga Mitai");
+        assert_eq!(updated.album_romaji, "Onaji Hoshi ga Mitai");
+        assert_eq!(updated.album_artist_romaji, "Ririi Howaito");
+        assert_eq!(updated.artists_romaji, vec!["Ririi Howaito".to_string()]);
+
+        // Dual-script search via FTS5 matches both original kanji and romaji
+        assert_eq!(db.search_tracks("同じ星", 10).await.unwrap().len(), 1);
+        assert_eq!(db.search_tracks("Onaji Hoshi", 10).await.unwrap().len(), 1);
+        assert_eq!(db.search_tracks("Ririi", 10).await.unwrap().len(), 1);
     }
 }

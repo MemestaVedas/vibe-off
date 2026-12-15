@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   LyricsCacheStats,
   LyricsCandidate,
+  MetadataRomajiEnrichResult,
   ResolvedLyrics,
   RomajiResult,
   TranslationResult,
@@ -90,6 +91,19 @@ const LyricsBridge = {
 
   async resetDisabledProviders(): Promise<void> {
     return invoke('plugin:lyrics|reset_disabled_providers');
+  },
+
+  async enrichMetadataRomaji(
+    allowNetwork = true,
+    maxUnique?: number,
+  ): Promise<MetadataRomajiEnrichResult> {
+    return invoke<MetadataRomajiEnrichResult>(
+      'plugin:lyrics|enrich_metadata_romaji',
+      {
+        allowNetwork,
+        maxUnique: maxUnique ?? null,
+      },
+    );
   },
 };
 

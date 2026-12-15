@@ -10,7 +10,7 @@ export type CastPackSummary = { packId: string, schemaVersion: number, name: str
 
 export type CastUnitSummary = { id: string, kind: string, parentId: string | null, name: string, colorCanonical: string | null, colorOnDark: string | null, colorOnLight: string | null, };
 
-export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, queue_exclude_off_vocal: boolean, ui_reduced_motion: boolean, lyrics_network_enabled: boolean, lyrics_provider_order: Array<string>, lyrics_disabled_providers: Array<string>, lyrics_timeout_ms: number, lyrics_cache_lyrics: boolean, lyrics_cache_romaji: boolean, lyrics_cache_translation: boolean, lyrics_cache_max_mb: number, lyrics_display_mode: string, translation_target_lang: string, translation_google_api_key: string | null, translation_custom_endpoint: string | null, romaji_endpoint: string | null, song_dna_musicbrainz_enabled: boolean, };
+export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, queue_exclude_off_vocal: boolean, ui_reduced_motion: boolean, lyrics_network_enabled: boolean, lyrics_provider_order: Array<string>, lyrics_disabled_providers: Array<string>, lyrics_timeout_ms: number, lyrics_cache_lyrics: boolean, lyrics_cache_romaji: boolean, lyrics_cache_translation: boolean, lyrics_cache_max_mb: number, lyrics_display_mode: string, translation_target_lang: string, translation_google_api_key: string | null, translation_custom_endpoint: string | null, romaji_endpoint: string | null, song_dna_musicbrainz_enabled: boolean, metadata_display_mode: MetadataDisplayMode, };
 
 export type ConnectionGraphData = { nodes: Array<CastMemberSummary>, edges: Array<GraphEdgeSummary>, };
 
@@ -31,6 +31,10 @@ export type IPCEvent = { "Unknown": string } | "PlaybackPlay" | "PlaybackPause" 
 export type LyricsCacheStats = { lyricsCount: number, romajiCount: number, translationCount: number, overridesCount: number, totalBytes: number, };
 
 export type LyricsCandidate = { provider: string, title: string, artist: string, album: string | null, durationSecs: number | null, format: string, synced: boolean, text: string, };
+
+export type MetadataDisplayMode = "original" | "romaji" | "original_romaji";
+
+export type MetadataRomajiEnrichResult = { tracksUpdated: number, uniqueResolved: number, remainingPending: number, };
 
 export type MusicBrainzArtistDna = { normArtist: string, mbid: string | null, artistName: string, relations: Array<MusicBrainzRelation>, fetchedAt: number, };
 
@@ -85,7 +89,7 @@ export type SortOrder = "Asc" | "Dsc";
  * Track
  * represent a single track, id and path should be unique
  */
-export type Track = { id: string, path: string, title: string, album: string, album_artist: string, artists: Array<string>, genres: Array<string>, year: number | null, duration: number, track_no: number | null, track_of: number | null, disk_no: number | null, disk_of: number | null, is_compilation: boolean, sample_rate: number | null, bit_depth: number | null, bitrate: number | null, format_label: string, is_lossless: boolean, is_hires: boolean, isrc: string | null, lyrics: string | null, };
+export type Track = { id: string, path: string, title: string, album: string, album_artist: string, artists: Array<string>, genres: Array<string>, year: number | null, duration: number, track_no: number | null, track_of: number | null, disk_no: number | null, disk_of: number | null, is_compilation: boolean, sample_rate: number | null, bit_depth: number | null, bitrate: number | null, format_label: string, is_lossless: boolean, is_hires: boolean, isrc: string | null, lyrics: string | null, title_romaji: string, album_romaji: string, album_artist_romaji: string, artists_romaji: Array<string>, };
 
 /**
  * Represents a group of tracks, grouped by "something", lib artist name, or

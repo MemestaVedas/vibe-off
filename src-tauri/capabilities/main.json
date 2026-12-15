@@ -98,7 +98,8 @@
     "lyrics:allow-get-lyrics-cache-stats",
     "lyrics:allow-clear-lyrics-cache",
     "lyrics:allow-get-disabled-providers",
-    "lyrics:allow-reset-disabled-providers"
+    "lyrics:allow-reset-disabled-providers",
+    "lyrics:allow-enrich-metadata-romaji"
   ],
   "platforms": ["windows"]
 }

@@ -42,6 +42,7 @@ export const MOCK_CONFIG: Config = {
   translation_custom_endpoint: null,
   romaji_endpoint: null,
   song_dna_musicbrainz_enabled: true,
+  metadata_display_mode: 'original_romaji',
 };
 
 /**

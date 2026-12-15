@@ -92,7 +92,8 @@ impl DB {
                 id, path, title, album, album_artist, artists, genres, year,
                 duration, track_no, track_of, disk_no, disk_of, is_compilation,
                 sample_rate, bit_depth, bitrate, format_label, is_lossless,
-                is_hires, isrc, NULL AS lyrics
+                is_hires, isrc, NULL AS lyrics,
+                title_romaji, album_romaji, album_artist_romaji, artists_romaji
             FROM tracks
             "#,
         )
@@ -157,7 +158,7 @@ impl DB {
             FROM tracks
             JOIN tracks_fts ON tracks_fts.rowid = tracks.rowid
             WHERE tracks_fts MATCH ?
-            ORDER BY bm25(tracks_fts, 10.0, 5.0, 2.0), tracks.title COLLATE NOCASE
+            ORDER BY bm25(tracks_fts, 10.0, 5.0, 2.0, 10.0, 5.0, 2.0), tracks.title COLLATE NOCASE
             LIMIT ?
             "#,
         )
@@ -208,7 +209,11 @@ impl DB {
                 is_lossless = ?,
                 is_hires = ?,
                 isrc = ?,
-                lyrics = ?
+                lyrics = ?,
+                title_romaji = ?,
+                album_romaji = ?,
+                album_artist_romaji = ?,
+                artists_romaji = ?
             WHERE id = ?
             "#,
         )
@@ -233,6 +238,10 @@ impl DB {
         .bind(track.is_hires)
         .bind(&track.isrc)
         .bind(&track.lyrics)
+        .bind(&track.title_romaji)
+        .bind(&track.album_romaji)
+        .bind(&track.album_artist_romaji)
+        .bind(json!(&track.artists_romaji))
         .bind(&track.id)
         .execute(&self.pool)
         .await?;
@@ -270,8 +279,9 @@ impl DB {
                     id, path, title, album, album_artist, artists, genres, year,
                     duration, track_no, track_of, disk_no, disk_of, is_compilation,
                     sample_rate, bit_depth, bitrate, format_label, is_lossless,
-                    is_hires, isrc, lyrics
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    is_hires, isrc, lyrics,
+                    title_romaji, album_romaji, album_artist_romaji, artists_romaji
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 "#,
             )
             .bind(&track.id)
@@ -296,6 +306,10 @@ impl DB {
             .bind(track.is_hires)
             .bind(&track.isrc)
             .bind(&track.lyrics)
+            .bind(&track.title_romaji)
+            .bind(&track.album_romaji)
+            .bind(&track.album_artist_romaji)
+            .bind(json!(&track.artists_romaji))
             .execute(&mut *tx)
             .await?;
         }
@@ -334,7 +348,11 @@ impl DB {
                     is_lossless = ?,
                     is_hires = ?,
                     isrc = ?,
-                    lyrics = ?
+                    lyrics = ?,
+                    title_romaji = ?,
+                    album_romaji = ?,
+                    album_artist_romaji = ?,
+                    artists_romaji = ?
                 WHERE id = ?
                 "#,
             )
@@ -359,6 +377,10 @@ impl DB {
             .bind(track.is_hires)
             .bind(&track.isrc)
             .bind(&track.lyrics)
+            .bind(&track.title_romaji)
+            .bind(&track.album_romaji)
+            .bind(&track.album_artist_romaji)
+            .bind(json!(&track.artists_romaji))
             .bind(&track.id)
             .execute(&mut *tx)
             .await?;

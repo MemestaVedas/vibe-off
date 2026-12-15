@@ -45,6 +45,16 @@ pub enum DefaultView {
     Playlists,
 }
 
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default, TS)]
+#[ts(export, export_to = "../../src/generated/typings.ts")]
+#[serde(rename_all = "snake_case")]
+pub enum MetadataDisplayMode {
+    Original,
+    Romaji,
+    #[default]
+    OriginalRomaji,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, TS)]
 #[ts(export, export_to = "../../src/generated/typings.ts")]
 #[serde(rename_all = "lowercase")]
@@ -156,6 +166,8 @@ pub struct Config {
     pub romaji_endpoint: Option<String>,
     #[serde(default = "default_true")]
     pub song_dna_musicbrainz_enabled: bool,
+    #[serde(default)]
+    pub metadata_display_mode: MetadataDisplayMode,
 }
 
 pub const SYSTEM_THEME: &str = "__system";
@@ -204,6 +216,7 @@ impl Default for Config {
             translation_custom_endpoint: None,
             romaji_endpoint: None,
             song_dna_musicbrainz_enabled: true,
+            metadata_display_mode: MetadataDisplayMode::OriginalRomaji,
         }
     }
 }
