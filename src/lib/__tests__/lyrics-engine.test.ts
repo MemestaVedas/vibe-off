@@ -4,6 +4,7 @@ import {
   detectLyricsLanguage,
   findActiveLineIndex,
   findActiveWordIndex,
+  hasKanji,
   hashLyricsContent,
   kanaToRomaji,
   parseLyrics,
@@ -135,6 +136,9 @@ describe('lyrics-engine', () => {
     expect(kanaToRomaji('キャンディ')).toBe('kyandi');
     expect(kanaToRomaji('スター')).toBe('sutaa');
     expect(kanaToRomaji('しんあい')).toBe("shin'ai");
+    expect(hasKanji('どこから来たの？')).toBe(true);
+    expect(hasKanji('ずっととおくから！')).toBe(false);
+    expect(hasKanji('SKY!')).toBe(false);
   });
 
   test('hashLyricsContent produces stable hashes that change when lyrics change', () => {

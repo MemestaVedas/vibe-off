@@ -28,6 +28,8 @@ import { buildArtists } from '../lib/library-collections';
 import {
   detectLyricsLanguage,
   findActiveWordIndex,
+  hasKanji,
+  hashLyricsContent,
   kanaToRomaji,
   parseLyrics,
 } from '../lib/lyrics-engine';
@@ -520,10 +522,21 @@ function VocalStageOverlayInner() {
 
   const stageLineTexts = useMemo(
     () =>
-      parsedStageLyrics
-        ? parsedStageLyrics.lines.map((l) => l.text)
-        : groupedLines.map((segs) => segs.map((s) => s.text).join('')),
-    [parsedStageLyrics, groupedLines],
+      groupedLines.map((segs) =>
+        segs
+          .map((s) => s.text)
+          .join('')
+          .trim(),
+      ),
+    [groupedLines],
+  );
+
+  const stageLinesHash = useMemo(
+    () =>
+      stageLineTexts.length > 0
+        ? hashLyricsContent(stageLineTexts.join('\n'))
+        : null,
+    [stageLineTexts],
   );
 
   const isJapaneseStageSong = useMemo(() => {
@@ -556,15 +569,11 @@ function VocalStageOverlayInner() {
     (displayMode === 'plus_trans' || displayMode === 'all');
 
   const { data: stageRomajiData } = useQuery(
-    trackRomajiQuery(
-      parsedStageLyrics?.contentHash ?? null,
-      stageLineTexts,
-      wantsStageRomaji,
-    ),
+    trackRomajiQuery(stageLinesHash, stageLineTexts, wantsStageRomaji),
   );
   const { data: stageTranslationData } = useQuery(
     trackTranslationQuery(
-      parsedStageLyrics?.contentHash ?? null,
+      stageLinesHash,
       stageLineTexts,
       config?.translation_target_lang ?? 'en',
       wantsStageTranslation,
@@ -579,7 +588,9 @@ function VocalStageOverlayInner() {
     ) {
       return stageRomajiData.lines;
     }
-    return stageLineTexts.map((line) => (line ? kanaToRomaji(line) : ''));
+    return stageLineTexts.map((line) =>
+      line && !hasKanji(line) ? kanaToRomaji(line) : '',
+    );
   }, [wantsStageRomaji, stageRomajiData?.lines, stageLineTexts]);
 
   const stageTranslationLines = useMemo(() => {
@@ -1429,8 +1440,25 @@ function VocalStageOverlayInner() {
                                     currentTimeMs,
                                   )
                                 : -1;
-                            const romajiLine = stageRomajiLines[linePos];
-                            const transLine = stageTranslationLines[linePos];
+                            const origLineText = (
+                              stageLineTexts[linePos] ?? ''
+                            ).trim();
+                            const rawRomaji =
+                              stageRomajiLines[linePos]?.trim() ?? '';
+                            const rawTrans =
+                              stageTranslationLines[linePos]?.trim() ?? '';
+                            const romajiLine =
+                              rawRomaji &&
+                              rawRomaji.toLowerCase() !==
+                                origLineText.toLowerCase()
+                                ? rawRomaji
+                                : '';
+                            const transLine =
+                              rawTrans &&
+                              rawTrans.toLowerCase() !==
+                                origLineText.toLowerCase()
+                                ? rawTrans
+                                : '';
                             const hasAiDraft = lineSegments.some(
                               (seg) => seg.source === 'ai' && !seg.verified,
                             );

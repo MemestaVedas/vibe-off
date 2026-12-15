@@ -91,18 +91,31 @@ function PlayerEvents() {
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void LyricsBridge.enrichMetadataRomaji(networkEnabled, 240)
-        .then(async (res) => {
-          if (cancelled || res.tracksUpdated === 0) return;
-          await rqClient.invalidateQueries({
-            queryKey: allTracksQuery.queryKey,
-          });
-          const fresh = await rqClient.fetchQuery(allTracksQuery);
-          if (!cancelled) {
-            player.refreshTrackMetadata(fresh);
+      void (async () => {
+        for (let pass = 0; pass < 25; pass += 1) {
+          if (cancelled) return;
+          const res = await LyricsBridge.enrichMetadataRomaji(
+            networkEnabled,
+            120,
+          );
+          if (cancelled) return;
+          if (res.tracksUpdated > 0) {
+            await rqClient.invalidateQueries({
+              queryKey: allTracksQuery.queryKey,
+            });
+            const fresh = await rqClient.fetchQuery(allTracksQuery);
+            if (!cancelled) {
+              player.refreshTrackMetadata(fresh);
+            }
           }
-        })
-        .catch(() => undefined);
+          if (res.remainingPending === 0 || res.uniqueResolved === 0) {
+            break;
+          }
+          await new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 300);
+          });
+        }
+      })().catch(() => undefined);
     }, 900);
 
     return () => {

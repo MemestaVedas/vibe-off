@@ -24,6 +24,7 @@ import {
   detectLyricsLanguage,
   findActiveLineIndex,
   findActiveWordIndex,
+  hasKanji,
   kanaToRomaji,
   parseLyrics,
 } from '../lib/lyrics-engine';
@@ -179,7 +180,9 @@ function NowPlayingPanelInner() {
     if (romajiData?.lines && romajiData.lines.length === lyricLines.length) {
       return romajiData.lines;
     }
-    return lyricLines.map((l) => (l.text ? kanaToRomaji(l.text) : ''));
+    return lyricLines.map((l) =>
+      l.text && !hasKanji(l.text) ? kanaToRomaji(l.text) : '',
+    );
   }, [wantsRomaji, romajiData?.lines, lyricLines]);
 
   const translationLines = useMemo(() => {
@@ -921,8 +924,19 @@ function NowPlayingPanelInner() {
                         isActive && line.words
                           ? findActiveWordIndex(line.words, positionMs)
                           : -1;
-                      const romajiLine = romajiLines[index];
-                      const transLine = translationLines[index];
+                      const origText = line.text.trim();
+                      const rawRomaji = romajiLines[index]?.trim() ?? '';
+                      const rawTrans = translationLines[index]?.trim() ?? '';
+                      const romajiLine =
+                        rawRomaji &&
+                        rawRomaji.toLowerCase() !== origText.toLowerCase()
+                          ? rawRomaji
+                          : '';
+                      const transLine =
+                        rawTrans &&
+                        rawTrans.toLowerCase() !== origText.toLowerCase()
+                          ? rawTrans
+                          : '';
 
                       if (!isSynced) {
                         return (

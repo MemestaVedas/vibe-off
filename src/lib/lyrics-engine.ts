@@ -467,6 +467,10 @@ const HIRAGANA_KATAKANA_REGEX = /[\u3040-\u309F\u30A0-\u30FF\uFF66-\uFF9F]/;
 const CJK_IDEOGRAPH_REGEX = /[\u4E00-\u9FFF]/;
 const HANGUL_REGEX = /[\uAC00-\uD7AF]/;
 
+export function hasKanji(text: string): boolean {
+  return /[\u4E00-\u9FFF\u3400-\u4DBF\u3005]/.test(text);
+}
+
 /**
  * Detects language per song (never per line) so kanji-only lines in a Japanese song
  * are still recognized as Japanese. Only Japanese is enabled for romaji/translation.
