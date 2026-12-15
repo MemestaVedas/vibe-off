@@ -319,11 +319,11 @@ pub fn is_synced_lrc(text: &str) -> bool {
 }
 
 /**
- * Reads a UTF-8 sidecar `<track>.lrc` file beside `track_path`, if present and non-empty.
+ * Reads a UTF-8 sidecar file with the given extension beside `track_path`, if present and non-empty.
  */
-pub fn read_sidecar_lrc(track_path: &Path) -> Option<String> {
-    let lrc_path = track_path.with_extension("lrc");
-    let raw = std::fs::read_to_string(lrc_path).ok()?;
+pub fn read_sidecar_file(track_path: &Path, ext: &str) -> Option<String> {
+    let sidecar_path = track_path.with_extension(ext);
+    let raw = std::fs::read_to_string(sidecar_path).ok()?;
     let cleaned = raw.trim_start_matches('\u{feff}');
     if cleaned.trim().is_empty() {
         None
@@ -333,18 +333,47 @@ pub fn read_sidecar_lrc(track_path: &Path) -> Option<String> {
 }
 
 /**
- * Resolves lyrics for a track using F08 priority: embedded tag first, then sidecar `.lrc`.
+ * Reads a UTF-8 sidecar `<track>.lrc` file beside `track_path`, if present and non-empty.
+ */
+pub fn read_sidecar_lrc(track_path: &Path) -> Option<String> {
+    read_sidecar_file(track_path, "lrc")
+}
+
+/**
+ * Resolves lyrics for a track: embedded tag first, then sidecars in order
+ * `<track>.ttml`, `<track>.elrc`, `<track>.lrc`.
  */
 pub fn resolve_track_lyrics(track: &Track) -> Option<TrackLyrics> {
     if let Some(embedded) = track.lyrics.as_deref().filter(|s| !s.trim().is_empty()) {
+        let is_ttml = embedded.contains("<tt") && embedded.contains("begin=");
         return Some(TrackLyrics {
             source: "embedded".to_string(),
             text: embedded.to_string(),
-            synced: is_synced_lrc(embedded),
+            synced: is_ttml || is_synced_lrc(embedded),
         });
     }
 
-    if let Some(sidecar) = read_sidecar_lrc(Path::new(&track.path)) {
+    let path = Path::new(&track.path);
+
+    if let Some(ttml) = read_sidecar_file(path, "ttml") {
+        let synced = ttml.contains("<p") && ttml.contains("begin=");
+        return Some(TrackLyrics {
+            source: "ttml".to_string(),
+            text: ttml,
+            synced,
+        });
+    }
+
+    if let Some(elrc) = read_sidecar_file(path, "elrc") {
+        let synced = is_synced_lrc(&elrc);
+        return Some(TrackLyrics {
+            source: "elrc".to_string(),
+            text: elrc,
+            synced,
+        });
+    }
+
+    if let Some(sidecar) = read_sidecar_lrc(path) {
         let synced = is_synced_lrc(&sidecar);
         return Some(TrackLyrics {
             source: "lrc".to_string(),
@@ -434,12 +463,25 @@ mod tests {
         assert!(resolved_sidecar.synced);
         assert_eq!(resolved_sidecar.text, "[00:05.00] Sidecar line");
 
-        let mut track_with_embedded = track_sidecar_only;
+        let mut track_with_embedded = track_sidecar_only.clone();
         track_with_embedded.lyrics = Some("Embedded plain text".into());
         let resolved_embedded = resolve_track_lyrics(&track_with_embedded).unwrap();
         assert_eq!(resolved_embedded.source, "embedded");
         assert!(!resolved_embedded.synced);
         assert_eq!(resolved_embedded.text, "Embedded plain text");
+
+        // .elrc takes precedence over .lrc, and .ttml takes precedence over .elrc
+        let elrc_path = dir.join("song.elrc");
+        std::fs::write(&elrc_path, "[00:05.00]<00:05.00>Word <00:05.50>sync").unwrap();
+        let resolved_elrc = resolve_track_lyrics(&track_sidecar_only).unwrap();
+        assert_eq!(resolved_elrc.source, "elrc");
+        assert!(resolved_elrc.synced);
+
+        let ttml_path = dir.join("song.ttml");
+        std::fs::write(&ttml_path, "<tt><body><div><p begin=\"5s\" end=\"8s\">Line</p></div></body></tt>").unwrap();
+        let resolved_ttml = resolve_track_lyrics(&track_sidecar_only).unwrap();
+        assert_eq!(resolved_ttml.source, "ttml");
+        assert!(resolved_ttml.synced);
 
         let _ = std::fs::remove_dir_all(&dir);
     }
