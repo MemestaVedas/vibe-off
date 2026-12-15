@@ -17,6 +17,7 @@ decision, write a new ADR that says `Supersedes ADR-nnnn`.
 | [0008](0008-sosu-1to1-ui-and-rant-features.md) | Sosu 1-to-1 main UI, `/` curtain, font axes, app cache         | accepted                      |
 | [0009](0009-local-neural-cover-upscaler.md)    | Local neural cover upscaler (RealESRGAN-AnimeVideo-v3)         | accepted                      |
 | [0010](0010-tiered-cover-cache-and-lanes.md)   | Tiered content-addressed cover cache and bounded lanes         | accepted                      |
+| [0011](0011-lyrics-romaji-translation-and-song-dna.md) | Lyrics providers, JP romaji/translation, and Song DNA    | accepted                      |
 
 ## Template
 

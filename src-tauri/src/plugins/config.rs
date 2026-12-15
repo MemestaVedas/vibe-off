@@ -61,6 +61,34 @@ fn default_zoom() -> f32 {
     1.0
 }
 
+fn default_provider_order() -> Vec<String> {
+    vec![
+        "lrclib".to_string(),
+        "netease".to_string(),
+        "fandom".to_string(),
+    ]
+}
+
+fn default_disabled_providers() -> Vec<String> {
+    vec!["fandom".to_string()]
+}
+
+fn default_lyrics_timeout_ms() -> u32 {
+    4000
+}
+
+fn default_lyrics_cache_max_mb() -> u32 {
+    100
+}
+
+fn default_lyrics_display_mode() -> String {
+    "original".to_string()
+}
+
+fn default_translation_target_lang() -> String {
+    "en".to_string()
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, TS)]
 #[ts(export, export_to = "../../src/generated/typings.ts")]
 #[serde(default)]
@@ -98,6 +126,36 @@ pub struct Config {
     pub ui_cover_upscaling: bool,
     #[serde(default)]
     pub queue_exclude_off_vocal: bool,
+    #[serde(default)]
+    pub ui_reduced_motion: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_network_enabled: bool,
+    #[serde(default = "default_provider_order")]
+    pub lyrics_provider_order: Vec<String>,
+    #[serde(default = "default_disabled_providers")]
+    pub lyrics_disabled_providers: Vec<String>,
+    #[serde(default = "default_lyrics_timeout_ms")]
+    pub lyrics_timeout_ms: u32,
+    #[serde(default = "default_true")]
+    pub lyrics_cache_lyrics: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_cache_romaji: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_cache_translation: bool,
+    #[serde(default = "default_lyrics_cache_max_mb")]
+    pub lyrics_cache_max_mb: u32,
+    #[serde(default = "default_lyrics_display_mode")]
+    pub lyrics_display_mode: String,
+    #[serde(default = "default_translation_target_lang")]
+    pub translation_target_lang: String,
+    #[serde(default)]
+    pub translation_google_api_key: Option<String>,
+    #[serde(default)]
+    pub translation_custom_endpoint: Option<String>,
+    #[serde(default)]
+    pub romaji_endpoint: Option<String>,
+    #[serde(default = "default_true")]
+    pub song_dna_musicbrainz_enabled: bool,
 }
 
 pub const SYSTEM_THEME: &str = "__system";
@@ -131,6 +189,21 @@ impl Default for Config {
             ui_zoom: 1.0,
             ui_cover_upscaling: true,
             queue_exclude_off_vocal: false,
+            ui_reduced_motion: false,
+            lyrics_network_enabled: true,
+            lyrics_provider_order: default_provider_order(),
+            lyrics_disabled_providers: default_disabled_providers(),
+            lyrics_timeout_ms: default_lyrics_timeout_ms(),
+            lyrics_cache_lyrics: true,
+            lyrics_cache_romaji: true,
+            lyrics_cache_translation: true,
+            lyrics_cache_max_mb: default_lyrics_cache_max_mb(),
+            lyrics_display_mode: default_lyrics_display_mode(),
+            translation_target_lang: default_translation_target_lang(),
+            translation_google_api_key: None,
+            translation_custom_endpoint: None,
+            romaji_endpoint: None,
+            song_dna_musicbrainz_enabled: true,
         }
     }
 }

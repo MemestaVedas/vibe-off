@@ -67,6 +67,7 @@ fn main() {
         .plugin(plugins::debug::init())
         .plugin(plugins::default_view::init())
         .plugin(plugins::file_associations::init())
+        .plugin(plugins::lyrics::init())
         .plugin(plugins::sleepblocker::init())
         // Tauri integrations with the Operating System
         .plugin(tauri_plugin_clipboard_manager::init())

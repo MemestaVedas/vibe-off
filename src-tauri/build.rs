@@ -83,6 +83,21 @@ fn main() {
                     "get_graph",
                     "list_unit_font_profiles",
                 ]),
+            )
+            .plugin(
+                "lyrics",
+                tauri_build::InlinedPlugin::new().commands(&[
+                    "resolve_lyrics",
+                    "search_lyrics_candidates",
+                    "save_user_lyrics",
+                    "get_romaji",
+                    "save_user_romaji",
+                    "get_translation",
+                    "get_lyrics_cache_stats",
+                    "clear_lyrics_cache",
+                    "get_disabled_providers",
+                    "reset_disabled_providers",
+                ]),
             ),
     )
     .expect("Failed to run tauri-build");

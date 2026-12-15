@@ -34,6 +34,9 @@ pub enum MuseeksError {
     #[error(transparent)]
     NoSleep(#[from] nosleep::Error),
 
+    #[error(transparent)]
+    Reqwest(#[from] reqwest::Error),
+
     #[error("An error occurred while manipulating the config: {0}")]
     Config(String),
 

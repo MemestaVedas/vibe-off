@@ -10,7 +10,7 @@ export type CastPackSummary = { packId: string, schemaVersion: number, name: str
 
 export type CastUnitSummary = { id: string, kind: string, parentId: string | null, name: string, colorCanonical: string | null, colorOnDark: string | null, colorOnLight: string | null, };
 
-export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, queue_exclude_off_vocal: boolean, };
+export type Config = { language: string, theme: string, ui_accent_color: string | null, audio_volume: number, audio_playback_rate: number | null, audio_follow_playing_track: boolean, audio_muted: boolean, audio_shuffle: boolean, audio_repeat: Repeat, default_view: DefaultView, library_sort_by: SortBy, library_sort_order: SortOrder, library_folders: Array<string>, library_autorefresh: boolean, sleepblocker: boolean, auto_update_checker: boolean, notifications: boolean, track_view_density: TrackViewDensity, menu_bar_visible: boolean, quick_search_mic_enabled: boolean, quick_search_hint_seen: boolean, ui_smooth_scrolling: boolean, ui_remember_position: boolean, ui_zoom: number, ui_cover_upscaling: boolean, queue_exclude_off_vocal: boolean, ui_reduced_motion: boolean, lyrics_network_enabled: boolean, lyrics_provider_order: Array<string>, lyrics_disabled_providers: Array<string>, lyrics_timeout_ms: number, lyrics_cache_lyrics: boolean, lyrics_cache_romaji: boolean, lyrics_cache_translation: boolean, lyrics_cache_max_mb: number, lyrics_display_mode: string, translation_target_lang: string, translation_google_api_key: string | null, translation_custom_endpoint: string | null, romaji_endpoint: string | null, song_dna_musicbrainz_enabled: boolean, };
 
 export type ConnectionGraphData = { nodes: Array<CastMemberSummary>, edges: Array<GraphEdgeSummary>, };
 
@@ -27,6 +27,10 @@ export type GraphEdgeSummary = { memberA: string, memberB: string, wGroup: numbe
 export type GraphEdgeWorkSummary = { workId: string, title: string, category: string, weight: number, };
 
 export type IPCEvent = { "Unknown": string } | "PlaybackPlay" | "PlaybackPause" | "PlaybackStop" | "PlaybackPlayPause" | "PlaybackPrevious" | "PlaybackNext" | "PlaybackStart" | "LibraryScanProgress" | "GoToLibrary" | "GoToPlaylists" | "GoToSettings" | "JumpToPlayingTrack";
+
+export type LyricsCacheStats = { lyricsCount: number, romajiCount: number, translationCount: number, overridesCount: number, totalBytes: number, };
+
+export type LyricsCandidate = { provider: string, title: string, artist: string, album: string | null, durationSecs: number | null, format: string, synced: boolean, text: string, };
 
 export type PackFontAxes = { wght: number | null, wdth: number | null, rond: number | null, slnt: number | null, grad: number | null, };
 
@@ -46,7 +50,11 @@ export type Playlist = { id: string, name: string, tracks: Array<string>, import
 
 export type Repeat = "All" | "One" | "None";
 
+export type ResolvedLyrics = { source: string, provider: string, format: string, text: string, synced: boolean, contentHash: string, isUserEdited: boolean, fromCache: boolean, };
+
 export type ResolvedTrackCast = { trackId: string, versionId: string | null, workId: string | null, workTitle: string | null, unit: CastUnitSummary | null, matchTier: string | null, streamIdentity: string | null, offsetMs: number, members: Array<CastMemberSummary>, packCastJson: string | null, userCastJson: string | null, effectiveCastJson: string | null, hasConflict: boolean, packCrc32: number | null, basePackCrc32: number | null, };
+
+export type RomajiResult = { contentHash: string, romaniserVersion: string, lines: Array<string>, isUserEdited: boolean, fromCache: boolean, };
 
 /**
  * Scan progress
@@ -74,5 +82,7 @@ export type TrackGroup = { label: string, genres: Array<string>, duration: numbe
 export type TrackLyrics = { source: string, text: string, synced: boolean, };
 
 export type TrackViewDensity = "normal" | "compact";
+
+export type TranslationResult = { contentHash: string, targetLang: string, translator: string, lines: Array<string>, isUserEdited: boolean, fromCache: boolean, };
 
 export type UnitFontProfile = { unitId: string, name: string, aliases: Array<string>, colorCanonical: string | null, fontAxes: PackFontAxes, };

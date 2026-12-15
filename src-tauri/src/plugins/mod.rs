@@ -24,4 +24,5 @@ pub mod db;
  * Settings-related plugins
  */
 pub mod default_view;
+pub mod lyrics;
 pub mod sleepblocker;

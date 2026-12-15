@@ -27,6 +27,21 @@ export const MOCK_CONFIG: Config = {
   ui_zoom: 1.0,
   ui_cover_upscaling: true,
   queue_exclude_off_vocal: false,
+  ui_reduced_motion: false,
+  lyrics_network_enabled: true,
+  lyrics_provider_order: ['lrclib', 'netease', 'fandom'],
+  lyrics_disabled_providers: ['fandom'],
+  lyrics_timeout_ms: 4000,
+  lyrics_cache_lyrics: true,
+  lyrics_cache_romaji: true,
+  lyrics_cache_translation: true,
+  lyrics_cache_max_mb: 100,
+  lyrics_display_mode: 'original',
+  translation_target_lang: 'en',
+  translation_google_api_key: null,
+  translation_custom_endpoint: null,
+  romaji_endpoint: null,
+  song_dna_musicbrainz_enabled: true,
 };
 
 /**

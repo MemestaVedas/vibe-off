@@ -85,7 +85,17 @@
     "cast:allow-reset-override",
     "cast:allow-set-offset",
     "cast:allow-get-graph",
-    "cast:allow-list-unit-font-profiles"
+    "cast:allow-list-unit-font-profiles",
+    "lyrics:allow-resolve-lyrics",
+    "lyrics:allow-search-lyrics-candidates",
+    "lyrics:allow-save-user-lyrics",
+    "lyrics:allow-get-romaji",
+    "lyrics:allow-save-user-romaji",
+    "lyrics:allow-get-translation",
+    "lyrics:allow-get-lyrics-cache-stats",
+    "lyrics:allow-clear-lyrics-cache",
+    "lyrics:allow-get-disabled-providers",
+    "lyrics:allow-reset-disabled-providers"
   ],
   "platforms": ["windows"]
 }
