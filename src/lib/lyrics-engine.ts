@@ -122,9 +122,9 @@ function extractAttr(attrs: string, name: string): string | undefined {
  */
 export function hashLyricsContent(text: string): string {
   const normalized = text.normalize('NFKC').replace(/\r\n?/g, '\n').trim();
-  let hash = 0xcbf29ce484222325n;
-  const prime = 0x100000001b3n;
-  const mask = 0xffffffffffffffffn;
+  let hash = BigInt('0xcbf29ce484222325');
+  const prime = BigInt('0x100000001b3');
+  const mask = BigInt('0xffffffffffffffff');
   for (let i = 0; i < normalized.length; i++) {
     hash ^= BigInt(normalized.charCodeAt(i));
     hash = (hash * prime) & mask;

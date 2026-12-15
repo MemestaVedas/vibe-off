@@ -107,12 +107,12 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 
 ### F08 Lyrics
 
-- [~] T-521 Show embedded lyrics
-- [~] T-522 Read a sidecar `.lrc` file
-- [ ] T-523 Fetch lyrics from LRCLIB
-- [~] T-524 Synced lyrics highlight with playback
-- [ ] T-525 Edit and save lyrics
-- [ ] T-526 Lyrics pane in the now-playing panel
+- [x] T-521 Show embedded lyrics
+- [x] T-522 Read a sidecar `.lrc` / `.elrc` / `.ttml` file
+- [x] T-523 Fetch lyrics from LRCLIB (plus NetEase & opt-in Fandom with SQLite LRU cache)
+- [x] T-524 Synced lyrics highlight with playback (binary search, word sync, romaji/translation)
+- [x] T-525 Edit and save lyrics (plus manual romaji corrections)
+- [x] T-526 Lyrics pane in the now-playing panel (plus preloader & playlist batch cache)
 
 ## M6 — Desktop finish (F09, F10)
 
@@ -137,10 +137,10 @@ Legend: `[x]` done · `[ ]` open · `[~]` in progress · `[!]` blocked
 ## M7 — Vocal stage & cast (F11)
 
 - [x] T-701 SQLite cast/roster, timeline and voice_profiles schema + `bridge-cast`
-- [~] T-702 Fullscreen Stage overlay: edge-to-edge `primary`/`on-primary` stage, split Lyrics/Queue push-to-left, and member icon strip with live active highlights (M1 pre-baked + slice sync complete)
-- [~] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges (M1 lead/bg + gradient seek bar + Oshi complete)
-- [~] T-704 Clickable member roster and member profile sheet (solo + group tracks)
-- [~] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export (M1 Tap-to-Tag, `offsetMs`, `.ttml`/`.lrc`/`.pack.json` complete)
+- [x] T-702 Fullscreen Stage overlay: edge-to-edge `primary`/`on-primary` stage, split Lyrics/Queue push-to-left, and member icon strip with live active highlights (including off-vocal filter & reduced motion)
+- [x] T-703 Color-coded synced lyrics with duet splits, mid-line segments, sub-unit and All badges (lead/bg, word sync, romaji/translation, gradient seek bar, Oshi)
+- [x] T-704 Clickable member roster, member profile sheet, and native Song DNA graph (starter packs, pack removal, cached MusicBrainz, cross-album consolidation, solo hover)
+- [x] T-705 Stage line/cast editor, LRC paste and `.cast.json` v1 import/export (Tap-to-Tag, `offsetMs`, `.ttml`/`.elrc`/`.lrc`/`.pack.json`)
 - [ ] T-706 Phase 2: External local AI worker protocol (JSON-stdio, progress, cancel)
 - [ ] T-707 Phase 2: Voiceprint matrix storage (`model_id`-versioned) and solo enrollment
 - [ ] T-708 Phase 2: AI confidence badges and human-correction voiceprint learning loop
@@ -173,7 +173,7 @@ tasks below.
 ## Cross-cutting
 
 - [ ] T-901 Theme: light, dark, system
-- [ ] T-902 Reduced motion pass
+- [x] T-902 Reduced motion pass
 - [ ] T-903 Keyboard focus order audit on every route
 - [ ] T-904 Empty, loading and error states on every route
 - [ ] T-905 Performance check: 100 000 tracks, budgets in the constitution

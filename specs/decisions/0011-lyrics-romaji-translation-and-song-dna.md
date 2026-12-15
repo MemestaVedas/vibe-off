@@ -20,7 +20,7 @@ Multi-provider lyrics (LRCLIB, NetEase, opt-in Fandom), Japanese kanji-to-romaji
 
 ## Alternatives
 
-| Option | Why not |
-| ------ | ------- |
-| Bundled Kuromoji + ICU4J | Adds ~15–20 MB dictionary/runtime bloat to the Windows installer |
+| Option                        | Why not                                                               |
+| ----------------------------- | --------------------------------------------------------------------- |
+| Bundled Kuromoji + ICU4J      | Adds ~15–20 MB dictionary/runtime bloat to the Windows installer      |
 | Embedded webview for Song DNA | Breaks offline-first native rendering and violates architecture rules |

@@ -1,7 +1,7 @@
 # F11 — Vocal stage and cast
 
 Status: `in-progress` · Milestone M7 · Owner: frontend + Rust
-Related: [F03](F03-playback.md), [F08](F08-lyrics.md), [ADR-0007](../decisions/0007-vocal-stage-companion-worker.md), [Idol Spec](../../docs/idol-song-support-spec.md).
+Related: [F03](F03-playback.md), [F08](F08-lyrics.md), [ADR-0007](../decisions/0007-vocal-stage-companion-worker.md), [ADR-0011](../decisions/0011-lyrics-romaji-translation-and-song-dna.md), [Idol Spec](../../docs/idol-song-support-spec.md).
 
 ## Problem
 
@@ -20,7 +20,7 @@ Out: Bundled audio ML runtimes in core app, cloud uploads, 60 fps rAF polling, l
 - R-03 Bind tracks via 4-tier waterfall: embedded IDs -> FLAC `STREAMINFO` MD5 / `audioPayloadSize` + frame hash (excluding tag containers) -> Navidrome plural tags + LRCLIB duration (`+-2000 ms`) -> lazy `fpcalc` fallback.
 - R-04 Parse/export compact `.cast.json` (`v: 1` `[startMs, endMs, memberIndices, role]` with `-1`=All, `0`=lead, `1`=bg, per-track `offsetMs`) plus `.ttml`/Enhanced `.lrc`; flatten overlapping segments on load into sorted non-overlapping `[startMs, endMs, leadIndices[], bgIndices[]]` slices.
 - R-05 Render Fullscreen Stage "Bake Once, Render Cheap": edge-to-edge album cover beneath an offscreen-blurred cover mist and `--md-sys-color-primary` hemisphere/dome veil (low at edges, peaking in the center) with `--md-sys-color-on-primary` high-contrast typography/controls, centered hero transport that compresses seamlessly onto the left half while feathering into solid `--md-sys-color-primary` on the right when Lyrics or Queue is opened, GPU `transform`/`opacity` animations only, single `sliceIndex` pointer sync, flattened `leadIndices[]` gradient seek bar, Tap-to-Tag (`1`-`9`/`0`/`-`/`=` indices `0`-`11`, `A`=All, `Shift`=bg), and Oshi mode.
-- R-06 Clicking a member opens their profile (solo/unit/group tracks); connection graph uses cached `(x, y)` coordinates and category-split `graph_edges` (`w_group`, `w_subunit`, `w_duet`) + `graph_edge_works` for instant Group/Sub-unit/Duet toggles and edge song lists.
+- R-06 Clicking a member opens their profile (solo/unit/group tracks); native SVG Song DNA graph renders in the Artist tab (`SongDnaGraph`) with Love Live! (`μ's`, `Aqours`, `Liella!`), BanG Dream!, and K-On! (`Ho-kago Tea Time` in `k-on`) starter packs, pack removal (`delete_pack`), cross-album duplicate consolidation by `songId`, member hover solo playback, conditional Voice Actor node (only when >= 1 local VA tracks exist; otherwise inline `Character (CV: VA)`), and cached MusicBrainz fallback (`song_dna_mb_cache`).
 - R-07 Trust order `user > wiki > ai`; store track-level `.cast.json` overrides with a single 32-bit `base_pack_crc32` hash and surface a non-blocking inline conflict badge with 1-click "Reset to pack default".
 - R-08 Two-lane background queue (`concurrency = 1`, JIT + low-priority idle trickle, `ETag` HTTP cache, 30-day `nextRetryAt`) sources MusicBrainz/LRCLIB/Fandom and pipes stripped lyrics via `stdin` to a sandboxed, tools-disabled external CLI agent (`45-60 s` timeout, bounds-checked `stdout` `.cast.json`, `0 MB` idle RAM).
 
