@@ -20,6 +20,7 @@ export type TileSpec = {
 export const UPSCALE_MIN_SOURCE_DIM = 1000;
 export const UPSCALE_MAX_FACTOR = 3.0;
 export const UPSCALE_DEFAULT_TARGET_DIM = 1200;
+export const UPSCALE_MAX_OUTPUT_DIM = 2048;
 
 export const NEURAL_MODEL_SCALE = 4;
 export const NEURAL_TILE_SIZE = 200;
@@ -77,7 +78,11 @@ export function computeUpscalePlan(
     };
   }
 
-  const scale = Math.min(targetMinDim / minDim, UPSCALE_MAX_FACTOR);
+  let scale = Math.min(targetMinDim / minDim, UPSCALE_MAX_FACTOR);
+  const maxSrcDim = Math.max(srcWidth, srcHeight);
+  if (maxSrcDim * scale > UPSCALE_MAX_OUTPUT_DIM) {
+    scale = UPSCALE_MAX_OUTPUT_DIM / maxSrcDim;
+  }
   if (scale <= 1.08) {
     return {
       shouldUpscale: false,

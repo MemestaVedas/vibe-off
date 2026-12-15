@@ -17,7 +17,14 @@ import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import { useStageAtmosphere } from '../hooks/useProgressiveBlur';
 import useUpscaledCover from '../hooks/useUpscaledCover';
 import CastBridge from '../lib/bridge-cast';
+import ConfigBridge from '../lib/bridge-config';
 import { buildArtists } from '../lib/library-collections';
+import {
+  detectLyricsLanguage,
+  findActiveWordIndex,
+  kanaToRomaji,
+  parseLyrics,
+} from '../lib/lyrics-engine';
 import player from '../lib/player';
 import {
   allTracksQuery,
@@ -25,6 +32,8 @@ import {
   configQuery,
   resolvedTrackCastQuery,
   trackLyricsQuery,
+  trackRomajiQuery,
+  trackTranslationQuery,
 } from '../lib/queries';
 import useUIStore from '../lib/ui-store';
 import { stopPropagation } from '../lib/utils-events';
@@ -162,7 +171,38 @@ function VocalStageOverlayInner() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
-  const manualScrollUntilRef = useRef(0);
+  const [stageScrollPaused, setStageScrollPaused] = useState(false);
+
+  const [displayMode, setDisplayMode] = useState<
+    'original' | 'plus_romaji' | 'plus_trans' | 'all'
+  >(() => {
+    const saved = config?.lyrics_display_mode;
+    if (
+      saved === 'plus_romaji' ||
+      saved === 'plus_trans' ||
+      saved === 'all' ||
+      saved === 'original'
+    ) {
+      return saved;
+    }
+    return 'original';
+  });
+
+  useEffect(() => {
+    const saved = config?.lyrics_display_mode;
+    if (
+      saved === 'plus_romaji' ||
+      saved === 'plus_trans' ||
+      saved === 'all' ||
+      saved === 'original'
+    ) {
+      setDisplayMode(saved);
+    }
+  }, [config?.lyrics_display_mode]);
+
+  useEffect(() => {
+    setStageScrollPaused(false);
+  }, [track?.id]);
 
   const isUsingDemo = track == null || demoMode;
   const displayCoverUrl = useUpscaledCover(
@@ -467,19 +507,104 @@ function VocalStageOverlayInner() {
     [timeline.segments],
   );
 
+  const parsedStageLyrics = useMemo(() => {
+    if (isUsingDemo || !liveTrackLyrics?.text) return null;
+    return parseLyrics(liveTrackLyrics.text, totalDurationMs);
+  }, [isUsingDemo, liveTrackLyrics?.text, totalDurationMs]);
+
+  const stageLineTexts = useMemo(
+    () =>
+      parsedStageLyrics
+        ? parsedStageLyrics.lines.map((l) => l.text)
+        : groupedLines.map((segs) => segs.map((s) => s.text).join('')),
+    [parsedStageLyrics, groupedLines],
+  );
+
+  const isJapaneseStageSong = useMemo(() => {
+    const joined = isUsingDemo
+      ? stageLineTexts.join('\n')
+      : (liveTrackLyrics?.text ?? stageLineTexts.join('\n'));
+    return (
+      detectLyricsLanguage(joined, {
+        title: track?.title ?? timeline.title,
+        artists: track?.artists ?? [timeline.groupName],
+      }) === 'ja'
+    );
+  }, [
+    isUsingDemo,
+    liveTrackLyrics?.text,
+    stageLineTexts,
+    track?.title,
+    track?.artists,
+    timeline.title,
+    timeline.groupName,
+  ]);
+
+  const wantsStageRomaji =
+    !isUsingDemo &&
+    isJapaneseStageSong &&
+    (displayMode === 'plus_romaji' || displayMode === 'all');
+  const wantsStageTranslation =
+    !isUsingDemo &&
+    isJapaneseStageSong &&
+    (displayMode === 'plus_trans' || displayMode === 'all');
+
+  const { data: stageRomajiData } = useQuery(
+    trackRomajiQuery(
+      parsedStageLyrics?.contentHash ?? null,
+      stageLineTexts,
+      wantsStageRomaji,
+    ),
+  );
+  const { data: stageTranslationData } = useQuery(
+    trackTranslationQuery(
+      parsedStageLyrics?.contentHash ?? null,
+      stageLineTexts,
+      config?.translation_target_lang ?? 'en',
+      wantsStageTranslation,
+    ),
+  );
+
+  const stageRomajiLines = useMemo(() => {
+    if (!wantsStageRomaji) return [];
+    if (
+      stageRomajiData?.lines &&
+      stageRomajiData.lines.length === stageLineTexts.length
+    ) {
+      return stageRomajiData.lines;
+    }
+    return stageLineTexts.map((line) => (line ? kanaToRomaji(line) : ''));
+  }, [wantsStageRomaji, stageRomajiData?.lines, stageLineTexts]);
+
+  const stageTranslationLines = useMemo(() => {
+    if (!wantsStageTranslation) return [];
+    if (
+      stageTranslationData?.lines &&
+      stageTranslationData.lines.length === stageLineTexts.length
+    ) {
+      return stageTranslationData.lines;
+    }
+    return [];
+  }, [
+    wantsStageTranslation,
+    stageTranslationData?.lines,
+    stageLineTexts.length,
+  ]);
+
   const activeLineIndex = activeSegments[0]?.lineIndex ?? -1;
 
   useEffect(() => {
-    if (sideView !== 'lyrics' || activeLineIndex < 0) return;
-    if (Date.now() < manualScrollUntilRef.current) return;
-    const prefersReduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
+    if (sideView !== 'lyrics' || activeLineIndex < 0 || stageScrollPaused) {
+      return;
+    }
+    const prefersReduced =
+      config?.ui_reduced_motion ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     activeLineRef.current?.scrollIntoView({
       behavior: prefersReduced ? 'auto' : 'smooth',
       block: 'center',
     });
-  }, [sideView, activeLineIndex]);
+  }, [sideView, activeLineIndex, stageScrollPaused, config?.ui_reduced_motion]);
 
   const updateTimeline = useCallback(
     (next: TrackCastTimeline) => {
@@ -1192,10 +1317,65 @@ function VocalStageOverlayInner() {
 
                     {renderMemberStrip(true)}
 
+                    {!isUsingDemo &&
+                      isJapaneseStageSong &&
+                      groupedLines.length > 0 && (
+                        <div {...stylex.props(styles.stageModeRow)}>
+                          {(
+                            [
+                              { id: 'original', label: t`Original` },
+                              { id: 'plus_romaji', label: t`+ Romaji` },
+                              { id: 'plus_trans', label: t`+ Trans` },
+                              { id: 'all', label: t`All 3` },
+                            ] as const
+                          ).map((mode) => (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              aria-pressed={displayMode === mode.id}
+                              onClick={() => {
+                                setDisplayMode(mode.id);
+                                void ConfigBridge.set(
+                                  'lyrics_display_mode',
+                                  mode.id,
+                                ).then(() =>
+                                  queryClient.invalidateQueries({
+                                    queryKey: configQuery.queryKey,
+                                  }),
+                                );
+                              }}
+                              {...stylex.props(
+                                styles.stageModeBtn,
+                                displayMode === mode.id &&
+                                  styles.stageModeBtnActive,
+                              )}
+                            >
+                              {mode.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                    {stageScrollPaused && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStageScrollPaused(false);
+                          activeLineRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                          });
+                        }}
+                        {...stylex.props(styles.stageReturnLiveBtn)}
+                      >
+                        {t`Return to live`}
+                      </button>
+                    )}
+
                     {/* Feathered Synced Lyrics Stage */}
                     <div
                       onWheel={() => {
-                        manualScrollUntilRef.current = Date.now() + 5_000;
+                        setStageScrollPaused(true);
                       }}
                       {...stylex.props(styles.lyricsViewport)}
                     >
@@ -1210,16 +1390,31 @@ function VocalStageOverlayInner() {
                         </div>
                       ) : (
                         <div {...stylex.props(styles.lyricsList)}>
-                          {groupedLines.map((lineSegments) => {
+                          {groupedLines.map((lineSegments, linePos) => {
                             const first = lineSegments[0];
                             const isLineActive = lineSegments.some(
                               (seg) =>
                                 currentTimeMs >= seg.startMs &&
                                 currentTimeMs < seg.endMs,
                             );
+                            const isLinePast =
+                              activeLineIndex >= 0 &&
+                              first.lineIndex < activeLineIndex;
                             const isLineSelected = lineSegments.some(
                               (seg) => seg.id === selectedSegmentId,
                             );
+                            const parsedLine =
+                              parsedStageLyrics?.lines[first.lineIndex] ??
+                              parsedStageLyrics?.lines[linePos];
+                            const activeWordIdx =
+                              isLineActive && parsedLine?.words
+                                ? findActiveWordIndex(
+                                    parsedLine.words,
+                                    currentTimeMs,
+                                  )
+                                : -1;
+                            const romajiLine = stageRomajiLines[linePos];
+                            const transLine = stageTranslationLines[linePos];
                             const hasAiDraft = lineSegments.some(
                               (seg) => seg.source === 'ai' && !seg.verified,
                             );
@@ -1279,6 +1474,10 @@ function VocalStageOverlayInner() {
                                 }
                                 {...stylex.props(
                                   styles.lyricRow,
+                                  isLinePast && styles.lyricRowPast,
+                                  !isLinePast &&
+                                    !isLineActive &&
+                                    styles.lyricRowUpcoming,
                                   isLineActive && styles.lyricRowActive,
                                   isLineSelected &&
                                     editorOpen &&
@@ -1365,38 +1564,65 @@ function VocalStageOverlayInner() {
                                       isLineActive && styles.lyricTextActive,
                                     )}
                                   >
-                                    {lineSegments.map((seg) => {
-                                      const segActive =
-                                        currentTimeMs >= seg.startMs &&
-                                        currentTimeMs < seg.endMs;
-                                      const firstMember = seg.memberIds[0]
-                                        ? memberMap.get(seg.memberIds[0])
-                                        : null;
-                                      const segColor = seg.isAll
-                                        ? 'var(--stage-fg, var(--md-sys-color-on-primary))'
-                                        : (firstMember?.colorHex ??
-                                          'transparent');
+                                    {isLineActive &&
+                                    parsedLine?.words &&
+                                    parsedLine.words.length > 0
+                                      ? parsedLine.words.map((word, wIdx) => (
+                                          <span
+                                            key={`${wIdx}-${word.startMs}`}
+                                            {...stylex.props(
+                                              wIdx <= activeWordIdx
+                                                ? styles.stageWordSung
+                                                : styles.stageWordUpcoming,
+                                            )}
+                                          >
+                                            {word.text}
+                                          </span>
+                                        ))
+                                      : lineSegments.map((seg) => {
+                                          const segActive =
+                                            currentTimeMs >= seg.startMs &&
+                                            currentTimeMs < seg.endMs;
+                                          const firstMember = seg.memberIds[0]
+                                            ? memberMap.get(seg.memberIds[0])
+                                            : null;
+                                          const segColor = seg.isAll
+                                            ? 'var(--stage-fg, var(--md-sys-color-on-primary))'
+                                            : (firstMember?.colorHex ??
+                                              'transparent');
 
-                                      return (
-                                        <span
-                                          key={seg.id}
-                                          style={
-                                            {
-                                              '--seg-color': segColor,
-                                            } as React.CSSProperties
-                                          }
-                                          {...stylex.props(
-                                            styles.lyricSpan,
-                                            segActive &&
-                                              hasCastMembers &&
-                                              styles.lyricSpanActive,
-                                          )}
-                                        >
-                                          {seg.text}
-                                        </span>
-                                      );
-                                    })}
+                                          return (
+                                            <span
+                                              key={seg.id}
+                                              style={
+                                                {
+                                                  '--seg-color': segColor,
+                                                } as React.CSSProperties
+                                              }
+                                              {...stylex.props(
+                                                styles.lyricSpan,
+                                                segActive &&
+                                                  hasCastMembers &&
+                                                  styles.lyricSpanActive,
+                                              )}
+                                            >
+                                              {seg.text.trim()
+                                                ? seg.text
+                                                : '• • •'}
+                                            </span>
+                                          );
+                                        })}
                                   </p>
+                                  {wantsStageRomaji && romajiLine && (
+                                    <p {...stylex.props(styles.stageSubRomaji)}>
+                                      {romajiLine}
+                                    </p>
+                                  )}
+                                  {wantsStageTranslation && transLine && (
+                                    <p {...stylex.props(styles.stageSubTrans)}>
+                                      {transLine}
+                                    </p>
+                                  )}
                                 </div>
                               </button>
                             );
@@ -2820,11 +3046,79 @@ const styles = stylex.create({
     },
     textAlign: 'left',
     cursor: 'pointer',
-    opacity: 0.56,
+    opacity: 0.62,
     transitionProperty:
       'opacity, background-color, transform, border-color, box-shadow',
     transitionDuration: 'var(--motion-duration-spatial-fast)',
     transitionTimingFunction: 'var(--motion-spring-spatial-fast)',
+  },
+  lyricRowPast: {
+    opacity: 0.42,
+  },
+  lyricRowUpcoming: {
+    opacity: 0.72,
+  },
+  stageModeRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: '6px',
+    flexShrink: 0,
+  },
+  stageModeBtn: {
+    height: '26px',
+    paddingInline: '12px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor:
+      'var(--stage-pill-bg, color-mix(in srgb, var(--md-sys-color-on-primary) 14%, transparent))',
+    color: 'var(--stage-fg, var(--md-sys-color-on-primary))',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  stageModeBtnActive: {
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
+  },
+  stageReturnLiveBtn: {
+    alignSelf: 'center',
+    flexShrink: 0,
+    height: '28px',
+    paddingInline: '14px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: 'var(--stage-accent-bg, var(--md-sys-color-on-primary))',
+    color: 'var(--stage-accent-fg, var(--md-sys-color-primary))',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 700,
+    cursor: 'pointer',
+  },
+  stageWordSung: {
+    opacity: 1,
+    textDecoration: 'underline',
+    textUnderlineOffset: '4px',
+  },
+  stageWordUpcoming: {
+    opacity: 0.62,
+  },
+  stageSubRomaji: {
+    margin: 0,
+    fontSize: '14px',
+    lineHeight: '20px',
+    color:
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 86%, transparent))',
+  },
+  stageSubTrans: {
+    margin: 0,
+    fontSize: '13px',
+    lineHeight: '19px',
+    fontStyle: 'italic',
+    color:
+      'var(--stage-fg-muted, color-mix(in srgb, var(--md-sys-color-on-primary) 72%, transparent))',
   },
   lyricRowActive: {
     opacity: 1,

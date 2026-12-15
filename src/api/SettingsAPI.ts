@@ -52,6 +52,7 @@ async function init(): Promise<void> {
   applyThemeToUI(theme);
   applyUIMainColorToUI(color);
   applySmoothScrollToUI(initialConfig.ui_smooth_scrolling);
+  applyReducedMotionToUI(initialConfig.ui_reduced_motion);
   await applyZoomToUI(initialConfig.ui_zoom);
 
   // Show the app immediately; hydrate caches and restore session non-blocking
@@ -153,6 +154,10 @@ function applySmoothScrollToUI(smooth: boolean): void {
   document.documentElement.dataset.smoothScroll = smooth ? 'true' : 'false';
 }
 
+function applyReducedMotionToUI(reduced: boolean): void {
+  document.documentElement.dataset.reducedMotion = reduced ? 'true' : 'false';
+}
+
 async function applyZoomToUI(zoom: number): Promise<void> {
   const clamped = Math.max(
     0.5,
@@ -169,6 +174,11 @@ async function applyZoomToUI(zoom: number): Promise<void> {
 async function setSmoothScrolling(smooth: boolean): Promise<void> {
   applySmoothScrollToUI(smooth);
   await ConfigBridge.set('ui_smooth_scrolling', smooth);
+}
+
+async function setReducedMotion(reduced: boolean): Promise<void> {
+  applyReducedMotionToUI(reduced);
+  await ConfigBridge.set('ui_reduced_motion', reduced);
 }
 
 async function setZoom(zoom: number): Promise<void> {
@@ -282,6 +292,7 @@ const SettingsAPI = {
   setUIMainColor,
   applyUIMainColorToUI,
   setSmoothScrolling,
+  setReducedMotion,
   setZoom,
   setTracksDensity,
   checkForUpdate,

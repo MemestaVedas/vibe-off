@@ -54,6 +54,11 @@ describe('cover-upscaler plan & cache', () => {
     expect(planWide.scale).toBe(2);
     expect(planWide.dstWidth).toBe(1800);
     expect(planWide.dstHeight).toBe(1200);
+
+    const planUltraWide = computeUpscalePlan(1600, 400, 1200);
+    expect(planUltraWide.shouldUpscale).toBe(true);
+    expect(planUltraWide.dstWidth).toBeLessThanOrEqual(2048);
+    expect(planUltraWide.dstHeight).toBeLessThanOrEqual(2048);
   });
 
   test('rejects invalid or tiny dimensions', () => {

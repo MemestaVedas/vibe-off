@@ -177,6 +177,9 @@
   --motion-spring-spatial-default: cubic-bezier(0.28, 1.22, 0.48, 1);
   --motion-spring-effects-fast: cubic-bezier(0.2, 0, 0, 1);
   --motion-spring-effects-default: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-spring-snappy: cubic-bezier(0.2, 1.28, 0.4, 1);
+  --motion-spring-default: cubic-bezier(0.24, 1.18, 0.44, 1);
+  --motion-spring-gentle: cubic-bezier(0.22, 1, 0.36, 1);
 
   --md-sys-motion-duration-hover: 100ms;
   --md-sys-motion-duration-short: 150ms;
@@ -278,6 +281,9 @@
     --motion-spring-spatial-default: ease-out;
     --motion-spring-effects-fast: ease-out;
     --motion-spring-effects-default: ease-out;
+    --motion-spring-snappy: ease-out;
+    --motion-spring-default: ease-out;
+    --motion-spring-gentle: ease-out;
     --md-sys-motion-duration-hover: 60ms;
     --md-sys-motion-duration-short: 60ms;
     --md-sys-motion-duration-medium: 60ms;
@@ -289,4 +295,24 @@
     --motion-duration-effects-default: 60ms;
     --motion-duration-ambient: 60ms;
   }
+}
+
+:root[data-reduced-motion="true"] {
+  --motion-spring-spatial-fast: ease-out;
+  --motion-spring-spatial-default: ease-out;
+  --motion-spring-effects-fast: ease-out;
+  --motion-spring-effects-default: ease-out;
+  --motion-spring-snappy: ease-out;
+  --motion-spring-default: ease-out;
+  --motion-spring-gentle: ease-out;
+  --md-sys-motion-duration-hover: 60ms;
+  --md-sys-motion-duration-short: 60ms;
+  --md-sys-motion-duration-medium: 60ms;
+  --md-sys-motion-duration-tint: 60ms;
+  --md-sys-motion-duration-long: 60ms;
+  --motion-duration-spatial-fast: 60ms;
+  --motion-duration-spatial-default: 60ms;
+  --motion-duration-effects-fast: 60ms;
+  --motion-duration-effects-default: 60ms;
+  --motion-duration-ambient: 60ms;
 }

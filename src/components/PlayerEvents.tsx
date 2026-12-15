@@ -12,6 +12,7 @@ import {
   preloadTrackCover,
   selectPreloadCandidates,
 } from '../lib/cover-upscaler';
+import { startLyricsPreloader } from '../lib/lyrics-preloader';
 import player from '../lib/player';
 import { configQuery } from '../lib/queries';
 import { goToPlayingTrack } from '../lib/queue-origin';
@@ -49,6 +50,10 @@ function PlayerEvents() {
     );
     return candidates.find((c) => c.priority === 'low')?.path ?? null;
   })();
+
+  useEffect(() => {
+    return startLyricsPreloader();
+  }, []);
 
   useEffect(() => {
     if (!coverUpscalingEnabled || !currentPath) {

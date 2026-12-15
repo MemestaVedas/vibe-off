@@ -1,7 +1,11 @@
 import { Switch } from '@base-ui/react/switch';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import SettingsAPI, { DEFAULT_MAIN_COLOR } from '../api/SettingsAPI';
@@ -14,10 +18,15 @@ import {
 } from '../hooks/useInvalidate';
 import { clearAllAppCaches } from '../lib/app-cache';
 import ConfigBridge from '../lib/bridge-config';
+import LyricsBridge from '../lib/bridge-lyrics';
 import SettingsBridge from '../lib/bridge-settings';
 import { refreshInMemoryCovers } from '../lib/cover';
 import { terminateUpscaleWorker } from '../lib/cover-upscaler';
-import { configQuery } from '../lib/queries';
+import {
+  configQuery,
+  disabledProvidersQuery,
+  lyricsCacheStatsQuery,
+} from '../lib/queries';
 import { useSettingsSearch } from '../lib/settings-search';
 import toastManager from '../lib/toast-manager';
 import { logAndNotifyError } from '../lib/utils';
@@ -78,6 +87,7 @@ function ViewSettingsUI() {
   const config = useSuspenseQuery(configQuery).data;
   const { t } = useLingui();
   const invalidate = useInvalidateConfig();
+  const rqClient = useQueryClient();
   const searchFilter = useSettingsSearch();
 
   const handleToggleNotifications = useInvalidateConfigCallback(
@@ -92,6 +102,29 @@ function ViewSettingsUI() {
     queryFn: () => ConfigBridge.getCacheDir(),
     staleTime: Infinity,
   });
+  const { data: lyricsStats } = useQuery(lyricsCacheStatsQuery);
+  const { data: disabledSessionProviders = [] } = useQuery(
+    disabledProvidersQuery,
+  );
+
+  const moveProvider = (index: number, delta: -1 | 1) => {
+    const order = [...config.lyrics_provider_order];
+    const target = index + delta;
+    if (target < 0 || target >= order.length) return;
+    [order[index], order[target]] = [order[target], order[index]];
+    void ConfigBridge.set('lyrics_provider_order', order)
+      .then(invalidate)
+      .catch(logAndNotifyError);
+  };
+
+  const toggleProviderEnabled = (provider: string, enabled: boolean) => {
+    const nextDisabled = enabled
+      ? config.lyrics_disabled_providers.filter((p) => p !== provider)
+      : Array.from(new Set([...config.lyrics_disabled_providers, provider]));
+    void ConfigBridge.set('lyrics_disabled_providers', nextDisabled)
+      .then(invalidate)
+      .catch(logAndNotifyError);
+  };
 
   const activeSeed = (
     config.ui_accent_color ?? DEFAULT_MAIN_COLOR
@@ -104,7 +137,7 @@ function ViewSettingsUI() {
   return (
     <div {...stylex.props(styles.container)}>
       {matchesSection(
-        'theme mode automatic light dark smooth scrolling remember zoom',
+        'theme mode automatic light dark smooth scrolling remember zoom reduced motion',
       ) && (
         <section {...stylex.props(styles.group)}>
           <h2 {...stylex.props(styles.groupHeading)}>
@@ -161,6 +194,19 @@ function ViewSettingsUI() {
               checked={config.ui_smooth_scrolling}
               onCheckedChange={(next) => {
                 SettingsAPI.setSmoothScrolling(next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <div {...stylex.props(styles.divider)} />
+
+            <ToggleRow
+              title={t`Reduced motion`}
+              description={t`Replaces spring motion and slide transitions with short crossfades.`}
+              checked={config.ui_reduced_motion}
+              onCheckedChange={(next) => {
+                SettingsAPI.setReducedMotion(next)
                   .then(invalidate)
                   .catch(logAndNotifyError);
               }}
@@ -448,6 +494,390 @@ function ViewSettingsUI() {
           </div>
         </section>
       )}
+
+      {matchesSection(
+        'lyrics lrclib netease fandom provider timeout romaji translation google libretranslate cache musicbrainz song dna',
+      ) && (
+        <section {...stylex.props(styles.group)}>
+          <h2 {...stylex.props(styles.groupHeading)}>
+            <Trans>Lyrics, Romaji, Translation &amp; Song DNA</Trans>
+          </h2>
+          <div {...stylex.props(styles.card)}>
+            <ToggleRow
+              title={t`Online lyrics lookup`}
+              description={t`Fetch lyrics from configured providers when not embedded or cached locally.`}
+              checked={config.lyrics_network_enabled}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('lyrics_network_enabled', next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <div {...stylex.props(styles.divider)} />
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Provider order &amp; enabled sources</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Providers run top-to-bottom; synced lyrics are preferred
+                    over plain text.
+                  </Trans>
+                </div>
+              </div>
+              {disabledSessionProviders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void LyricsBridge.resetDisabledProviders().then(() =>
+                      rqClient.invalidateQueries({
+                        queryKey: disabledProvidersQuery.queryKey,
+                      }),
+                    );
+                  }}
+                  {...stylex.props(styles.actionPill)}
+                >
+                  {t`Reset failed (${disabledSessionProviders.join(', ')})`}
+                </button>
+              )}
+            </div>
+
+            <div {...stylex.props(styles.providerList)}>
+              {config.lyrics_provider_order.map((provider, idx) => {
+                const enabled =
+                  !config.lyrics_disabled_providers.includes(provider);
+                return (
+                  <div key={provider} {...stylex.props(styles.providerRow)}>
+                    <span {...stylex.props(styles.providerName)}>
+                      {idx + 1}. {provider}
+                    </span>
+                    <div {...stylex.props(styles.providerControls)}>
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveProvider(idx, -1)}
+                        aria-label={t`Move ${provider} up`}
+                        {...stylex.props(styles.zoomBtn)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          idx === config.lyrics_provider_order.length - 1
+                        }
+                        onClick={() => moveProvider(idx, 1)}
+                        aria-label={t`Move ${provider} down`}
+                        {...stylex.props(styles.zoomBtn)}
+                      >
+                        ↓
+                      </button>
+                      <Switch.Root
+                        checked={enabled}
+                        onCheckedChange={(next) =>
+                          toggleProviderEnabled(provider, next)
+                        }
+                        aria-label={t`Enable ${provider}`}
+                        {...stylex.props(
+                          styles.switchRoot,
+                          enabled && styles.switchRootChecked,
+                        )}
+                      >
+                        <Switch.Thumb
+                          {...stylex.props(
+                            styles.switchThumb,
+                            enabled && styles.switchThumbChecked,
+                          )}
+                        />
+                      </Switch.Root>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div {...stylex.props(styles.divider)} />
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Provider timeout (ms)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Default 4000 ms; timed-out providers fail over cleanly.
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="number"
+                min={500}
+                max={15000}
+                step={500}
+                defaultValue={config.lyrics_timeout_ms}
+                onBlur={(e) => {
+                  const val = Number.parseInt(e.currentTarget.value, 10);
+                  if (Number.isFinite(val)) {
+                    ConfigBridge.set(
+                      'lyrics_timeout_ms',
+                      Math.max(500, Math.min(15000, val)),
+                    )
+                      .then(invalidate)
+                      .catch(logAndNotifyError);
+                  }
+                }}
+                aria-label={t`Provider timeout (ms)`}
+                {...stylex.props(styles.textInputSmall)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.divider)} />
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Lyrics cache (SQLite LRU)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  {lyricsStats
+                    ? t`${lyricsStats.lyricsCount} lyrics · ${lyricsStats.romajiCount} romaji · ${lyricsStats.translationCount} translations (${(lyricsStats.totalBytes / (1024 * 1024)).toFixed(2)} MB)`
+                    : t`Caches lyrics, Japanese romaji, and translations offline.`}
+                </div>
+              </div>
+              <div {...stylex.props(styles.providerControls)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    ConfigBridge.multiSet({
+                      lyrics_cache_lyrics: true,
+                      lyrics_cache_romaji: true,
+                      lyrics_cache_translation: true,
+                    })
+                      .then(invalidate)
+                      .catch(logAndNotifyError);
+                  }}
+                  {...stylex.props(styles.actionPill)}
+                >
+                  <Trans>Cache all three</Trans>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void LyricsBridge.clearCache().then(async () => {
+                      await rqClient.invalidateQueries({
+                        queryKey: lyricsCacheStatsQuery.queryKey,
+                      });
+                      toastManager.add({
+                        title: t`Lyrics cache cleared`,
+                        type: 'success',
+                      });
+                    });
+                  }}
+                  {...stylex.props(styles.actionPill)}
+                >
+                  <Trans>Clear</Trans>
+                </button>
+              </div>
+            </div>
+
+            <ToggleRow
+              title={t`Cache fetched lyrics`}
+              description={t`Keep downloaded lyrics offline by artist, title, duration bucket, and version.`}
+              checked={config.lyrics_cache_lyrics}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('lyrics_cache_lyrics', next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <ToggleRow
+              title={t`Cache Japanese romaji`}
+              description={t`Persist kanji-to-romaji readings keyed by lyrics content hash.`}
+              checked={config.lyrics_cache_romaji}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('lyrics_cache_romaji', next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <ToggleRow
+              title={t`Cache Japanese translations`}
+              description={t`Persist translated lyric lines keyed by content hash, target language, and translator.`}
+              checked={config.lyrics_cache_translation}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('lyrics_cache_translation', next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Lyrics cache size limit (MB)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Evicts least-recently-used entries above this limit (default
+                    100 MB).
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="number"
+                min={10}
+                max={2048}
+                step={10}
+                defaultValue={config.lyrics_cache_max_mb}
+                onBlur={(e) => {
+                  const val = Number.parseInt(e.currentTarget.value, 10);
+                  if (Number.isFinite(val)) {
+                    ConfigBridge.set(
+                      'lyrics_cache_max_mb',
+                      Math.max(10, Math.min(2048, val)),
+                    )
+                      .then(invalidate)
+                      .catch(logAndNotifyError);
+                  }
+                }}
+                aria-label={t`Lyrics cache size limit (MB)`}
+                {...stylex.props(styles.textInputSmall)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.divider)} />
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Translation language</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    ISO target language code for Japanese lyric translation
+                    (default en).
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="text"
+                defaultValue={config.translation_target_lang}
+                onBlur={(e) => {
+                  const val = e.currentTarget.value.trim() || 'en';
+                  ConfigBridge.set('translation_target_lang', val)
+                    .then(invalidate)
+                    .catch(logAndNotifyError);
+                }}
+                aria-label={t`Translation language`}
+                {...stylex.props(styles.textInputSmall)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Google Translate API key (optional)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Uses Google Cloud Translate v2 when set; otherwise falls
+                    back to custom endpoint or default web translator.
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="password"
+                defaultValue={config.translation_google_api_key ?? ''}
+                placeholder={t`API key`}
+                onBlur={(e) => {
+                  const val = e.currentTarget.value.trim();
+                  ConfigBridge.set(
+                    'translation_google_api_key',
+                    val ? val : null,
+                  )
+                    .then(invalidate)
+                    .catch(logAndNotifyError);
+                }}
+                aria-label={t`Google Translate API key`}
+                {...stylex.props(styles.textInputWide)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Custom / LibreTranslate endpoint (optional)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    JSON POST endpoint accepting q, source, target, format.
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="url"
+                defaultValue={config.translation_custom_endpoint ?? ''}
+                placeholder="https://libretranslate.example/translate"
+                onBlur={(e) => {
+                  const val = e.currentTarget.value.trim();
+                  ConfigBridge.set(
+                    'translation_custom_endpoint',
+                    val ? val : null,
+                  )
+                    .then(invalidate)
+                    .catch(logAndNotifyError);
+                }}
+                aria-label={t`Custom translation endpoint`}
+                {...stylex.props(styles.textInputWide)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Custom Romaji endpoint (optional)</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Overrides default online Japanese kanji-to-romaji lookup.
+                  </Trans>
+                </div>
+              </div>
+              <input
+                type="url"
+                defaultValue={config.romaji_endpoint ?? ''}
+                placeholder="https://..."
+                onBlur={(e) => {
+                  const val = e.currentTarget.value.trim();
+                  ConfigBridge.set('romaji_endpoint', val ? val : null)
+                    .then(invalidate)
+                    .catch(logAndNotifyError);
+                }}
+                aria-label={t`Custom Romaji endpoint`}
+                {...stylex.props(styles.textInputWide)}
+              />
+            </div>
+
+            <div {...stylex.props(styles.divider)} />
+
+            <ToggleRow
+              title={t`Song DNA MusicBrainz fallback`}
+              description={t`Resolves group and member links online for artists outside installed Idol Packs and caches them permanently.`}
+              checked={config.song_dna_musicbrainz_enabled}
+              onCheckedChange={(next) => {
+                ConfigBridge.set('song_dna_musicbrainz_enabled', next)
+                  .then(invalidate)
+                  .catch(logAndNotifyError);
+              }}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -642,5 +1072,56 @@ const styles = stylex.create({
     fontWeight: 600,
     cursor: 'pointer',
     flexShrink: 0,
+  },
+  providerList: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '6px',
+  },
+  providerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: '6px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+  },
+  providerName: {
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+    fontWeight: 600,
+    textTransform: 'capitalize',
+  },
+  providerControls: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
+  },
+  textInputSmall: {
+    width: '96px',
+    height: '32px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-sm)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--md-sys-color-outline-variant)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+    color: 'var(--md-sys-color-on-surface)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
+  },
+  textInputWide: {
+    width: 'min(260px, 100%)',
+    height: '32px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-sm)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--md-sys-color-outline-variant)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+    color: 'var(--md-sys-color-on-surface)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-body-medium-size)',
   },
 });

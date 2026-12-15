@@ -1,19 +1,38 @@
 import { useLingui } from '@lingui/react/macro';
 import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { LyricsCandidate } from '../generated/typings';
 import useCover from '../hooks/useCover';
-import useFormattedDuration from '../hooks/useFormattedDuration';
+import useFormattedDuration, {
+  parseDuration,
+} from '../hooks/useFormattedDuration';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
+import ConfigBridge from '../lib/bridge-config';
+import LyricsBridge from '../lib/bridge-lyrics';
+import {
+  detectLyricsLanguage,
+  findActiveLineIndex,
+  findActiveWordIndex,
+  kanaToRomaji,
+  parseLyrics,
+} from '../lib/lyrics-engine';
 import player from '../lib/player';
-import { trackLyricsQuery } from '../lib/queries';
+import {
+  configQuery,
+  trackLyricsQuery,
+  trackRomajiQuery,
+  trackTranslationQuery,
+} from '../lib/queries';
+import toastManager from '../lib/toast-manager';
 import useUIStore from '../lib/ui-store';
-import { parseLrcToSegments, splitPlainLyrics } from '../lib/vocal-stage';
 import Icon from './Icon';
 import Queue from './Queue';
+
+type LyricsDisplayMode = 'original' | 'plus_romaji' | 'plus_trans' | 'all';
 
 const MIN_PANEL_WIDTH = 260;
 const DEFAULT_PANEL_WIDTH = 320;
@@ -43,7 +62,8 @@ function NowPlayingPanelInner() {
 
   const panelRef = useRef<HTMLElement>(null);
   const activeTabLineRef = useRef<HTMLButtonElement>(null);
-  const lyricsManualScrollUntilRef = useRef(0);
+  const queryClient = useQueryClient();
+  const [scrollPaused, setScrollPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [coverDims, setCoverDims] = useState<{
     width: number;
@@ -58,46 +78,200 @@ function NowPlayingPanelInner() {
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const formattedDuration = useFormattedDuration(track?.duration ?? null);
+  const { data: config } = useQuery(configQuery);
   const { data: trackLyrics } = useQuery(trackLyricsQuery(track?.id ?? null));
+
+  const [displayMode, setDisplayMode] = useState<LyricsDisplayMode>(() => {
+    const saved = config?.lyrics_display_mode;
+    if (
+      saved === 'plus_romaji' ||
+      saved === 'plus_trans' ||
+      saved === 'all' ||
+      saved === 'original'
+    ) {
+      return saved;
+    }
+    return 'original';
+  });
+
+  useEffect(() => {
+    const saved = config?.lyrics_display_mode;
+    if (
+      saved === 'plus_romaji' ||
+      saved === 'plus_trans' ||
+      saved === 'all' ||
+      saved === 'original'
+    ) {
+      setDisplayMode(saved);
+    }
+  }, [config?.lyrics_display_mode]);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [candidates, setCandidates] = useState<LyricsCandidate[]>([]);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState('');
+  const [romajiEditOpen, setRomajiEditOpen] = useState(false);
+  const [romajiDraft, setRomajiDraft] = useState('');
 
   useEffect(() => {
     setCoverDims(null);
-  }, [coverUrl]);
+    setScrollPaused(false);
+    setSearchOpen(false);
+    setCandidates([]);
+    setEditOpen(false);
+    setRomajiEditOpen(false);
+  }, [coverUrl, track?.id]);
 
-  const syncedSegments = useMemo(
+  const parsedLyrics = useMemo(
     () =>
-      trackLyrics?.synced
-        ? parseLrcToSegments(trackLyrics.text, (track?.duration ?? 0) * 1000)
-        : [],
-    [trackLyrics, track?.duration],
+      trackLyrics?.text
+        ? parseLyrics(trackLyrics.text, (track?.duration ?? 0) * 1000)
+        : null,
+    [trackLyrics?.text, track?.duration],
   );
 
-  const plainLines = useMemo(
-    () =>
-      trackLyrics != null && !trackLyrics.synced
-        ? splitPlainLyrics(trackLyrics.text)
-        : [],
-    [trackLyrics],
+  const lyricLines = parsedLyrics?.lines ?? [];
+  const lineTexts = useMemo(
+    () => lyricLines.map((line) => line.text),
+    [lyricLines],
   );
 
+  const isJapaneseSong = useMemo(
+    () =>
+      trackLyrics?.text
+        ? detectLyricsLanguage(trackLyrics.text, {
+            title: track?.title,
+            artists: track?.artists,
+          }) === 'ja'
+        : false,
+    [trackLyrics?.text, track?.title, track?.artists],
+  );
+
+  const wantsRomaji =
+    isJapaneseSong && (displayMode === 'plus_romaji' || displayMode === 'all');
+  const wantsTranslation =
+    isJapaneseSong && (displayMode === 'plus_trans' || displayMode === 'all');
+
+  const { data: romajiData } = useQuery(
+    trackRomajiQuery(parsedLyrics?.contentHash ?? null, lineTexts, wantsRomaji),
+  );
+  const { data: translationData } = useQuery(
+    trackTranslationQuery(
+      parsedLyrics?.contentHash ?? null,
+      lineTexts,
+      config?.translation_target_lang ?? 'en',
+      wantsTranslation,
+    ),
+  );
+
+  const romajiLines = useMemo(() => {
+    if (!wantsRomaji) return [];
+    if (romajiData?.lines && romajiData.lines.length === lyricLines.length) {
+      return romajiData.lines;
+    }
+    return lyricLines.map((l) => (l.text ? kanaToRomaji(l.text) : ''));
+  }, [wantsRomaji, romajiData?.lines, lyricLines]);
+
+  const translationLines = useMemo(() => {
+    if (!wantsTranslation) return [];
+    if (
+      translationData?.lines &&
+      translationData.lines.length === lyricLines.length
+    ) {
+      return translationData.lines;
+    }
+    return [];
+  }, [wantsTranslation, translationData?.lines, lyricLines.length]);
+
+  const positionMs = elapsed * 1000;
   const activeLyricIndex = useMemo(() => {
-    const ms = elapsed * 1000;
-    return syncedSegments.findIndex(
-      (seg) => ms >= seg.startMs && ms < seg.endMs,
-    );
-  }, [syncedSegments, elapsed]);
+    if (!parsedLyrics?.synced) return -1;
+    return findActiveLineIndex(lyricLines, positionMs);
+  }, [parsedLyrics?.synced, lyricLines, positionMs]);
 
   useEffect(() => {
-    if (panelTab !== 'lyrics' || activeLyricIndex < 0) return;
-    if (Date.now() < lyricsManualScrollUntilRef.current) return;
-    const prefersReduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
+    if (panelTab !== 'lyrics' || activeLyricIndex < 0 || scrollPaused) return;
+    const prefersReduced =
+      config?.ui_reduced_motion ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     activeTabLineRef.current?.scrollIntoView({
       behavior: prefersReduced ? 'auto' : 'smooth',
       block: 'center',
     });
-  }, [panelTab, activeLyricIndex]);
+  }, [panelTab, activeLyricIndex, scrollPaused, config?.ui_reduced_motion]);
+
+  const handleDisplayModeChange = useCallback(
+    (next: LyricsDisplayMode) => {
+      setDisplayMode(next);
+      void ConfigBridge.set('lyrics_display_mode', next).then(() =>
+        queryClient.invalidateQueries({ queryKey: configQuery.queryKey }),
+      );
+    },
+    [queryClient],
+  );
+
+  const handleSearchOnline = useCallback(async () => {
+    if (!track) return;
+    if (!(config?.lyrics_network_enabled ?? true)) {
+      toastManager.add({
+        title: t`Online lyrics lookup is disabled in Appearance settings.`,
+        type: 'warning',
+      });
+      return;
+    }
+    setSearchOpen(true);
+    setSearching(true);
+    try {
+      const results = await LyricsBridge.searchCandidates({
+        title: track.title,
+        artist: track.artists.join(', '),
+        album: track.album,
+        durationSecs: track.duration,
+      });
+      setCandidates(results);
+    } finally {
+      setSearching(false);
+    }
+  }, [track, config?.lyrics_network_enabled, t]);
+
+  const handleApplyCandidate = useCallback(
+    async (candidate: LyricsCandidate) => {
+      if (!track) return;
+      await LyricsBridge.saveUserLyrics(track.id, candidate.text);
+      await queryClient.invalidateQueries({
+        queryKey: ['track_lyrics', track.id],
+      });
+      setSearchOpen(false);
+      toastManager.add({
+        title: t`Applied ${candidate.provider} lyrics`,
+        type: 'success',
+      });
+    },
+    [track, queryClient, t],
+  );
+
+  const handleSaveEditedLyrics = useCallback(async () => {
+    if (!track) return;
+    await LyricsBridge.saveUserLyrics(track.id, editDraft);
+    await queryClient.invalidateQueries({
+      queryKey: ['track_lyrics', track.id],
+    });
+    setEditOpen(false);
+    toastManager.add({ title: t`Lyrics saved`, type: 'success' });
+  }, [track, editDraft, queryClient, t]);
+
+  const handleSaveEditedRomaji = useCallback(async () => {
+    if (!parsedLyrics) return;
+    const lines = romajiDraft.split(/\r?\n/);
+    const aligned = lyricLines.map((_, idx) => lines[idx] ?? '');
+    await LyricsBridge.saveUserRomaji(parsedLyrics.contentHash, aligned);
+    await queryClient.invalidateQueries({
+      queryKey: ['track_romaji', parsedLyrics.contentHash],
+    });
+    setRomajiEditOpen(false);
+    toastManager.add({ title: t`Romaji corrections saved`, type: 'success' });
+  }, [parsedLyrics, romajiDraft, lyricLines, queryClient, t]);
 
   const computeMaxWidth = useCallback(() => {
     const panelHeight =
@@ -481,87 +655,358 @@ function NowPlayingPanelInner() {
         {panelTab === 'lyrics' && (
           <div
             onWheel={() => {
-              lyricsManualScrollUntilRef.current = Date.now() + 5_000;
+              if (parsedLyrics?.synced) {
+                setScrollPaused(true);
+              }
             }}
             {...stylex.props(styles.tabScrollPad)}
           >
-            {syncedSegments.length > 0 ? (
-              <div {...stylex.props(styles.lyricsTabBody)}>
-                <div {...stylex.props(styles.lyricsTabHeader)}>
-                  <span {...stylex.props(styles.lyricsSourceLabel)}>
-                    {trackLyrics?.source === 'embedded'
-                      ? t`Embedded LRC`
-                      : t`Sidecar .lrc`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openStage}
-                    {...stylex.props(styles.miniPillButton)}
-                  >
-                    {t`Open Vocal Stage`}
-                  </button>
-                </div>
-                <div {...stylex.props(styles.lyricsTabList)}>
-                  {syncedSegments.map((seg, index) => {
-                    const isActive = index === activeLyricIndex;
-                    return (
-                      <button
-                        key={seg.id}
-                        ref={isActive ? activeTabLineRef : undefined}
-                        type="button"
-                        onClick={() =>
-                          player.setCurrentTime(seg.startMs / 1000)
-                        }
-                        {...stylex.props(
-                          styles.lyricsTabLine,
-                          isActive && styles.lyricsTabLineActive,
-                        )}
-                      >
-                        {seg.text}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : plainLines.length > 0 ? (
-              <div {...stylex.props(styles.lyricsTabBody)}>
-                <div {...stylex.props(styles.lyricsTabHeader)}>
-                  <span {...stylex.props(styles.lyricsSourceLabel)}>
-                    {t`Embedded lyrics`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openStage}
-                    {...stylex.props(styles.miniPillButton)}
-                  >
-                    {t`Open Vocal Stage`}
-                  </button>
-                </div>
-                <div {...stylex.props(styles.lyricsTabList)}>
-                  {plainLines.map((line, index) => (
-                    <p
-                      key={`${index}-${line}`}
-                      {...stylex.props(styles.lyricsPlainLine)}
-                    >
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ) : (
+            {track == null ? (
               <div {...stylex.props(styles.emptyState)}>
                 <Icon name="microphone" size={28} />
-                <p {...stylex.props(styles.emptyTitle)}>{t`No lyrics found`}</p>
-                <p {...stylex.props(styles.emptyHint)}>
-                  {t`Add embedded lyrics or a sidecar .lrc file next to the track.`}
+                <p {...stylex.props(styles.emptyTitle)}>
+                  {t`Nothing is playing`}
                 </p>
-                <button
-                  type="button"
-                  onClick={openStage}
-                  {...stylex.props(styles.miniPillButton)}
-                >
-                  {t`Open Vocal Stage`}
-                </button>
+              </div>
+            ) : (
+              <div {...stylex.props(styles.lyricsTabBody)}>
+                <div {...stylex.props(styles.lyricsTabHeader)}>
+                  <span {...stylex.props(styles.lyricsSourceLabel)}>
+                    {trackLyrics
+                      ? `${trackLyrics.source.toUpperCase()}${parsedLyrics?.wordSynced ? ' · Word' : parsedLyrics?.synced ? ' · Synced' : ' · Plain'}`
+                      : t`No lyrics`}
+                  </span>
+                  <div {...stylex.props(styles.lyricsToolbarActions)}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleSearchOnline();
+                      }}
+                      {...stylex.props(styles.miniPillButton)}
+                    >
+                      {t`Search`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditDraft(trackLyrics?.text ?? '');
+                        setEditOpen((prev) => !prev);
+                        setRomajiEditOpen(false);
+                      }}
+                      {...stylex.props(styles.miniPillButton)}
+                    >
+                      {editOpen ? t`Cancel` : t`Edit`}
+                    </button>
+                    {isJapaneseSong && lyricLines.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRomajiDraft(
+                            (romajiLines.length > 0
+                              ? romajiLines
+                              : lyricLines.map((l) =>
+                                  l.text ? kanaToRomaji(l.text) : '',
+                                )
+                            ).join('\n'),
+                          );
+                          setRomajiEditOpen((prev) => !prev);
+                          setEditOpen(false);
+                        }}
+                        {...stylex.props(styles.miniPillButton)}
+                      >
+                        {romajiEditOpen ? t`Cancel` : t`Fix Romaji`}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={openStage}
+                      {...stylex.props(styles.miniPillButton)}
+                    >
+                      {t`Stage`}
+                    </button>
+                  </div>
+                </div>
+
+                {lyricLines.length > 0 && isJapaneseSong && (
+                  <div {...stylex.props(styles.displayModeRow)}>
+                    {(
+                      [
+                        { id: 'original', label: t`Original` },
+                        { id: 'plus_romaji', label: t`+ Romaji` },
+                        { id: 'plus_trans', label: t`+ Trans` },
+                        { id: 'all', label: t`All 3` },
+                      ] as const
+                    ).map((mode) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        aria-pressed={displayMode === mode.id}
+                        onClick={() => handleDisplayModeChange(mode.id)}
+                        {...stylex.props(
+                          styles.modePill,
+                          displayMode === mode.id && styles.modePillActive,
+                        )}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {searchOpen && (
+                  <div {...stylex.props(styles.inlineBox)}>
+                    <div {...stylex.props(styles.inlineBoxHeader)}>
+                      <span>{t`Online lyrics candidates`}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSearchOpen(false)}
+                        {...stylex.props(styles.miniPillButton)}
+                      >
+                        &times;
+                      </button>
+                    </div>
+                    {searching ? (
+                      <p
+                        {...stylex.props(styles.emptyHint)}
+                      >{t`Searching...`}</p>
+                    ) : candidates.length === 0 ? (
+                      <p {...stylex.props(styles.emptyHint)}>
+                        {t`No matching results within ±3s duration.`}
+                      </p>
+                    ) : (
+                      <div {...stylex.props(styles.candidateList)}>
+                        {candidates.map((cand, i) => (
+                          <div
+                            key={`${cand.provider}-${i}`}
+                            {...stylex.props(styles.candidateRow)}
+                          >
+                            <div {...stylex.props(styles.candidateMeta)}>
+                              <strong>{cand.title}</strong>
+                              <span>
+                                {cand.provider.toUpperCase()} ·{' '}
+                                {cand.synced ? t`Synced` : t`Plain`}
+                                {cand.durationSecs != null
+                                  ? ` · ${parseDuration(Math.round(cand.durationSecs))}`
+                                  : ''}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleApplyCandidate(cand);
+                              }}
+                              {...stylex.props(styles.miniPillButton)}
+                            >
+                              {t`Use`}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {editOpen && (
+                  <div {...stylex.props(styles.inlineBox)}>
+                    <textarea
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.currentTarget.value)}
+                      rows={8}
+                      aria-label={t`Edit lyrics`}
+                      {...stylex.props(styles.lyricsTextarea)}
+                    />
+                    <div {...stylex.props(styles.inlineBoxActions)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleSaveEditedLyrics();
+                        }}
+                        {...stylex.props(
+                          styles.miniPillButton,
+                          styles.modePillActive,
+                        )}
+                      >
+                        {t`Save lyrics`}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {romajiEditOpen && (
+                  <div {...stylex.props(styles.inlineBox)}>
+                    <p {...stylex.props(styles.emptyHint)}>
+                      {t`One romaji line per lyric line:`}
+                    </p>
+                    <textarea
+                      value={romajiDraft}
+                      onChange={(e) => setRomajiDraft(e.currentTarget.value)}
+                      rows={8}
+                      aria-label={t`Edit romaji`}
+                      {...stylex.props(styles.lyricsTextarea)}
+                    />
+                    <div {...stylex.props(styles.inlineBoxActions)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleSaveEditedRomaji();
+                        }}
+                        {...stylex.props(
+                          styles.miniPillButton,
+                          styles.modePillActive,
+                        )}
+                      >
+                        {t`Save romaji`}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {scrollPaused && parsedLyrics?.synced && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScrollPaused(false);
+                      activeTabLineRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center',
+                      });
+                    }}
+                    {...stylex.props(styles.returnLiveBtn)}
+                  >
+                    {t`Return to live`}
+                  </button>
+                )}
+
+                {lyricLines.length > 0 ? (
+                  <div {...stylex.props(styles.lyricsTabList)}>
+                    {lyricLines.map((line, index) => {
+                      const isSynced = parsedLyrics?.synced ?? false;
+                      const isActive = isSynced && index === activeLyricIndex;
+                      const isPast =
+                        isSynced &&
+                        activeLyricIndex >= 0 &&
+                        index < activeLyricIndex;
+                      const activeWordIdx =
+                        isActive && line.words
+                          ? findActiveWordIndex(line.words, positionMs)
+                          : -1;
+                      const romajiLine = romajiLines[index];
+                      const transLine = translationLines[index];
+
+                      if (!isSynced) {
+                        return (
+                          <div
+                            key={line.index}
+                            {...stylex.props(styles.lyricsPlainLine)}
+                          >
+                            <div>{line.text}</div>
+                            {wantsRomaji && romajiLine && (
+                              <div {...stylex.props(styles.lyricsSubRomaji)}>
+                                {romajiLine}
+                              </div>
+                            )}
+                            {wantsTranslation && transLine && (
+                              <div {...stylex.props(styles.lyricsSubTrans)}>
+                                {transLine}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={`${line.index}-${line.startMs ?? 0}`}
+                          ref={isActive ? activeTabLineRef : undefined}
+                          type="button"
+                          onClick={() => {
+                            if (line.startMs != null) {
+                              setScrollPaused(false);
+                              player.setCurrentTime(line.startMs / 1000);
+                            }
+                          }}
+                          {...stylex.props(
+                            styles.lyricsTabLine,
+                            isPast && styles.lyricsTabLinePast,
+                            isActive && styles.lyricsTabLineActive,
+                          )}
+                        >
+                          <div>
+                            {line.isInstrumental ? (
+                              <span {...stylex.props(styles.instrumentalBreak)}>
+                                • • •
+                              </span>
+                            ) : isActive &&
+                              line.words &&
+                              line.words.length > 0 ? (
+                              line.words.map((word, wIdx) => (
+                                <span
+                                  key={`${wIdx}-${word.startMs}`}
+                                  {...stylex.props(
+                                    wIdx <= activeWordIdx
+                                      ? styles.wordSung
+                                      : styles.wordUpcoming,
+                                  )}
+                                >
+                                  {word.text}
+                                </span>
+                              ))
+                            ) : (
+                              line.text
+                            )}
+                          </div>
+                          {wantsRomaji &&
+                            romajiLine &&
+                            !line.isInstrumental && (
+                              <div {...stylex.props(styles.lyricsSubRomaji)}>
+                                {romajiLine}
+                              </div>
+                            )}
+                          {wantsTranslation &&
+                            transLine &&
+                            !line.isInstrumental && (
+                              <div {...stylex.props(styles.lyricsSubTrans)}>
+                                {transLine}
+                              </div>
+                            )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div {...stylex.props(styles.emptyState)}>
+                    <Icon name="microphone" size={28} />
+                    <p {...stylex.props(styles.emptyTitle)}>
+                      {t`No lyrics found`}
+                    </p>
+                    <p {...stylex.props(styles.emptyHint)}>
+                      {config?.lyrics_network_enabled === false
+                        ? t`Online lookup is turned off in Appearance settings.`
+                        : t`Search LRCLIB/NetEase, add a sidecar .lrc/.elrc/.ttml file, or paste lyrics manually.`}
+                    </p>
+                    <div {...stylex.props(styles.lyricsToolbarActions)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleSearchOnline();
+                        }}
+                        {...stylex.props(
+                          styles.miniPillButton,
+                          styles.modePillActive,
+                        )}
+                      >
+                        {t`Search online`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openStage}
+                        {...stylex.props(styles.miniPillButton)}
+                      >
+                        {t`Open Vocal Stage`}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -910,12 +1355,16 @@ const styles = stylex.create({
       default: 'transparent',
       ':hover': 'var(--md-sys-color-surface-container)',
     },
-    color: 'var(--md-sys-color-on-surface-variant)',
+    color: 'var(--md-sys-color-on-surface)',
     fontFamily: 'var(--font-sans)',
     fontSize: '14px',
     lineHeight: '20px',
     textAlign: 'left',
     cursor: 'pointer',
+  },
+  lyricsTabLinePast: {
+    color: 'var(--md-sys-color-on-surface-variant)',
+    opacity: 0.62,
   },
   lyricsTabLineActive: {
     backgroundColor: {
@@ -924,6 +1373,132 @@ const styles = stylex.create({
     },
     color: 'var(--md-sys-color-on-primary-container)',
     fontWeight: 700,
+    opacity: 1,
+  },
+  lyricsToolbarActions: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '4px',
+  },
+  displayModeRow: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '4px',
+  },
+  modePill: {
+    height: '24px',
+    paddingInline: '10px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: 'var(--md-sys-color-surface-container)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  modePillActive: {
+    backgroundColor: 'var(--md-sys-color-secondary-container)',
+    color: 'var(--md-sys-color-on-secondary-container)',
+  },
+  inlineBox: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '8px',
+    padding: '10px',
+    borderRadius: 'var(--radius-md)',
+    backgroundColor: 'var(--md-sys-color-surface-container)',
+  },
+  inlineBoxHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    fontWeight: 650,
+  },
+  inlineBoxActions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    columnGap: '6px',
+  },
+  candidateList: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '6px',
+    maxHeight: '200px',
+    overflowY: 'auto',
+  },
+  candidateRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: '8px',
+    padding: '6px 8px',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+  },
+  candidateMeta: {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    color: 'var(--md-sys-color-on-surface-variant)',
+  },
+  lyricsTextarea: {
+    width: '100%',
+    padding: '8px',
+    borderRadius: 'var(--radius-sm)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--md-sys-color-outline-variant)',
+    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+    color: 'var(--md-sys-color-on-surface)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: '12px',
+    resize: 'vertical',
+  },
+  returnLiveBtn: {
+    alignSelf: 'center',
+    position: 'sticky',
+    top: '4px',
+    zIndex: 4,
+    height: '28px',
+    paddingInline: '14px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: 'var(--md-sys-color-primary)',
+    color: 'var(--md-sys-color-on-primary)',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontWeight: 700,
+    cursor: 'pointer',
+    boxShadow: 'var(--elevation-1)',
+  },
+  instrumentalBreak: {
+    letterSpacing: '2px',
+    opacity: 0.65,
+  },
+  wordSung: {
+    color: 'var(--md-sys-color-primary)',
+    fontWeight: 800,
+  },
+  wordUpcoming: {
+    opacity: 0.68,
+  },
+  lyricsSubRomaji: {
+    marginTop: '2px',
+    fontSize: '12px',
+    lineHeight: '17px',
+    opacity: 0.85,
+  },
+  lyricsSubTrans: {
+    marginTop: '2px',
+    fontSize: '12px',
+    lineHeight: '17px',
+    opacity: 0.72,
+    fontStyle: 'italic',
   },
   lyricsPlainLine: {
     margin: 0,

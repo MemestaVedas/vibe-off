@@ -5,7 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { ask } from '@tauri-apps/plugin-dialog';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import PlaylistsAPI from '../api/PlaylistsAPI';
 import CollectionHero, { type HeroChip } from '../components/CollectionHero';
@@ -24,9 +24,14 @@ import {
   formatCollectionDuration,
   getPrimaryArtist,
 } from '../lib/library-collections';
+import {
+  type PlaylistPrecacheProgress,
+  precachePlaylistLyrics,
+} from '../lib/lyrics-preloader';
 import player from '../lib/player';
 import { allPlaylistsQuery, allTracksQuery, configQuery } from '../lib/queries';
 import queryClient from '../lib/query-client';
+import toastManager from '../lib/toast-manager';
 import { filterTracks, stripAccents } from '../lib/utils-library';
 import type { QueueOrigin } from '../types/museeks';
 
@@ -76,6 +81,9 @@ function ViewPlaylistDetails() {
   const [localQuery, setLocalQuery] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(playlist.name);
+  const [precacheProgress, setPrecacheProgress] =
+    useState<PlaylistPrecacheProgress | null>(null);
+  const precacheAbortRef = useRef<AbortController | null>(null);
 
   const filteredTracks = useMemo(() => {
     const normalized = stripAccents(localQuery.trim());
@@ -162,6 +170,39 @@ function ViewPlaylistDetails() {
       void navigate({ to: '/playlists' });
     }
   }, [invalidate, navigate, playlist.name, playlistID, t]);
+
+  const handlePrecacheLyrics = useCallback(async () => {
+    if (playlistTracks.length === 0 || precacheProgress != null) return;
+    const controller = new AbortController();
+    precacheAbortRef.current = controller;
+    setPrecacheProgress({
+      completed: 0,
+      total: playlistTracks.length,
+      currentTitle: playlistTracks[0]?.title ?? '',
+    });
+
+    try {
+      const summary = await precachePlaylistLyrics(
+        playlistTracks,
+        (progress) => setPrecacheProgress(progress),
+        controller.signal,
+      );
+      if (summary.cancelled) {
+        toastManager.add({
+          title: t`Playlist lyrics caching cancelled`,
+          type: 'warning',
+        });
+      } else {
+        toastManager.add({
+          title: t`Cached ${summary.lyricsCached}/${summary.total} lyrics (${summary.romajiCached} romaji, ${summary.translationCached} translations)`,
+          type: 'success',
+        });
+      }
+    } finally {
+      precacheAbortRef.current = null;
+      setPrecacheProgress(null);
+    }
+  }, [playlistTracks, precacheProgress, t]);
 
   const extraContextMenu = useMemo(
     () => [
@@ -335,6 +376,32 @@ function ViewPlaylistDetails() {
                 </button>
               )}
             </div>
+
+            {precacheProgress == null ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void handlePrecacheLyrics();
+                }}
+                {...stylex.props(styles.cachePillBtn)}
+              >
+                <Icon name="microphone" size={16} />
+                <span>{t`Cache lyrics & JP`}</span>
+              </button>
+            ) : (
+              <div {...stylex.props(styles.cacheProgressWrap)}>
+                <span {...stylex.props(styles.cacheProgressText)}>
+                  {t`Caching ${precacheProgress.completed} / ${precacheProgress.total}...`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => precacheAbortRef.current?.abort()}
+                  {...stylex.props(styles.cacheCancelBtn)}
+                >
+                  {t`Cancel`}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -387,9 +454,57 @@ const styles = stylex.create({
     transitionDuration: 'var(--motion-duration-ambient)',
   },
   filterBar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '10px',
     paddingInline: '24px',
     paddingBottom: '8px',
     flexShrink: 0,
+  },
+  cachePillBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: '6px',
+    height: '32px',
+    paddingInline: '14px',
+    borderRadius: 'var(--radius-pill)',
+    borderWidth: 0,
+    backgroundColor: {
+      default:
+        'var(--hero-action-bg, var(--md-sys-color-surface-container-high))',
+      ':hover':
+        'var(--hero-action-hover-bg, var(--md-sys-color-surface-container-highest))',
+    },
+    color: 'var(--hero-action-fg, var(--md-sys-color-on-surface))',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 'var(--md-sys-typescale-label-large-size)',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  cacheProgressWrap: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: '8px',
+    height: '32px',
+    paddingInline: '12px',
+    borderRadius: 'var(--radius-pill)',
+    backgroundColor: 'var(--md-sys-color-surface-container-high)',
+  },
+  cacheProgressText: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    fontVariantNumeric: 'tabular-nums',
+    color: 'var(--hero-fg, var(--md-sys-color-on-surface))',
+  },
+  cacheCancelBtn: {
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: 'var(--md-sys-color-primary)',
+    fontWeight: 650,
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    cursor: 'pointer',
+    padding: 0,
   },
   searchPill: {
     display: 'inline-flex',
