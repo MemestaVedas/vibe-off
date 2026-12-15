@@ -13,7 +13,7 @@ use crate::libs::error::AnyResult;
 use crate::libs::track::{Track, is_synced_lrc, resolve_track_lyrics};
 use crate::plugins::config::Config;
 
-pub const ROMANISER_VERSION: &str = "v1-jp-online";
+pub const ROMANISER_VERSION: &str = "v2-jp-delimited";
 const DURATION_TOLERANCE_SECS: f64 = 3.0;
 const USER_AGENT: &str = "vibe-off/0.23.4 (https://github.com/MemestaVedas/vibe-off)";
 
@@ -1274,6 +1274,114 @@ struct TranslationCacheRow {
     is_user_edited: i64,
 }
 
+pub fn split_romaji_delimiter(raw: &str) -> Vec<String> {
+    let bytes = raw.as_bytes();
+    let len = bytes.len();
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut i = 0;
+
+    while i < len {
+        if bytes[i] == b'|' {
+            let mut j = i + 1;
+            while j < len && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                j += 1;
+            }
+            if j < len && bytes[j] == b'|' {
+                j += 1;
+                while j < len && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                    j += 1;
+                }
+                if j < len && bytes[j] == b'|' {
+                    parts.push(raw[start..i].trim().to_string());
+                    start = j + 1;
+                    i = start;
+                    continue;
+                }
+            }
+        }
+        i += 1;
+    }
+    parts.push(raw[start..].trim().to_string());
+    parts
+}
+
+pub fn clean_google_romaji(raw: &str) -> String {
+    let mut s = raw
+        .replace("vu~", "v")
+        .replace("Vu~", "V")
+        .replace("VU~", "V")
+        .replace("n'v", "nv")
+        .replace("n'V", "nV");
+
+    while s.contains("! !") {
+        s = s.replace("! !", "!!");
+    }
+    while s.contains("? ?") {
+        s = s.replace("? ?", "??");
+    }
+
+    let collapsed = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed
+        .replace(" ,", ",")
+        .replace(" .", ".")
+        .replace(" !", "!")
+        .replace(" ?", "?")
+        .replace(" )", ")")
+        .replace("( ", "(")
+}
+
+fn extract_google_rm_text(val: &serde_json::Value) -> Option<String> {
+    let sentences = val.get(0)?.as_array()?;
+    let mut fallback = String::new();
+
+    for seg in sentences {
+        let Some(arr) = seg.as_array() else {
+            continue;
+        };
+        if arr.first().is_some_and(serde_json::Value::is_null)
+            && let Some(rm) = arr.get(3).and_then(|v| v.as_str())
+        {
+            return Some(rm.to_string());
+        }
+        if let Some(rm) = arr
+            .get(3)
+            .and_then(|v| v.as_str())
+            .or_else(|| arr.get(2).and_then(|v| v.as_str()))
+        {
+            if !fallback.is_empty() {
+                fallback.push(' ');
+            }
+            fallback.push_str(rm);
+        } else if let Some(orig) = arr.get(1).and_then(|v| v.as_str()) {
+            if !fallback.is_empty() {
+                fallback.push(' ');
+            }
+            fallback.push_str(orig);
+        }
+    }
+
+    if fallback.is_empty() {
+        None
+    } else {
+        Some(fallback)
+    }
+}
+
+async fn post_google_gtx_romaji_raw(client: &Client, query: &str) -> Option<String> {
+    let resp = client
+        .post("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=rm")
+        .form(&[("q", query)])
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    extract_google_rm_text(&val)
+}
+
 async fn fetch_google_gtx_romaji(
     client: &Client,
     lines: &[String],
@@ -1282,65 +1390,70 @@ async fn fetch_google_gtx_romaji(
         return Some(vec![]);
     }
 
-    let joined = lines.join("\n");
-    if joined.trim().is_empty() {
-        return Some(lines.to_vec());
-    }
-
-    let url = Url::parse_with_params(
-        "https://translate.googleapis.com/translate_a/single",
-        &[
-            ("client", "gtx"),
-            ("sl", "ja"),
-            ("tl", "en"),
-            ("dt", "rm"),
-            ("q", joined.as_str()),
-        ],
-    )
-    .ok()?;
-
-    let resp = client.get(url).send().await.ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    let val: serde_json::Value = resp.json().await.ok()?;
-    let sentences = val.get(0)?.as_array()?;
-    let mut romaji_buf = String::new();
-    for seg in sentences {
-        if let Some(arr) = seg.as_array() {
-            // Google gtx `dt=rm` places source transliteration in index 3 (or 2 for some responses)
-            if let Some(rm) = arr
-                .get(3)
-                .and_then(|v| v.as_str())
-                .or_else(|| arr.get(2).and_then(|v| v.as_str()))
-            {
-                romaji_buf.push_str(rm);
-            } else if let Some(orig) = arr.get(1).and_then(|v| v.as_str()) {
-                romaji_buf.push_str(orig);
-            }
-        }
-    }
-
-    let split: Vec<String> = romaji_buf
-        .replace("\r\n", "\n")
-        .split('\n')
-        .map(|s| s.trim().to_string())
+    let jp_items: Vec<(usize, String)> = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| has_japanese_script(line))
+        .map(|(idx, line)| {
+            let clean = line
+                .replace("|||", "/")
+                .replace(['\r', '\n'], " ")
+                .trim()
+                .to_string();
+            (idx, clean)
+        })
         .collect();
 
-    if split.len() == lines.len() {
-        Some(split)
-    } else {
-        // Align gracefully if newline counts shifted slightly
-        let mut aligned = Vec::with_capacity(lines.len());
-        for (idx, orig) in lines.iter().enumerate() {
-            if orig.trim().is_empty() {
-                aligned.push(String::new());
-            } else {
-                aligned.push(split.get(idx).cloned().unwrap_or_default());
-            }
-        }
-        Some(aligned)
+    let mut out = vec![String::new(); lines.len()];
+    if jp_items.is_empty() {
+        return Some(out);
     }
+
+    let mut work: Vec<Vec<(usize, String)>> = jp_items
+        .chunks(12)
+        .rev()
+        .map(|c| c.to_vec())
+        .collect();
+    let mut any_success = false;
+
+    while let Some(chunk) = work.pop() {
+        let joined = chunk
+            .iter()
+            .map(|(_, s)| s.as_str())
+            .collect::<Vec<_>>()
+            .join(" ||| ");
+        let Some(raw) = post_google_gtx_romaji_raw(client, &joined).await else {
+            if chunk.len() > 1 {
+                let mid = chunk.len() / 2;
+                work.push(chunk[mid..].to_vec());
+                work.push(chunk[..mid].to_vec());
+            }
+            continue;
+        };
+
+        if chunk.len() == 1 {
+            let cleaned = clean_google_romaji(&raw);
+            if !cleaned.is_empty() {
+                any_success = true;
+                out[chunk[0].0] = cleaned;
+            }
+            continue;
+        }
+
+        let parts = split_romaji_delimiter(&raw);
+        if parts.len() == chunk.len() && parts.iter().any(|p| !p.is_empty()) {
+            any_success = true;
+            for ((idx, _), part) in chunk.iter().zip(parts.iter()) {
+                out[*idx] = clean_google_romaji(part);
+            }
+        } else {
+            let mid = chunk.len() / 2;
+            work.push(chunk[mid..].to_vec());
+            work.push(chunk[..mid].to_vec());
+        }
+    }
+
+    if any_success { Some(out) } else { None }
 }
 
 async fn fetch_custom_romaji(
@@ -1421,7 +1534,7 @@ pub async fn get_or_fetch_romaji(
         return Ok(None);
     }
 
-    let client = build_http_client(config.lyrics_timeout_ms)?;
+    let client = build_http_client(config.lyrics_timeout_ms.max(8000))?;
     let fetched = if let Some(endpoint) = config
         .romaji_endpoint
         .as_deref()
@@ -1612,15 +1725,11 @@ async fn translate_via_libre_endpoint(
     }
 }
 
-async fn translate_via_google_gtx(
+async fn post_google_gtx_translate_raw(
     client: &Client,
     target_lang: &str,
-    lines: &[String],
+    query: &str,
 ) -> Option<Vec<String>> {
-    let joined = lines.join("\n");
-    if joined.trim().is_empty() {
-        return Some(lines.to_vec());
-    }
     let url = Url::parse_with_params(
         "https://translate.googleapis.com/translate_a/single",
         &[
@@ -1628,12 +1737,11 @@ async fn translate_via_google_gtx(
             ("sl", "ja"),
             ("tl", target_lang),
             ("dt", "t"),
-            ("q", joined.as_str()),
         ],
     )
     .ok()?;
 
-    let resp = client.get(url).send().await.ok()?;
+    let resp = client.post(url).form(&[("q", query)]).send().await.ok()?;
     if !resp.status().is_success() {
         return None;
     }
@@ -1645,24 +1753,84 @@ async fn translate_via_google_gtx(
             translated_buf.push_str(text);
         }
     }
-    let split: Vec<String> = translated_buf
+
+    let lines: Vec<String> = translated_buf
         .replace("\r\n", "\n")
         .split('\n')
         .map(|s| s.trim().to_string())
         .collect();
-    if split.len() == lines.len() {
-        Some(split)
-    } else {
-        let mut aligned = Vec::with_capacity(lines.len());
-        for (idx, orig) in lines.iter().enumerate() {
-            if orig.trim().is_empty() {
-                aligned.push(String::new());
-            } else {
-                aligned.push(split.get(idx).cloned().unwrap_or_default());
-            }
-        }
-        Some(aligned)
+    Some(lines)
+}
+
+async fn translate_via_google_gtx(
+    client: &Client,
+    target_lang: &str,
+    lines: &[String],
+) -> Option<Vec<String>> {
+    if lines.is_empty() {
+        return Some(vec![]);
     }
+
+    let jp_items: Vec<(usize, String)> = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| !line.trim().is_empty() && has_japanese_script(line))
+        .map(|(idx, line)| (idx, line.replace(['\r', '\n'], " ").trim().to_string()))
+        .collect();
+
+    let mut out = vec![String::new(); lines.len()];
+    if jp_items.is_empty() {
+        return Some(out);
+    }
+
+    let mut work: Vec<Vec<(usize, String)>> = jp_items
+        .chunks(15)
+        .rev()
+        .map(|c| c.to_vec())
+        .collect();
+    let mut any_success = false;
+
+    while let Some(chunk) = work.pop() {
+        let joined = chunk
+            .iter()
+            .map(|(_, s)| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let Some(parts) = post_google_gtx_translate_raw(client, target_lang, &joined).await else {
+            if chunk.len() > 1 {
+                let mid = chunk.len() / 2;
+                work.push(chunk[mid..].to_vec());
+                work.push(chunk[..mid].to_vec());
+            }
+            continue;
+        };
+
+        if chunk.len() == 1 {
+            let single = parts
+                .into_iter()
+                .filter(|p| !p.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !single.is_empty() {
+                any_success = true;
+                out[chunk[0].0] = single;
+            }
+            continue;
+        }
+
+        if parts.len() == chunk.len() {
+            any_success = true;
+            for ((idx, _), part) in chunk.iter().zip(parts.iter()) {
+                out[*idx] = part.clone();
+            }
+        } else {
+            let mid = chunk.len() / 2;
+            work.push(chunk[mid..].to_vec());
+            work.push(chunk[..mid].to_vec());
+        }
+    }
+
+    if any_success { Some(out) } else { None }
 }
 
 pub async fn get_or_fetch_translation(
@@ -1741,7 +1909,7 @@ pub async fn get_or_fetch_translation(
         return Ok(None);
     }
 
-    let client = build_http_client(config.lyrics_timeout_ms)?;
+    let client = build_http_client(config.lyrics_timeout_ms.max(8000))?;
     let translated_lines = match active_translator {
         "google-v2" => {
             let key = config.translation_google_api_key.as_deref().unwrap_or("");
@@ -2195,31 +2363,20 @@ pub async fn enrich_library_metadata_romaji(
 
     let now = now_epoch_secs();
     let mut newly_cached: Vec<(String, String, &'static str)> = Vec::new();
-    let mut kanji_misses: Vec<String> = Vec::new();
+    let cache_misses: Vec<String> = pending_unique
+        .into_iter()
+        .filter(|item| !resolved_map.contains_key(item))
+        .collect();
 
-    for item in &pending_unique {
-        if resolved_map.contains_key(item) {
-            continue;
-        }
-        let local = offline_kana_display_romaji(item);
-        if !local.is_empty() {
-            resolved_map.insert(item.clone(), local.clone());
-            newly_cached.push((item.clone(), local, "kana_local"));
-        } else if has_kanji(item) {
-            kanji_misses.push(item.clone());
-        }
-    }
+    let mut remaining_pending = 0usize;
 
-    let total_kanji_misses = kanji_misses.len();
-    let mut remaining_pending = total_kanji_misses;
+    if allow_network && config.lyrics_network_enabled && !cache_misses.is_empty() && max_unique > 0 {
+        let to_fetch_count = cache_misses.len().min(max_unique);
+        remaining_pending = cache_misses.len().saturating_sub(to_fetch_count);
+        let to_fetch = &cache_misses[..to_fetch_count];
+        let client = build_http_client(config.lyrics_timeout_ms.max(8000))?;
 
-    if allow_network && config.lyrics_network_enabled && !kanji_misses.is_empty() && max_unique > 0 {
-        let to_fetch_count = kanji_misses.len().min(max_unique);
-        remaining_pending = total_kanji_misses.saturating_sub(to_fetch_count);
-        let to_fetch = &kanji_misses[..to_fetch_count];
-        let client = build_http_client(config.lyrics_timeout_ms)?;
-
-        for chunk in to_fetch.chunks(30) {
+        for chunk in to_fetch.chunks(24) {
             let clean_chunk: Vec<String> = chunk
                 .iter()
                 .map(|s| s.replace(['\r', '\n'], " ").trim().to_string())
@@ -2248,8 +2405,34 @@ pub async fn enrich_library_metadata_romaji(
                     {
                         resolved_map.insert(orig.clone(), formatted.clone());
                         newly_cached.push((orig.clone(), formatted, "online"));
+                    } else if !has_kanji(orig) {
+                        let local = offline_kana_display_romaji(orig);
+                        if !local.is_empty() {
+                            resolved_map.insert(orig.clone(), local.clone());
+                            newly_cached.push((orig.clone(), local, "kana_local"));
+                        }
                     }
                 }
+            } else {
+                for orig in chunk {
+                    if !has_kanji(orig) {
+                        let local = offline_kana_display_romaji(orig);
+                        if !local.is_empty() {
+                            resolved_map.insert(orig.clone(), local.clone());
+                            newly_cached.push((orig.clone(), local, "kana_local"));
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        for item in &cache_misses {
+            let local = offline_kana_display_romaji(item);
+            if !local.is_empty() {
+                resolved_map.insert(item.clone(), local.clone());
+                newly_cached.push((item.clone(), local, "kana_local"));
+            } else if has_kanji(item) {
+                remaining_pending += 1;
             }
         }
     }
@@ -2625,5 +2808,18 @@ Todokete setsunasa ni wa
         assert_eq!(db.search_tracks("同じ星", 10).await.unwrap().len(), 1);
         assert_eq!(db.search_tracks("Onaji Hoshi", 10).await.unwrap().len(), 1);
         assert_eq!(db.search_tracks("Ririi", 10).await.unwrap().len(), 1);
+    }
+
+    #[test]
+    fn splits_and_cleans_google_romaji_delimiters() {
+        let raw = "Ji kizu mushoku | | | inochi ni kirawa rete iru | | | hitori n bo en'vu~ī | | | Rabu raibu! Sanshain! !";
+        let parts = split_romaji_delimiter(raw);
+        assert_eq!(parts.len(), 4);
+        assert_eq!(clean_google_romaji(&parts[0]), "Ji kizu mushoku");
+        assert_eq!(clean_google_romaji(&parts[1]), "inochi ni kirawa rete iru");
+        assert_eq!(clean_google_romaji(&parts[2]), "hitori n bo envī");
+        assert_eq!(clean_google_romaji(&parts[3]), "Rabu raibu! Sanshain!!");
+
+        assert_eq!(split_romaji_delimiter("A|||B | | | C"), vec!["A", "B", "C"]);
     }
 }

@@ -28,7 +28,7 @@ const LyricsBridge = {
   saveUserRomaji: vi.fn(
     async (contentHash: string, lines: string[]): Promise<RomajiResult> => ({
       contentHash,
-      romaniserVersion: 'v1-jp-online',
+      romaniserVersion: 'v2-jp-delimited',
       lines,
       isUserEdited: true,
       fromCache: true,
