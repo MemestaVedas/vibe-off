@@ -9,7 +9,6 @@ type UIState = {
   lyricsWhisperOpen: boolean;
   stageOpen: boolean;
   quickSearchOpen: boolean;
-  themeMode: 'dark' | 'light';
   zoom: number;
   appSeedColor: string;
   togglePanel: () => void;
@@ -24,7 +23,6 @@ type UIState = {
   openQuickSearch: () => void;
   closeQuickSearch: () => void;
   toggleQuickSearch: () => void;
-  setThemeMode: (mode: 'dark' | 'light') => void;
   setZoom: (zoom: number) => void;
   setAppSeedColor: (color: string) => void;
 };
@@ -39,7 +37,6 @@ const useUIStore = create<UIState>()((set) => ({
   lyricsWhisperOpen: false,
   stageOpen: false,
   quickSearchOpen: false,
-  themeMode: 'dark',
   zoom: 1,
   appSeedColor: '#459ce7',
   togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
@@ -63,7 +60,6 @@ const useUIStore = create<UIState>()((set) => ({
   closeQuickSearch: () => set({ quickSearchOpen: false }),
   toggleQuickSearch: () =>
     set((state) => ({ quickSearchOpen: !state.quickSearchOpen })),
-  setThemeMode: (themeMode) => set({ themeMode }),
   setZoom: (zoom) => set({ zoom }),
   setAppSeedColor: (appSeedColor) => set({ appSeedColor }),
 }));

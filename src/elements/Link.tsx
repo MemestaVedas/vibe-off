@@ -55,7 +55,7 @@ export default function Link(props: LinkProps | ButtonProps): React.ReactNode {
 const styles = stylex.create({
   link: {
     display: 'inline',
-    color: 'var(--link-color)',
+    color: 'var(--md-sys-color-primary)',
     textDecoration: 'none',
     borderStyle: 'none',
     borderWidth: '0',

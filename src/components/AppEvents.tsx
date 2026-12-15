@@ -1,14 +1,9 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useRef } from 'react';
 
-import SettingsAPI from '../api/SettingsAPI';
 import { flushAppCacheAndSession } from '../lib/app-cache';
 import player from '../lib/player';
 import { isDev, preventNativeDefault } from '../lib/utils-events';
-
-function onSystemThemeChange({ payload }: { payload: string }) {
-  SettingsAPI.applyThemeToUI(payload);
-}
 
 /**
  * Handle app-level IPC Events, close-time cache/session flush, and cleanup.
@@ -27,11 +22,6 @@ function AppEvents() {
     }
 
     const appWindow = getCurrentWindow();
-
-    const unlistenSystemThemeChange = appWindow.listen(
-      'tauri://theme-changed',
-      onSystemThemeChange,
-    );
 
     const unlistenCloseRequested = appWindow.onCloseRequested(async (event) => {
       if (isClosingRef.current) {
@@ -76,7 +66,6 @@ function AppEvents() {
       player.off('trackChange', onPauseOrTrackChange);
       window.clearInterval(intervalId);
 
-      void unlistenSystemThemeChange.then((unlisten) => unlisten());
       void unlistenCloseRequested.then((unlisten) => unlisten());
     };
   }, []);

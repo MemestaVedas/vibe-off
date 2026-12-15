@@ -1,7 +1,5 @@
 import { registerCacheReset } from './cache-registry';
 
-export type ThemeMode = 'dark' | 'light';
-
 type RGB = { r: number; g: number; b: number };
 export type OKLCH = { l: number; c: number; h: number };
 
@@ -11,7 +9,6 @@ const inflightSeeds = new Map<string, Promise<string | null>>();
 const dirtySeedKeys = new Map<string, string | null>();
 let appliedDynamicKeys: string[] = [];
 let lastAppliedSeed: string | null = null;
-let lastAppliedMode: ThemeMode | null = null;
 
 function putSeedLru(key: string, value: string | null): void {
   if (seedCache.has(key)) {
@@ -287,10 +284,7 @@ function shiftEnergyHue(hue: number, amount = 26): number {
 /**
  * Generates the complete Material 3 Expressive + Google Energy token map for the whole UI.
  */
-export function generateM3Scheme(
-  seedHex: string,
-  mode: ThemeMode,
-): Record<string, string> {
+export function generateM3Scheme(seedHex: string): Record<string, string> {
   const parsed = hexToOklch(seedHex);
   const seedHue = parsed.c < 0.02 ? 230 : parsed.h;
   const seedChroma = clamp(parsed.c, 0.11, 0.24);
@@ -302,138 +296,118 @@ export function generateM3Scheme(
     seedHue + ((energyEndHue - seedHue + 540) % 360) - 180 > 0 ? 40 : -40,
   );
 
-  const isLight = mode === 'light';
+  const neutralC = 0.025;
+  const canvas = oklchToHex(0.145, neutralC, seedHue);
 
-  const neutralC = isLight ? 0.016 : 0.025;
-  const canvas = isLight
-    ? oklchToHex(0.93, neutralC * 1.1, seedHue)
-    : oklchToHex(0.145, neutralC, seedHue);
+  const surfaceLowest = oklchToHex(0.145, neutralC, seedHue);
+  const surface = oklchToHex(0.165, neutralC * 1.05, seedHue);
+  const surfaceLow = oklchToHex(0.19, neutralC * 1.1, seedHue);
+  const surfaceContainer = oklchToHex(0.225, neutralC * 1.15, seedHue);
+  const surfaceHigh = oklchToHex(0.265, neutralC * 1.2, seedHue);
+  const surfaceHighest = oklchToHex(0.31, neutralC * 1.25, seedHue);
 
-  const surfaceLowest = isLight
-    ? '#ffffff'
-    : oklchToHex(0.145, neutralC, seedHue);
-  const surface = isLight
-    ? oklchToHex(0.98, neutralC * 0.6, seedHue)
-    : oklchToHex(0.165, neutralC * 1.05, seedHue);
-  const surfaceLow = isLight
-    ? oklchToHex(0.96, neutralC * 0.9, seedHue)
-    : oklchToHex(0.19, neutralC * 1.1, seedHue);
-  const surfaceContainer = isLight
-    ? oklchToHex(0.94, neutralC, seedHue)
-    : oklchToHex(0.225, neutralC * 1.15, seedHue);
-  const surfaceHigh = isLight
-    ? oklchToHex(0.915, neutralC * 1.15, seedHue)
-    : oklchToHex(0.265, neutralC * 1.2, seedHue);
-  const surfaceHighest = isLight
-    ? oklchToHex(0.89, neutralC * 1.2, seedHue)
-    : oklchToHex(0.31, neutralC * 1.25, seedHue);
-
-  const panelBase = isLight
-    ? oklchToHex(0.935, clamp(seedChroma * 0.16, 0.016, 0.028), seedHue)
-    : oklchToHex(0.215, clamp(seedChroma * 0.28, 0.028, 0.044), seedHue);
+  const panelBase = oklchToHex(
+    0.215,
+    clamp(seedChroma * 0.28, 0.028, 0.044),
+    seedHue,
+  );
 
   let onSurface = ensureContrast(
-    { l: isLight ? 0.2 : 0.92, c: 0.012, h: seedHue },
+    { l: 0.92, c: 0.012, h: seedHue },
     surfaceHigh,
     7.0,
   );
   if (contrastRatio(onSurface, panelBase) < 4.6) {
     onSurface = ensureContrast(
-      { l: isLight ? 0.2 : 0.94, c: 0.012, h: seedHue },
+      { l: 0.94, c: 0.012, h: seedHue },
       panelBase,
       7.0,
     );
   }
   let onSurfaceVariant = ensureContrast(
-    { l: isLight ? 0.42 : 0.81, c: 0.022, h: seedHue },
+    { l: 0.81, c: 0.022, h: seedHue },
     surfaceHigh,
     4.6,
   );
   if (contrastRatio(onSurfaceVariant, panelBase) < 4.6) {
     onSurfaceVariant = ensureContrast(
-      { l: isLight ? 0.42 : 0.84, c: 0.022, h: seedHue },
+      { l: 0.84, c: 0.022, h: seedHue },
       panelBase,
       4.6,
     );
   }
 
   const primary = ensureContrast(
-    { l: isLight ? 0.5 : 0.82, c: seedChroma, h: seedHue },
+    { l: 0.82, c: seedChroma, h: seedHue },
     surfaceHigh,
     4.6,
   );
   const onPrimary = ensureContrast(
-    { l: isLight ? 0.99 : 0.22, c: 0.04, h: seedHue },
+    { l: 0.22, c: 0.04, h: seedHue },
     primary,
     4.6,
   );
-  const primaryContainer = isLight
-    ? oklchToHex(0.9, seedChroma * 0.45, seedHue)
-    : oklchToHex(0.33, seedChroma * 0.72, seedHue);
+  const primaryContainer = oklchToHex(0.33, seedChroma * 0.72, seedHue);
   const onPrimaryContainer = ensureContrast(
-    { l: isLight ? 0.2 : 0.93, c: seedChroma * 0.35, h: seedHue },
+    { l: 0.93, c: seedChroma * 0.35, h: seedHue },
     primaryContainer,
     4.6,
   );
 
   const secondary = ensureContrast(
-    { l: isLight ? 0.48 : 0.79, c: seedChroma * 0.5, h: secHue },
+    { l: 0.79, c: seedChroma * 0.5, h: secHue },
     surfaceHigh,
     4.6,
   );
   const onSecondary = ensureContrast(
-    { l: isLight ? 0.99 : 0.22, c: 0.03, h: secHue },
+    { l: 0.22, c: 0.03, h: secHue },
     secondary,
     4.6,
   );
-  const secondaryContainer = isLight
-    ? oklchToHex(0.91, seedChroma * 0.34, secHue)
-    : oklchToHex(0.31, seedChroma * 0.52, secHue);
+  const secondaryContainer = oklchToHex(0.31, seedChroma * 0.52, secHue);
   const onSecondaryContainer = ensureContrast(
-    { l: isLight ? 0.2 : 0.92, c: seedChroma * 0.28, h: secHue },
+    { l: 0.92, c: seedChroma * 0.28, h: secHue },
     secondaryContainer,
     4.6,
   );
 
   const tertiary = ensureContrast(
-    { l: isLight ? 0.5 : 0.82, c: seedChroma * 0.78, h: tertHue },
+    { l: 0.82, c: seedChroma * 0.78, h: tertHue },
     surfaceHigh,
     4.6,
   );
   const onTertiary = ensureContrast(
-    { l: isLight ? 0.99 : 0.22, c: 0.04, h: tertHue },
+    { l: 0.22, c: 0.04, h: tertHue },
     tertiary,
     4.6,
   );
-  const tertiaryContainer = isLight
-    ? oklchToHex(0.9, seedChroma * 0.42, tertHue)
-    : oklchToHex(0.33, seedChroma * 0.65, tertHue);
+  const tertiaryContainer = oklchToHex(0.33, seedChroma * 0.65, tertHue);
   const onTertiaryContainer = ensureContrast(
-    { l: isLight ? 0.22 : 0.93, c: seedChroma * 0.3, h: tertHue },
+    { l: 0.93, c: seedChroma * 0.3, h: tertHue },
     tertiaryContainer,
     4.6,
   );
 
-  const outline = oklchToHex(isLight ? 0.56 : 0.62, 0.02, seedHue);
-  const outlineVariant = oklchToHex(isLight ? 0.8 : 0.36, 0.018, seedHue);
+  const outline = oklchToHex(0.62, 0.02, seedHue);
+  const outlineVariant = oklchToHex(0.36, 0.018, seedHue);
 
   // Hue-shifted luminous Google Energy tokens ("1 + 1 = 3")
   const energyStart = oklchToHex(
-    isLight ? 0.58 : 0.8,
+    0.8,
     clamp(seedChroma * 1.15, 0.14, 0.26),
     seedHue,
   );
   const energyEnd = oklchToHex(
-    isLight ? 0.62 : 0.84,
+    0.84,
     clamp(seedChroma * 1.1, 0.14, 0.25),
     energyEndHue,
   );
   const energyIntersection = oklchToHex(
-    isLight ? 0.64 : 0.88,
+    0.88,
     clamp(seedChroma * 0.95, 0.12, 0.22),
     intersectionHue,
   );
-  const energyWash = hexToRgba(energyStart, isLight ? 0.14 : 0.16);
+  const energyWash = hexToRgba(energyStart, 0.16);
 
   return {
     '--canvas': canvas,
@@ -472,9 +446,11 @@ export function generateM3Scheme(
 
     '--tint-accent': primary,
     '--tint-on-accent': onPrimary,
-    '--tint-bar-bg': isLight
-      ? oklchToHex(0.91, clamp(seedChroma * 0.35, 0.03, 0.06), seedHue)
-      : oklchToHex(0.265, clamp(seedChroma * 0.58, 0.045, 0.095), seedHue),
+    '--tint-bar-bg': oklchToHex(
+      0.265,
+      clamp(seedChroma * 0.58, 0.045, 0.095),
+      seedHue,
+    ),
     '--tint-row-playing-bg': primaryContainer,
     '--tint-row-playing-fg': onPrimaryContainer,
   };
@@ -595,14 +571,13 @@ export async function extractSeedFromCoverUrl(
   return promise;
 }
 
-export function applyDynamicPalette(seedHex: string, mode: ThemeMode): void {
-  if (lastAppliedSeed === seedHex && lastAppliedMode === mode) {
+export function applyDynamicPalette(seedHex: string): void {
+  if (lastAppliedSeed === seedHex) {
     return;
   }
   lastAppliedSeed = seedHex;
-  lastAppliedMode = mode;
   if (typeof document === 'undefined') return;
-  const tokens = generateM3Scheme(seedHex, mode);
+  const tokens = generateM3Scheme(seedHex);
   const root = document.documentElement;
   for (const [key, value] of Object.entries(tokens)) {
     root.style.setProperty(key, value);
@@ -612,7 +587,6 @@ export function applyDynamicPalette(seedHex: string, mode: ThemeMode): void {
 
 export function clearDynamicPalette(): void {
   lastAppliedSeed = null;
-  lastAppliedMode = null;
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   for (const key of appliedDynamicKeys) {
@@ -636,33 +610,17 @@ export type TilePalette = {
 /**
  * Generates Sosu-style jewel-toned card surfaces & scrim overlays from a cover seed.
  */
-export function generateTilePalette(
-  seedHex: string,
-  mode: ThemeMode,
-): TilePalette {
+export function generateTilePalette(seedHex: string): TilePalette {
   const parsed = hexToOklch(seedHex);
   const hue = parsed.c < 0.02 ? 230 : parsed.h;
   const chroma = clamp(parsed.c, 0.08, 0.17);
-  const isLight = mode === 'light';
 
-  const tileBg = isLight
-    ? oklchToHex(0.9, chroma * 0.45, hue)
-    : oklchToHex(0.27, chroma * 0.92, hue);
-  const tileHoverBg = isLight
-    ? oklchToHex(0.86, chroma * 0.52, hue)
-    : oklchToHex(0.32, chroma * 0.95, hue);
+  const tileBg = oklchToHex(0.27, chroma * 0.92, hue);
+  const tileHoverBg = oklchToHex(0.32, chroma * 0.95, hue);
   const overlayBottom = oklchToHex(0.22, chroma * 0.95, hue);
 
-  const fg = ensureContrast(
-    { l: isLight ? 0.18 : 0.96, c: 0.014, h: hue },
-    tileBg,
-    7.0,
-  );
-  const fgMuted = ensureContrast(
-    { l: isLight ? 0.36 : 0.84, c: 0.024, h: hue },
-    tileBg,
-    4.6,
-  );
+  const fg = ensureContrast({ l: 0.96, c: 0.014, h: hue }, tileBg, 7.0);
+  const fgMuted = ensureContrast({ l: 0.84, c: 0.024, h: hue }, tileBg, 4.6);
 
   const overlayFg = ensureContrast(
     { l: 0.97, c: 0.012, h: hue },
@@ -676,15 +634,11 @@ export function generateTilePalette(
   );
 
   const accent = ensureContrast(
-    { l: isLight ? 0.52 : 0.83, c: clamp(chroma * 1.15, 0.12, 0.22), h: hue },
+    { l: 0.83, c: clamp(chroma * 1.15, 0.12, 0.22), h: hue },
     overlayBottom,
     4.5,
   );
-  const onAccent = ensureContrast(
-    { l: isLight ? 0.99 : 0.18, c: 0.03, h: hue },
-    accent,
-    4.6,
-  );
+  const onAccent = ensureContrast({ l: 0.18, c: 0.03, h: hue }, accent, 4.6);
 
   return {
     tileBg,
@@ -723,90 +677,47 @@ export type HeroPalette = {
  * Generates Sosu-style dissolved hero & row card surfaces for Album, Artist,
  * Playlist, and Folder detail views with >= 4.5:1 text contrast.
  */
-export function generateHeroPalette(
-  seedHex: string,
-  mode: ThemeMode,
-): HeroPalette {
+export function generateHeroPalette(seedHex: string): HeroPalette {
   const parsed = hexToOklch(seedHex);
   const hue = parsed.c < 0.02 ? 230 : parsed.h;
   const chroma = clamp(parsed.c, 0.08, 0.16);
-  const isLight = mode === 'light';
 
-  const pageBg = isLight
-    ? oklchToHex(0.95, chroma * 0.24, hue)
-    : oklchToHex(0.22, chroma * 0.72, hue);
-
-  const heroGradientTop = isLight
-    ? oklchToHex(0.86, chroma * 0.45, hue)
-    : oklchToHex(0.36, chroma * 0.85, hue);
+  const pageBg = oklchToHex(0.22, chroma * 0.72, hue);
+  const heroGradientTop = oklchToHex(0.36, chroma * 0.85, hue);
 
   const heroAccent = ensureContrast(
-    { l: isLight ? 0.34 : 0.88, c: clamp(chroma * 0.85, 0.08, 0.18), h: hue },
+    { l: 0.88, c: clamp(chroma * 0.85, 0.08, 0.18), h: hue },
     heroGradientTop,
     4.6,
   );
 
-  const fg = ensureContrast(
-    { l: isLight ? 0.18 : 0.96, c: 0.012, h: hue },
-    pageBg,
-    7.0,
-  );
-  const fgMuted = ensureContrast(
-    { l: isLight ? 0.4 : 0.82, c: 0.024, h: hue },
-    pageBg,
-    4.6,
-  );
+  const fg = ensureContrast({ l: 0.96, c: 0.012, h: hue }, pageBg, 7.0);
+  const fgMuted = ensureContrast({ l: 0.82, c: 0.024, h: hue }, pageBg, 4.6);
 
-  const chipBg = isLight
-    ? oklchToHex(0.89, chroma * 0.32, hue)
-    : oklchToHex(0.31, chroma * 0.65, hue);
-  const chipFg = ensureContrast(
-    { l: isLight ? 0.22 : 0.94, c: 0.02, h: hue },
-    chipBg,
-    4.6,
-  );
+  const chipBg = oklchToHex(0.31, chroma * 0.65, hue);
+  const chipFg = ensureContrast({ l: 0.94, c: 0.02, h: hue }, chipBg, 4.6);
 
   const playBg = ensureContrast(
-    { l: isLight ? 0.46 : 0.84, c: clamp(chroma * 1.05, 0.1, 0.2), h: hue },
+    { l: 0.84, c: clamp(chroma * 1.05, 0.1, 0.2), h: hue },
     pageBg,
     3.2,
   );
-  const playFg = ensureContrast(
-    { l: isLight ? 0.99 : 0.18, c: 0.03, h: hue },
-    playBg,
-    4.6,
-  );
+  const playFg = ensureContrast({ l: 0.18, c: 0.03, h: hue }, playBg, 4.6);
 
-  const actionBg = isLight
-    ? oklchToHex(0.88, chroma * 0.36, hue)
-    : oklchToHex(0.33, chroma * 0.7, hue);
-  const actionHoverBg = isLight
-    ? oklchToHex(0.83, chroma * 0.42, hue)
-    : oklchToHex(0.38, chroma * 0.74, hue);
-  const actionFg = ensureContrast(
-    { l: isLight ? 0.2 : 0.95, c: 0.018, h: hue },
-    actionBg,
-    4.6,
-  );
+  const actionBg = oklchToHex(0.33, chroma * 0.7, hue);
+  const actionHoverBg = oklchToHex(0.38, chroma * 0.74, hue);
+  const actionFg = ensureContrast({ l: 0.95, c: 0.018, h: hue }, actionBg, 4.6);
 
-  const rowBg = isLight
-    ? oklchToHex(0.975, chroma * 0.18, hue)
-    : oklchToHex(0.25, chroma * 0.68, hue);
-  const rowHoverBg = isLight
-    ? oklchToHex(0.935, chroma * 0.26, hue)
-    : oklchToHex(0.3, chroma * 0.74, hue);
-  const rowPlayingBg = isLight
-    ? oklchToHex(0.895, chroma * 0.36, hue)
-    : oklchToHex(0.34, chroma * 0.82, hue);
+  const rowBg = oklchToHex(0.25, chroma * 0.68, hue);
+  const rowHoverBg = oklchToHex(0.3, chroma * 0.74, hue);
+  const rowPlayingBg = oklchToHex(0.34, chroma * 0.82, hue);
   const rowPlayingFg = ensureContrast(
-    { l: isLight ? 0.18 : 0.97, c: 0.014, h: hue },
+    { l: 0.97, c: 0.014, h: hue },
     rowPlayingBg,
     7.0,
   );
 
-  const searchBg = isLight
-    ? oklchToHex(0.92, chroma * 0.25, hue)
-    : oklchToHex(0.29, chroma * 0.65, hue);
+  const searchBg = oklchToHex(0.29, chroma * 0.65, hue);
 
   return {
     pageBg,

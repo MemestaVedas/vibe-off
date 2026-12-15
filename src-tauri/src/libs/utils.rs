@@ -4,10 +4,7 @@
 use log::info;
 use std::path::{Path, PathBuf};
 use std::{ffi::OsStr, time::Instant};
-use tauri::Theme;
 use walkdir::WalkDir;
-
-use crate::plugins::config::SYSTEM_THEME;
 
 /**
  * Small helper to compute the execution time of some code
@@ -73,17 +70,4 @@ pub fn scan_dir(path: &PathBuf, allowed_extensions: &[&str]) -> Vec<PathBuf> {
         .map(|entry| entry.into_path())
         .filter(|path| is_file_valid(path, allowed_extensions))
         .collect()
-}
-
-/**
- * Give an arbitrary string (usually the theme value from the config), returns
- * a Tauri theme
- */
-pub fn get_theme_from_name(theme_name: &str) -> Option<Theme> {
-    match theme_name {
-        "light" => Some(Theme::Light),
-        "dark" => Some(Theme::Dark),
-        SYSTEM_THEME => None,
-        _ => None, // ? :]
-    }
 }

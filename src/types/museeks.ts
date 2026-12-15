@@ -1,16 +1,6 @@
 import type { Track } from '../generated/typings';
 
 /**
- * Themes
- */
-export interface Theme {
-  _id: string;
-  name: string;
-  themeSource: 'light' | 'dark';
-  variables: Record<string, string>;
-}
-
-/**
  * APIs Helpers
  */
 export type API<

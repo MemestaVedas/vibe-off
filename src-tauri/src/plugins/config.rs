@@ -104,7 +104,6 @@ fn default_translation_target_lang() -> String {
 #[serde(default)]
 pub struct Config {
     pub language: String,
-    pub theme: String,
     pub ui_accent_color: Option<String>,
     pub audio_volume: f32,
     pub audio_playback_rate: Option<f32>,
@@ -170,13 +169,10 @@ pub struct Config {
     pub metadata_display_mode: MetadataDisplayMode,
 }
 
-pub const SYSTEM_THEME: &str = "__system";
-
 impl Default for Config {
     fn default() -> Self {
         Config {
             language: "en".to_owned(),
-            theme: SYSTEM_THEME.to_owned(),
             ui_accent_color: None,
             audio_volume: 1.0,
             audio_playback_rate: Some(1.0),

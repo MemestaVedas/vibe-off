@@ -1,8 +1,4 @@
-/* Colors (default theme) */
 :root {
-  --main-color: hsl(208, 77%, 59%);
-  --focus-color: color-mix(in srgb, var(--main-color) 80%, white);
-  --link-color: var(--main-color);
   --bold: 600;
 }
 

@@ -58,7 +58,7 @@ const styles = stylex.create({
   },
   checkboxChecked: {
     borderColor: 'var(--button-border)',
-    backgroundColor: 'var(--main-color)',
+    backgroundColor: 'var(--md-sys-color-primary)',
     '::after': {
       visibility: 'visible',
       clipPath: 'polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 79% 0%, 43% 62%)',

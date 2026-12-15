@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { info } from '@tauri-apps/plugin-log';
 import * as semver from 'semver';
 
@@ -10,10 +9,10 @@ import { hydrateAppCache, restorePlaybackSession } from '../lib/app-cache';
 import ConfigBridge from '../lib/bridge-config';
 import SettingsBridge from '../lib/bridge-settings';
 import { loadTranslation } from '../lib/i18n';
+import { applyDynamicPalette } from '../lib/m3-palette';
 import player from '../lib/player';
 import { allPlaylistsQuery, allTracksQuery } from '../lib/queries';
 import queryClient from '../lib/query-client';
-import { getTheme } from '../lib/themes';
 import toastManager from '../lib/toast-manager';
 import useUIStore from '../lib/ui-store';
 import { logAndNotifyError } from '../lib/utils';
@@ -41,15 +40,11 @@ async function init(): Promise<void> {
 
   did_init = true;
 
-  // Blocking (the window should not be shown until theme & zoom are applied)
+  // Blocking (the window should not be shown until Material 3 Expressive palette & zoom are applied)
   const initialConfig =
     window.__MUSEEKS_INITIAL_CONFIG ?? (await ConfigBridge.getAll());
-  const theme = await getCurrentWindow()
-    .theme()
-    .then((maybeTheme) => maybeTheme ?? 'light');
 
   const color = initialConfig.ui_accent_color ?? DEFAULT_MAIN_COLOR;
-  applyThemeToUI(theme);
   applyUIMainColorToUI(color);
   applySmoothScrollToUI(initialConfig.ui_smooth_scrolling);
   applyReducedMotionToUI(initialConfig.ui_reduced_motion);
@@ -82,57 +77,6 @@ const setLanguage = async (language: Config['language']): Promise<void> => {
   await ConfigBridge.set('language', language);
 };
 
-const setTheme = async (themeID: string): Promise<void> => {
-  await ConfigBridge.set('theme', themeID);
-
-  switch (themeID) {
-    case '__system': {
-      await getCurrentWindow().setTheme(null);
-      break;
-    }
-    case 'light': {
-      await getCurrentWindow().setTheme('light');
-      break;
-    }
-    case 'dark': {
-      await getCurrentWindow().setTheme('dark');
-      break;
-    }
-  }
-
-  const theme = (await getCurrentWindow().theme()) ?? 'light';
-
-  applyThemeToUI(theme);
-};
-
-// Variables set inline by the last applied theme. A theme may define fewer
-// variables than the previous one (the dark palette is the token file default),
-// so the old inline values must be removed, or they would win over :root.
-let appliedThemeVariables: string[] = [];
-
-/**
- * Apply theme colors to  the BrowserWindow
- */
-function applyThemeToUI(themeID: string): void {
-  const theme = getTheme(themeID);
-
-  // TODO think about variables validity?
-  // TODO: update the window theme dynamically
-  const root = document.documentElement;
-
-  for (const property of appliedThemeVariables) {
-    root.style.removeProperty(property);
-  }
-
-  appliedThemeVariables = Object.keys(theme.variables);
-
-  Object.entries(theme.variables).forEach(([property, value]) => {
-    root.style.setProperty(property, value);
-  });
-
-  useUIStore.getState().setThemeMode(theme.themeSource);
-}
-
 async function setTracksDensity(
   density: Config['track_view_density'],
 ): Promise<void> {
@@ -146,8 +90,9 @@ const setUIMainColor = async (
 };
 
 const applyUIMainColorToUI = (mainColor: Config['ui_accent_color']) => {
-  document.documentElement.style.setProperty('--main-color', mainColor);
-  useUIStore.getState().setAppSeedColor(mainColor ?? DEFAULT_MAIN_COLOR);
+  const seed = mainColor ?? DEFAULT_MAIN_COLOR;
+  useUIStore.getState().setAppSeedColor(seed);
+  applyDynamicPalette(seed);
 };
 
 function applySmoothScrollToUI(smooth: boolean): void {
@@ -287,8 +232,6 @@ async function toggleFollowPlayingTrack(value: boolean): Promise<void> {
 const SettingsAPI = {
   init,
   setLanguage,
-  setTheme,
-  applyThemeToUI,
   setUIMainColor,
   applyUIMainColorToUI,
   setSmoothScrolling,

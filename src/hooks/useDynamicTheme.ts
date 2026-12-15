@@ -17,7 +17,6 @@ import usePlayingTrack from './usePlayingTrack';
 export default function useDynamicTheme(): void {
   const playingTrack = usePlayingTrack();
   const coverUrl = useCover(playingTrack);
-  const themeMode = useUIStore((state) => state.themeMode);
   const appSeedColor = useUIStore((state) => state.appSeedColor);
   const requestCounterRef = useRef(0);
 
@@ -26,7 +25,7 @@ export default function useDynamicTheme(): void {
     const fallbackSeed = appSeedColor || DEFAULT_MAIN_COLOR;
 
     if (coverUrl == null) {
-      applyDynamicPalette(fallbackSeed, themeMode);
+      applyDynamicPalette(fallbackSeed);
       return;
     }
 
@@ -34,7 +33,7 @@ export default function useDynamicTheme(): void {
       if (requestId !== requestCounterRef.current) {
         return;
       }
-      applyDynamicPalette(extractedSeed ?? fallbackSeed, themeMode);
+      applyDynamicPalette(extractedSeed ?? fallbackSeed);
     });
-  }, [coverUrl, themeMode, appSeedColor]);
+  }, [coverUrl, appSeedColor]);
 }

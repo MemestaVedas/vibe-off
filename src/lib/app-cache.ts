@@ -14,7 +14,6 @@ import {
 } from './m3-palette';
 import player from './player';
 import toastManager from './toast-manager';
-import useUIStore from './ui-store';
 
 let hydrated = false;
 let lastFlushedQueueVersion = -1;
@@ -83,8 +82,7 @@ export async function restorePlaybackSession(): Promise<void> {
     }
 
     if (session.palette_hex) {
-      const { themeMode } = useUIStore.getState();
-      applyDynamicPalette(session.palette_hex, themeMode);
+      applyDynamicPalette(session.palette_hex);
     }
 
     player.restoreSession(tracks, cursor, session.position_secs);

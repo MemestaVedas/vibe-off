@@ -8,7 +8,6 @@ import {
   type HeroPalette,
   type TilePalette,
 } from '../lib/m3-palette';
-import useUIStore from '../lib/ui-store';
 
 export function heroPaletteToStyle(
   palette: HeroPalette | null,
@@ -46,13 +45,12 @@ export type CoverPaletteResult = {
 
 /**
  * Extracts a cover's dominant OKLCH seed color and derives Sosu-style tile
- * and dissolved-hero palettes for the active theme mode.
+ * and dissolved-hero palettes for Material 3 Expressive dark surfaces.
  */
 export default function useCoverPalette(
   coverUrl: string | null,
   enabled = true,
 ): CoverPaletteResult {
-  const themeMode = useUIStore((state) => state.themeMode);
   const [seedHex, setSeedHex] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,8 +78,8 @@ export default function useCoverPalette(
 
     return {
       seedHex,
-      tilePalette: generateTilePalette(seedHex, themeMode),
-      heroPalette: generateHeroPalette(seedHex, themeMode),
+      tilePalette: generateTilePalette(seedHex),
+      heroPalette: generateHeroPalette(seedHex),
     };
-  }, [seedHex, themeMode]);
+  }, [seedHex]);
 }

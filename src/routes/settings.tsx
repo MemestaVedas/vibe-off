@@ -57,7 +57,7 @@ function ViewSettings() {
         icon: 'settings',
         label: t`Appearance`,
         keywords:
-          'theme automatic light dark smooth scroll remember position zoom app colour color quick search voice mic cache upscale upscaling ai cover resolution reduced motion lyrics lrclib netease fandom romaji translation google libretranslate musicbrainz song dna display names romanisation japanese original',
+          'smooth scroll remember position zoom app colour color quick search voice mic cache upscale upscaling ai cover resolution reduced motion lyrics lrclib netease fandom romaji translation google libretranslate musicbrainz song dna display names romanisation japanese original',
       },
       {
         to: '/settings/library',

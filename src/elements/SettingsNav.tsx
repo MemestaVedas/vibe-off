@@ -65,7 +65,7 @@ const styles = stylex.create({
     textDecorationLine: 'none',
     color: {
       default: 'var(--text)',
-      ':is([data-status="active"])': 'var(--main-color)',
+      ':is([data-status="active"])': 'var(--md-sys-color-primary)',
     },
   },
 });

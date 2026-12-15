@@ -5,9 +5,8 @@ mod libs;
 mod plugins;
 
 use libs::init::init;
-use libs::utils::get_theme_from_name;
 use log::{LevelFilter, info};
-use plugins::config::{ConfigManager, get_storage_dir};
+use plugins::config::get_storage_dir;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_log::fern::colors::ColoredLevelConfig;
 use tauri_plugin_log::{Target, TargetKind};
@@ -95,15 +94,11 @@ fn main() {
 
     builder
         .setup(|app| {
-            let config_manager = app.state::<ConfigManager>();
-            let conf = config_manager.get()?;
-
-            // We intentionally create the window ourselves to set the window theme to the right value
             let window_builder =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                     .title("vibe-off")
                     .visible(false)
-                    .theme(get_theme_from_name(&conf.theme))
+                    .theme(Some(tauri::Theme::Dark))
                     .inner_size(900.0, 550.0)
                     .min_inner_size(900.0, 550.0)
                     .fullscreen(false)

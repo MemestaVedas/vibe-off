@@ -173,58 +173,12 @@ function ViewSettingsUI() {
 
   return (
     <div {...stylex.props(styles.container)}>
-      {matchesSection(
-        'theme mode automatic light dark smooth scrolling remember zoom reduced motion',
-      ) && (
+      {matchesSection('smooth scrolling remember zoom reduced motion') && (
         <section {...stylex.props(styles.group)}>
           <h2 {...stylex.props(styles.groupHeading)}>
-            <Trans>Theme</Trans>
+            <Trans>Appearance</Trans>
           </h2>
           <div {...stylex.props(styles.card)}>
-            <div {...stylex.props(styles.row)}>
-              <div {...stylex.props(styles.rowText)}>
-                <div {...stylex.props(styles.rowTitle)}>
-                  <Trans>Theme mode</Trans>
-                </div>
-                <div {...stylex.props(styles.rowDesc)}>
-                  <Trans>
-                    Automatic follows your system&apos;s light or dark theme.
-                  </Trans>
-                </div>
-              </div>
-              <div {...stylex.props(styles.segmented)}>
-                {(
-                  [
-                    { id: '__system', label: t`Automatic` },
-                    { id: 'light', label: t`Light` },
-                    { id: 'dark', label: t`Dark` },
-                  ] as const
-                ).map((mode) => {
-                  const active = config.theme === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        SettingsAPI.setTheme(mode.id)
-                          .then(invalidate)
-                          .catch(logAndNotifyError);
-                      }}
-                      {...stylex.props(
-                        styles.segmentBtn,
-                        active && styles.segmentBtnActive,
-                      )}
-                    >
-                      {mode.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div {...stylex.props(styles.divider)} />
-
             <ToggleRow
               title={t`Smooth scrolling`}
               description={t`The mouse wheel glides through lists smoothly instead of jumping.`}

@@ -42,7 +42,7 @@ const styles = stylex.create({
   },
   progressBar: {
     height: '6px',
-    backgroundColor: 'var(--main-color)',
+    backgroundColor: 'var(--md-sys-color-primary)',
     transition: 'width 0.2s ease-in-out',
   },
   progressLabel: {
