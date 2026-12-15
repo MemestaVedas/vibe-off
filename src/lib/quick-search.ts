@@ -203,8 +203,11 @@ export function runQuickSearch(
   for (const track of tracks) {
     const m = bestMatchAcrossFields(trimmed, [
       { text: track.title, weight: 40 },
+      { text: track.title_romaji, weight: 40 },
       { text: track.artists.join(' '), weight: 10 },
+      { text: (track.artists_romaji ?? []).join(' '), weight: 10 },
       { text: track.album, weight: 0 },
+      { text: track.album_romaji, weight: 0 },
     ]);
     if (m) {
       songs.push({ item: track, score: m.score, matchKind: m.matchKind });
@@ -216,7 +219,10 @@ export function runQuickSearch(
 
   const artistMatches: ScoredMatch<ArtistSummary>[] = [];
   for (const artist of artists) {
-    const m = scoreQueryMatch(trimmed, artist.name);
+    const m = bestMatchAcrossFields(trimmed, [
+      { text: artist.name, weight: 0 },
+      { text: artist.nameRomaji, weight: 0 },
+    ]);
     if (m) {
       artistMatches.push({
         item: artist,
@@ -233,7 +239,9 @@ export function runQuickSearch(
   for (const album of albums) {
     const m = bestMatchAcrossFields(trimmed, [
       { text: album.name, weight: 25 },
+      { text: album.nameRomaji, weight: 25 },
       { text: album.artist, weight: 0 },
+      { text: album.artistRomaji, weight: 0 },
     ]);
     if (m) {
       albumMatches.push({

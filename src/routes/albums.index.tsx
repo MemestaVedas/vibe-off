@@ -50,7 +50,7 @@ function ViewAlbumsGrid() {
       }
       if (query.length > 0) {
         const hay = stripAccents(
-          `${album.name} ${album.artist} ${album.artists.join(' ')}`,
+          `${album.name} ${album.nameRomaji} ${album.artist} ${album.artistRomaji} ${album.artists.join(' ')} ${album.artistsRomaji.join(' ')}`,
         );
         if (!hay.includes(query)) {
           return false;

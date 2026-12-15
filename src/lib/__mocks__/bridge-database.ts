@@ -38,6 +38,10 @@ const MOCK_TRACKS: Array<Track> = [
     is_hires: false,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
   },
   {
     id: '1',
@@ -62,6 +66,10 @@ const MOCK_TRACKS: Array<Track> = [
     is_hires: false,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
   },
   {
     id: '2',
@@ -86,6 +94,10 @@ const MOCK_TRACKS: Array<Track> = [
     is_hires: false,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
   },
 ];
 
@@ -109,9 +121,16 @@ class DatabaseBridge implements DatabaseBridgeInterface {
     }
 
     return tracks.filter((track) =>
-      [track.title, track.album, ...track.artists].some((value) =>
-        value.toLowerCase().includes(needle),
-      ),
+      [
+        track.title,
+        track.title_romaji,
+        track.album,
+        track.album_romaji,
+        track.album_artist,
+        track.album_artist_romaji,
+        ...track.artists,
+        ...(track.artists_romaji ?? []),
+      ].some((value) => value.toLowerCase().includes(needle)),
     );
   }
 

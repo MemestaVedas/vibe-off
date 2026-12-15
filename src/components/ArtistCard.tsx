@@ -11,8 +11,10 @@ import type { UnitFontProfile } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import { precacheFavouriteArtist } from '../lib/app-cache';
 import DatabaseBridge from '../lib/bridge-database';
+import { formatArtistName } from '../lib/display-name';
 import { resolveFontExpression } from '../lib/font-expression';
 import type { ArtistSummary } from '../lib/library-collections';
 import player from '../lib/player';
@@ -34,6 +36,8 @@ function ArtistCardInner({
   unitProfiles: unitProfilesProp,
 }: Props) {
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
+  const displayArtistName = formatArtistName(artist, displayMode);
   const navigate = useNavigate();
   const rqClient = useQueryClient();
   const { ref, inView } = useInView<HTMLDivElement>();
@@ -247,7 +251,7 @@ function ArtistCardInner({
             fontVariationSettings: fontExpr.fontVariationSettings,
           }}
         >
-          {artist.name}
+          {displayArtistName}
         </div>
         <div {...stylex.props(styles.sub)}>
           {plural(artist.trackCount, {

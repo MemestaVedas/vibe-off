@@ -35,6 +35,10 @@ function makeTrack(overrides: Partial<Track>): Track {
     is_hires: true,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
     ...overrides,
   };
 }

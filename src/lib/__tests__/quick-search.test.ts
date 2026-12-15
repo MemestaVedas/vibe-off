@@ -28,6 +28,10 @@ function makeTrack(
     is_hires: true,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
     ...partial,
   };
 }
@@ -113,5 +117,40 @@ describe('quick-search', () => {
     expect(albumOnlyRes.artists.length).toBe(0);
     expect(albumOnlyRes.primaryCategory).toBe('albums');
     expect(albumOnlyRes.albums[0].item.name).toBe('Amazing Travel DNA');
+  });
+
+  test('matches Japanese tracks, artists, and albums when queried by romaji or original', () => {
+    const tracks = [
+      makeTrack({
+        id: 'jp-1',
+        title: '同じ星が見たい',
+        title_romaji: 'Onaji Hoshi ga Mitai',
+        artists: ['リリー・ホワイト'],
+        artists_romaji: ['Ririi Howaito'],
+        album_artist: 'リリー・ホワイト',
+        album_artist_romaji: 'Ririi Howaito',
+        album: '微熱からMystery',
+        album_romaji: 'Binetsu kara Mystery',
+      }),
+    ];
+    const artists = buildArtists(tracks);
+    const albums = buildAlbums(tracks);
+
+    expect(
+      runQuickSearch('Onaji Hoshi', tracks, artists, albums).songs.map(
+        (m) => m.item.id,
+      ),
+    ).toEqual(['jp-1']);
+    expect(
+      runQuickSearch('同じ星', tracks, artists, albums).songs.map(
+        (m) => m.item.id,
+      ),
+    ).toEqual(['jp-1']);
+    expect(
+      runQuickSearch('Ririi', [], artists, albums).artists[0]?.item.name,
+    ).toBe('リリー・ホワイト');
+    expect(runQuickSearch('Binetsu', [], [], albums).albums[0]?.item.name).toBe(
+      '微熱からMystery',
+    );
   });
 });

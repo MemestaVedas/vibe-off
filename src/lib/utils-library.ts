@@ -11,13 +11,19 @@ export function filterTracks(tracks: Track[], search: string): Track[] {
   // Avoid performing useless searches
   if (search.length === 0) return tracks;
 
-  // Unoptimized, bad
   return tracks.filter(
     (track) =>
       stripAccents(track.artists.toString().toLowerCase()).includes(search) ||
+      stripAccents(
+        (track.artists_romaji ?? []).toString().toLowerCase(),
+      ).includes(search) ||
+      stripAccents(track.album_artist.toLowerCase()).includes(search) ||
+      stripAccents(track.album_artist_romaji.toLowerCase()).includes(search) ||
       stripAccents(track.album.toLowerCase()).includes(search) ||
+      stripAccents(track.album_romaji.toLowerCase()).includes(search) ||
       stripAccents(track.genres.toString().toLowerCase()).includes(search) ||
-      stripAccents(track.title.toLowerCase()).includes(search),
+      stripAccents(track.title.toLowerCase()).includes(search) ||
+      stripAccents(track.title_romaji.toLowerCase()).includes(search),
   );
 }
 

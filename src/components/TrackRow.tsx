@@ -6,6 +6,12 @@ import type React from 'react';
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import Icon from './Icon';
 import PlayingIndicator from './PlayingIndicator';
 import TrackHeartButton from './TrackHeartButton';
@@ -68,7 +74,11 @@ export default function TrackRow(props: Props) {
   } = props;
 
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
   const duration = useFormattedDuration(track.duration);
+  const displayTitle = formatTrackTitle(track, displayMode);
+  const displayArtists = formatTrackArtists(track, displayMode);
+  const displayAlbum = track.album ? formatTrackAlbum(track, displayMode) : '—';
   const qualityBadge = track.is_hires
     ? t`HI-RES`
     : track.is_lossless
@@ -156,7 +166,7 @@ export default function TrackRow(props: Props) {
             isPlaying && cellStyles.titleTextPlaying,
           )}
         >
-          {track.title}
+          {displayTitle}
         </span>
         {qualityBadge != null && (
           <span
@@ -172,7 +182,7 @@ export default function TrackRow(props: Props) {
         {props.showArtistInTitle === true && track.artists.length > 0 && (
           <span {...stylex.props(cellStyles.artistInTitle)}>
             {'— '}
-            {track.artists.join(', ')}
+            {displayArtists}
           </span>
         )}
       </div>
@@ -189,10 +199,10 @@ export default function TrackRow(props: Props) {
       {props.simplified !== true && (
         <>
           <div {...stylex.props(cellStyles.cell, cellStyles.artist)}>
-            {track.artists.join(', ')}
+            {displayArtists}
           </div>
           <div {...stylex.props(cellStyles.cell, cellStyles.album)}>
-            {track.album || '—'}
+            {displayAlbum}
           </div>
           <div {...stylex.props(cellStyles.cell, cellStyles.genre)}>
             {track.genres.join(', ')}

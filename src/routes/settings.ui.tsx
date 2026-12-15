@@ -7,11 +7,16 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useCallback, useState } from 'react';
 
 import SettingsAPI, { DEFAULT_MAIN_COLOR } from '../api/SettingsAPI';
 import * as Setting from '../components/Setting';
 import CheckboxSetting from '../components/SettingCheckbox';
-import type { Config, DefaultView } from '../generated/typings';
+import type {
+  Config,
+  DefaultView,
+  MetadataDisplayMode,
+} from '../generated/typings';
 import {
   useInvalidateConfig,
   useInvalidateConfigCallback,
@@ -22,7 +27,9 @@ import LyricsBridge from '../lib/bridge-lyrics';
 import SettingsBridge from '../lib/bridge-settings';
 import { refreshInMemoryCovers } from '../lib/cover';
 import { terminateUpscaleWorker } from '../lib/cover-upscaler';
+import player from '../lib/player';
 import {
+  allTracksQuery,
   configQuery,
   disabledProvidersQuery,
   lyricsCacheStatsQuery,
@@ -106,6 +113,36 @@ function ViewSettingsUI() {
   const { data: disabledSessionProviders = [] } = useQuery(
     disabledProvidersQuery,
   );
+  const [romanisingNames, setRomanisingNames] = useState(false);
+
+  const handleRomaniseLibraryNames = useCallback(async () => {
+    if (romanisingNames) return;
+    setRomanisingNames(true);
+    try {
+      let totalUpdated = 0;
+      for (let pass = 0; pass < 8; pass += 1) {
+        const res = await LyricsBridge.enrichMetadataRomaji(true, 500);
+        totalUpdated += res.tracksUpdated;
+        if (res.remainingPending === 0 || res.uniqueResolved === 0) {
+          break;
+        }
+      }
+      await rqClient.invalidateQueries({ queryKey: allTracksQuery.queryKey });
+      const fresh = await rqClient.fetchQuery(allTracksQuery);
+      player.refreshTrackMetadata(fresh);
+      toastManager.add({
+        title:
+          totalUpdated > 0
+            ? t`Romanised metadata for ${totalUpdated} track(s)`
+            : t`All Japanese metadata names are already up to date`,
+        type: 'success',
+      });
+    } catch (err) {
+      logAndNotifyError(err);
+    } finally {
+      setRomanisingNames(false);
+    }
+  }, [romanisingNames, rqClient, t]);
 
   const moveProvider = (index: number, delta: -1 | 1) => {
     const order = [...config.lyrics_provider_order];
@@ -496,13 +533,68 @@ function ViewSettingsUI() {
       )}
 
       {matchesSection(
-        'lyrics lrclib netease fandom provider timeout romaji translation google libretranslate cache musicbrainz song dna',
+        'lyrics lrclib netease fandom provider timeout romaji translation google libretranslate cache musicbrainz song dna display names romanisation japanese original',
       ) && (
         <section {...stylex.props(styles.group)}>
           <h2 {...stylex.props(styles.groupHeading)}>
             <Trans>Lyrics, Romaji, Translation &amp; Song DNA</Trans>
           </h2>
           <div {...stylex.props(styles.card)}>
+            <Setting.Section>
+              <Setting.Select
+                label={t`Japanese display names`}
+                description={t`Choose how Japanese track, album, and artist names appear across the library, queue, and search.`}
+                value={config.metadata_display_mode ?? 'original_romaji'}
+                onChange={(e) => {
+                  ConfigBridge.set(
+                    'metadata_display_mode',
+                    e.currentTarget.value as MetadataDisplayMode,
+                  )
+                    .then(invalidate)
+                    .catch(logAndNotifyError);
+                }}
+              >
+                <option value="original">
+                  <Trans>Original</Trans>
+                </option>
+                <option value="romaji">
+                  <Trans>Romaji only</Trans>
+                </option>
+                <option value="original_romaji">
+                  <Trans>Original - Romaji (default)</Trans>
+                </option>
+              </Setting.Select>
+            </Setting.Section>
+
+            <div {...stylex.props(styles.row)}>
+              <div {...stylex.props(styles.rowText)}>
+                <div {...stylex.props(styles.rowTitle)}>
+                  <Trans>Romanise library names</Trans>
+                </div>
+                <div {...stylex.props(styles.rowDesc)}>
+                  <Trans>
+                    Generate and cache Romaji for Japanese song, album, and
+                    artist names so both Original and Romaji appear in search
+                    and lists.
+                  </Trans>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={romanisingNames}
+                onClick={() => void handleRomaniseLibraryNames()}
+                {...stylex.props(styles.actionPill)}
+              >
+                {romanisingNames ? (
+                  <Trans>Romanising...</Trans>
+                ) : (
+                  <Trans>Romanise now</Trans>
+                )}
+              </button>
+            </div>
+
+            <div {...stylex.props(styles.divider)} />
+
             <ToggleRow
               title={t`Online lyrics lookup`}
               description={t`Fetch lyrics from configured providers when not embedded or cached locally.`}

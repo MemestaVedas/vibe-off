@@ -22,6 +22,7 @@ import useCoverPalette, { heroPaletteToStyle } from '../hooks/useCoverPalette';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import { precacheFavouriteArtist } from '../lib/app-cache';
 import DatabaseBridge from '../lib/bridge-database';
+import { formatArtistName } from '../lib/display-name';
 import { resolveFontExpression } from '../lib/font-expression';
 import { buildArtists } from '../lib/library-collections';
 import player from '../lib/player';
@@ -150,7 +151,10 @@ function ViewArtistDetails() {
           <CollectionHero
             variant="artist"
             eyebrow={t`Artist`}
-            title={artist.name}
+            title={formatArtistName(
+              artist,
+              config.metadata_display_mode ?? 'original_romaji',
+            )}
             summaryText={`${albumCountText} · ${songCountText}`}
             coverTracks={[artist.coverTrack]}
             fallbackIcon="microphone"

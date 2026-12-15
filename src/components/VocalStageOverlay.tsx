@@ -11,6 +11,7 @@ import museStarterPack from '../../packs/muse-starter.pack.json';
 import type { Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import { parseDuration } from '../hooks/useFormattedDuration';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
@@ -18,6 +19,11 @@ import { useStageAtmosphere } from '../hooks/useProgressiveBlur';
 import useUpscaledCover from '../hooks/useUpscaledCover';
 import CastBridge from '../lib/bridge-cast';
 import ConfigBridge from '../lib/bridge-config';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import { buildArtists } from '../lib/library-collections';
 import {
   detectLyricsLanguage,
@@ -877,12 +883,17 @@ function VocalStageOverlayInner() {
     return parts.length > 0 ? parts.join(' · ') : null;
   }, [isUsingDemo, track]);
 
+  const metadataDisplayMode = useMetadataDisplayMode();
   const stageTitle = isUsingDemo
     ? DEMO_STAGE_TIMELINE.title
-    : (track?.title ?? timeline.title ?? t`Vocal Stage`);
+    : track != null
+      ? formatTrackTitle(track, metadataDisplayMode)
+      : (timeline.title ?? t`Vocal Stage`);
   const artistLabel = isUsingDemo
     ? DEMO_STAGE_TIMELINE.groupName
-    : track?.artists.join(', ') || timeline.groupName || t`Unknown artist`;
+    : (track != null ? formatTrackArtists(track, metadataDisplayMode) : '') ||
+      timeline.groupName ||
+      t`Unknown artist`;
   const playingFromLabel = isUsingDemo ? t`DEMO STAGE` : t`PLAYING FROM ARTIST`;
   const playingFromValue = isUsingDemo
     ? DEMO_STAGE_TIMELINE.groupName
@@ -899,7 +910,12 @@ function VocalStageOverlayInner() {
       : null;
   const footerMetaText = isUsingDemo
     ? t`Demo vocal stage · Love Live! 9-member prototype`
-    : [track?.album, track?.format_label].filter(Boolean).join(' · ');
+    : [
+        track != null ? formatTrackAlbum(track, metadataDisplayMode) : null,
+        track?.format_label,
+      ]
+        .filter(Boolean)
+        .join(' · ');
   const badgeLabel = qualityBadgeText || footerMetaText;
 
   const renderMemberStrip = (compact: boolean) => {

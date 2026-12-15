@@ -18,8 +18,11 @@ export type AlbumSummary = {
   id: string;
   key: string;
   name: string;
+  nameRomaji: string;
   artist: string;
+  artistRomaji: string;
   artists: string[];
+  artistsRomaji: string[];
   year: number | null;
   genres: string[];
   tracks: Track[];
@@ -33,6 +36,7 @@ export type AlbumSummary = {
 
 export type ArtistSummary = {
   name: string;
+  nameRomaji: string;
   tracks: Track[];
   albums: AlbumSummary[];
   albumCount: number;
@@ -197,19 +201,34 @@ export function buildAlbums(tracks: Track[]): AlbumSummary[] {
     const albumName = first.album.trim() || 'Unknown Album';
     const isCompilation = sortedTracks.some((t) => t.is_compilation);
     const artistSet = new Set<string>();
+    const artistRomajiMap = new Map<string, string>();
     const genreSet = new Set<string>();
     let totalDuration = 0;
     let year: number | null = null;
     let isHiRes = false;
     let formatBadge: string | null = null;
+    let nameRomaji = '';
+    let albumArtistRomaji = '';
 
     for (const track of sortedTracks) {
       totalDuration += track.duration;
       if (year == null && track.year != null) {
         year = track.year;
       }
-      for (const artist of track.artists) {
-        if (artist.trim()) artistSet.add(artist.trim());
+      if (!nameRomaji && track.album_romaji.trim()) {
+        nameRomaji = track.album_romaji.trim();
+      }
+      if (!albumArtistRomaji && track.album_artist_romaji.trim()) {
+        albumArtistRomaji = track.album_artist_romaji.trim();
+      }
+      for (let i = 0; i < track.artists.length; i += 1) {
+        const artist = track.artists[i].trim();
+        if (!artist) continue;
+        artistSet.add(artist);
+        const romaji = track.artists_romaji?.[i]?.trim() ?? '';
+        if (romaji && !artistRomajiMap.has(artist)) {
+          artistRomajiMap.set(artist, romaji);
+        }
       }
       for (const genre of track.genres) {
         if (genre.trim()) genreSet.add(genre.trim());
@@ -225,13 +244,20 @@ export function buildAlbums(tracks: Track[]): AlbumSummary[] {
     const displayArtist = isCompilation
       ? 'Various Artists'
       : getPrimaryArtist(first);
+    const artistList = Array.from(artistSet);
+    const artistRomaji = isCompilation
+      ? ''
+      : albumArtistRomaji || artistRomajiMap.get(displayArtist) || '';
 
     albums.push({
       id: encodeCollectionKey(key),
       key,
       name: albumName,
+      nameRomaji,
       artist: displayArtist,
-      artists: Array.from(artistSet),
+      artistRomaji,
+      artists: artistList,
+      artistsRomaji: artistList.map((a) => artistRomajiMap.get(a) ?? ''),
       year,
       genres: Array.from(genreSet),
       tracks: sortedTracks,
@@ -298,8 +324,25 @@ export function buildArtists(tracks: Track[]): ArtistSummary[] {
       }
     }
 
+    let nameRomaji = '';
+    for (const track of artistTracks) {
+      const idx = track.artists.findIndex((a) => a.trim() === name);
+      if (idx >= 0 && track.artists_romaji?.[idx]?.trim()) {
+        nameRomaji = track.artists_romaji[idx].trim();
+        break;
+      }
+      if (
+        track.album_artist.trim() === name &&
+        track.album_artist_romaji.trim()
+      ) {
+        nameRomaji = track.album_artist_romaji.trim();
+        break;
+      }
+    }
+
     artists.push({
       name,
+      nameRomaji,
       tracks: artistTracks,
       albums,
       albumCount: albums.length,

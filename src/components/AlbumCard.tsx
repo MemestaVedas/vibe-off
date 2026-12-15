@@ -10,6 +10,8 @@ import type { UnitFontProfile } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import useCoverPalette from '../hooks/useCoverPalette';
 import useInView from '../hooks/useInView';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
+import { formatAlbumArtist, formatAlbumName } from '../lib/display-name';
 import { resolveFontExpression } from '../lib/font-expression';
 import type { AlbumSummary } from '../lib/library-collections';
 import player from '../lib/player';
@@ -26,6 +28,9 @@ const EMPTY_UNIT_PROFILES: UnitFontProfile[] = [];
 
 function AlbumCardInner({ album, unitProfiles: unitProfilesProp }: Props) {
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
+  const displayAlbumName = formatAlbumName(album, displayMode);
+  const displayAlbumArtist = formatAlbumArtist(album, displayMode);
   const navigate = useNavigate();
   const { ref, inView } = useInView<HTMLDivElement>();
   const coverUrl = useCover(album.coverTrack, inView);
@@ -199,9 +204,9 @@ function AlbumCardInner({ album, unitProfiles: unitProfilesProp }: Props) {
             fontVariationSettings: fontExpr.fontVariationSettings,
           }}
         >
-          {album.name}
+          {displayAlbumName}
         </div>
-        <div {...stylex.props(styles.artist)}>{album.artist}</div>
+        <div {...stylex.props(styles.artist)}>{displayAlbumArtist}</div>
       </div>
     </div>
   );

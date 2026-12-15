@@ -9,11 +9,17 @@ import useCover from '../hooks/useCover';
 import useFormattedDuration, {
   parseDuration,
 } from '../hooks/useFormattedDuration';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import usePlayingTrackCurrentTime from '../hooks/usePlayingTrackCurrentTime';
 import ConfigBridge from '../lib/bridge-config';
 import LyricsBridge from '../lib/bridge-lyrics';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import {
   detectLyricsLanguage,
   findActiveLineIndex,
@@ -81,6 +87,7 @@ function NowPlayingPanelInner() {
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const formattedDuration = useFormattedDuration(track?.duration ?? null);
   const { data: config } = useQuery(configQuery);
+  const metadataDisplayMode = useMetadataDisplayMode();
   const { data: trackLyrics } = useQuery(trackLyricsQuery(track?.id ?? null));
 
   const [displayMode, setDisplayMode] = useState<LyricsDisplayMode>(() => {
@@ -572,8 +579,11 @@ function NowPlayingPanelInner() {
                 <dl {...stylex.props(styles.aboutList)}>
                   <div {...stylex.props(styles.aboutRow)}>
                     <dt {...stylex.props(styles.aboutTerm)}>{t`Track name`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc)} title={track.title}>
-                      {track.title}
+                    <dd
+                      {...stylex.props(styles.aboutDesc)}
+                      title={formatTrackTitle(track, metadataDisplayMode)}
+                    >
+                      {formatTrackTitle(track, metadataDisplayMode)}
                     </dd>
                   </div>
 
@@ -581,15 +591,18 @@ function NowPlayingPanelInner() {
                     <dt {...stylex.props(styles.aboutTerm)}>{t`Artist`}</dt>
                     <dd {...stylex.props(styles.aboutDesc)}>
                       {track.artists.length > 0
-                        ? track.artists.join(', ')
+                        ? formatTrackArtists(track, metadataDisplayMode)
                         : t`Unknown artist`}
                     </dd>
                   </div>
 
                   <div {...stylex.props(styles.aboutRow)}>
                     <dt {...stylex.props(styles.aboutTerm)}>{t`Album`}</dt>
-                    <dd {...stylex.props(styles.aboutDesc)} title={track.album}>
-                      {track.album}
+                    <dd
+                      {...stylex.props(styles.aboutDesc)}
+                      title={formatTrackAlbum(track, metadataDisplayMode)}
+                    >
+                      {formatTrackAlbum(track, metadataDisplayMode)}
                     </dd>
                   </div>
 

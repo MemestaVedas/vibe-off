@@ -1,20 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { sendNotification } from '@tauri-apps/plugin-notification';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { usePlayerState } from '../hooks/usePlayer';
 import usePlayingTrack from '../hooks/usePlayingTrack';
 import ConfigBridge from '../lib/bridge-config';
+import LyricsBridge from '../lib/bridge-lyrics';
 import { getCover } from '../lib/cover';
 import {
   preloadTrackCover,
   selectPreloadCandidates,
 } from '../lib/cover-upscaler';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+  hasJapaneseText,
+} from '../lib/display-name';
 import { startLyricsPreloader } from '../lib/lyrics-preloader';
 import player from '../lib/player';
-import { configQuery } from '../lib/queries';
+import { allTracksQuery, configQuery } from '../lib/queries';
 import { goToPlayingTrack } from '../lib/queue-origin';
 import toastManager from '../lib/toast-manager';
 import { logAndNotifyError } from '../lib/utils';
@@ -35,8 +42,12 @@ function PlayerEvents() {
   const queue = usePlayerState((state) => state.queue);
   const queueCursor = usePlayerState((state) => state.queueCursor);
   const playingTrack = usePlayingTrack();
+  const rqClient = useQueryClient();
   const { data: config } = useQuery(configQuery);
+  const { data: allTracks = [] } = useQuery(allTracksQuery);
   const coverUpscalingEnabled = config?.ui_cover_upscaling ?? true;
+  const networkEnabled = config?.lyrics_network_enabled ?? true;
+  const romajiRunSignatureRef = useRef<string | null>(null);
   const navigate = useNavigate();
 
   const currentPath = playingTrack?.path ?? null;
@@ -54,6 +65,51 @@ function PlayerEvents() {
   useEffect(() => {
     return startLyricsPreloader();
   }, []);
+
+  useEffect(() => {
+    if (allTracks.length === 0) return;
+    let missingCount = 0;
+    for (const track of allTracks) {
+      if (
+        (hasJapaneseText(track.title) && !track.title_romaji.trim()) ||
+        (hasJapaneseText(track.album) && !track.album_romaji.trim()) ||
+        (hasJapaneseText(track.album_artist) &&
+          !track.album_artist_romaji.trim()) ||
+        track.artists.some(
+          (a, idx) =>
+            hasJapaneseText(a) && !track.artists_romaji?.[idx]?.trim(),
+        )
+      ) {
+        missingCount += 1;
+      }
+    }
+    if (missingCount === 0) return;
+
+    const sig = `${allTracks.length}:${missingCount}:${networkEnabled ? 1 : 0}`;
+    if (romajiRunSignatureRef.current === sig) return;
+    romajiRunSignatureRef.current = sig;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void LyricsBridge.enrichMetadataRomaji(networkEnabled, 240)
+        .then(async (res) => {
+          if (cancelled || res.tracksUpdated === 0) return;
+          await rqClient.invalidateQueries({
+            queryKey: allTracksQuery.queryKey,
+          });
+          const fresh = await rqClient.fetchQuery(allTracksQuery);
+          if (!cancelled) {
+            player.refreshTrackMetadata(fresh);
+          }
+        })
+        .catch(() => undefined);
+    }, 900);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [allTracks, networkEnabled, rqClient]);
 
   useEffect(() => {
     if (!coverUpscalingEnabled || !currentPath) {
@@ -116,11 +172,13 @@ function PlayerEvents() {
         return;
       }
 
+      const displayMode =
+        (await ConfigBridge.get('metadata_display_mode')) ?? 'original_romaji';
       const cover = await getCover(track.path);
 
       sendNotification({
-        title: track.title,
-        body: `${track.artists.join(', ')}\n${track.album}`,
+        title: formatTrackTitle(track, displayMode),
+        body: `${formatTrackArtists(track, displayMode)}\n${formatTrackAlbum(track, displayMode)}`,
         silent: true,
         icon: cover ?? undefined,
         // TODO: onClick event https://github.com/tauri-apps/tauri/issues/3698

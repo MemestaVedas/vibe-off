@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import Link from '../elements/Link';
 import type { Track } from '../generated/typings';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import DatabaseBridge from '../lib/bridge-database';
+import { formatTrackArtists, formatTrackTitle } from '../lib/display-name';
 import { favouriteTracksQuery } from '../lib/queries';
 import Cover from './Cover';
 import Icon from './Icon';
@@ -15,6 +17,7 @@ type Props = {
 
 export default function PlayingBarInfo({ trackPlaying }: Props) {
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
   const rqClient = useQueryClient();
   const { data: favouriteTracks = [] } = useQuery(favouriteTracksQuery);
 
@@ -53,8 +56,11 @@ export default function PlayingBarInfo({ trackPlaying }: Props) {
         <Cover track={trackPlaying} noHorizontalBorder iconSize={20} />
       </div>
       <div {...stylex.props(styles.metas)}>
-        <strong {...stylex.props(styles.title)} title={trackPlaying.title}>
-          {trackPlaying.title}
+        <strong
+          {...stylex.props(styles.title)}
+          title={formatTrackTitle(trackPlaying, displayMode)}
+        >
+          {formatTrackTitle(trackPlaying, displayMode)}
         </strong>
         <div {...stylex.props(styles.subtitle)}>
           <Link
@@ -72,7 +78,7 @@ export default function PlayingBarInfo({ trackPlaying }: Props) {
                   }
             }
           >
-            {trackPlaying.artists.join(', ')}
+            {formatTrackArtists(trackPlaying, displayMode)}
           </Link>
         </div>
       </div>

@@ -15,7 +15,13 @@ import type { Track } from '../generated/typings';
 import useDndSensors from '../hooks/useDnDSensors';
 import { parseDuration } from '../hooks/useFormattedDuration';
 import { useTrackListStatus } from '../hooks/useGlobalTrackListStatus';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import { usePlayerState } from '../hooks/usePlayer';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import player from '../lib/player';
 import { isOffVocalTitle } from '../lib/track-identity';
 import Cover from './Cover';
@@ -32,6 +38,10 @@ type ItemProps = {
 
 function StageQueueItem({ index, track, queueCursor }: ItemProps) {
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
+  const displayTitle = formatTrackTitle(track, displayMode);
+  const displayArtists = formatTrackArtists(track, displayMode);
+  const displayAlbum = formatTrackAlbum(track, displayMode);
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({
       id: track.id,
@@ -75,10 +85,10 @@ function StageQueueItem({ index, track, queueCursor }: ItemProps) {
           <Cover track={track} iconSize={16} />
         </div>
         <div {...stylex.props(styles.itemInfo)}>
-          <div {...stylex.props(styles.itemTitle)}>{track.title}</div>
+          <div {...stylex.props(styles.itemTitle)}>{displayTitle}</div>
           <div {...stylex.props(styles.itemMeta)}>
-            {track.artists.join(', ')}
-            {track.album ? ` · ${track.album}` : ''}
+            {displayArtists}
+            {displayAlbum ? ` · ${displayAlbum}` : ''}
           </div>
         </div>
         <span {...stylex.props(styles.itemDuration)}>

@@ -21,8 +21,14 @@ import useCover from '../hooks/useCover';
 import useFormattedDuration from '../hooks/useFormattedDuration';
 import useInvalidate from '../hooks/useInvalidate';
 import useInView from '../hooks/useInView';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import usePlayingTrackID from '../hooks/usePlayingTrackID';
 import BridgeDatabase from '../lib/bridge-database';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import {
   encodeCollectionKey,
   getPrimaryArtist,
@@ -103,9 +109,13 @@ function CollectionTrackRow({
   onOpenAlbum,
 }: RowProps) {
   const { t } = useLingui();
+  const displayMode = useMetadataDisplayMode();
   const duration = useFormattedDuration(track.duration);
   const badge = getTrackFormatBadge(track);
   const trackNo = track.track_no ?? displayIndex;
+  const displayTitle = formatTrackTitle(track, displayMode);
+  const displayArtists = formatTrackArtists(track, displayMode);
+  const displayAlbum = formatTrackAlbum(track, displayMode);
 
   return (
     <li
@@ -167,16 +177,14 @@ function CollectionTrackRow({
                 isPlaying && styles.trackTitlePlaying,
               )}
             >
-              {track.title}
+              {displayTitle}
             </span>
           </div>
           <div {...stylex.props(styles.artistLine)}>
             {badge != null && (
               <span {...stylex.props(styles.qualityBadge)}>{badge}</span>
             )}
-            <span {...stylex.props(styles.artistText)}>
-              {track.artists.join(', ')}
-            </span>
+            <span {...stylex.props(styles.artistText)}>{displayArtists}</span>
           </div>
         </div>
       </div>
@@ -191,7 +199,7 @@ function CollectionTrackRow({
             }}
             {...stylex.props(styles.albumLink)}
           >
-            {track.album}
+            {displayAlbum}
           </button>
         </div>
       )}

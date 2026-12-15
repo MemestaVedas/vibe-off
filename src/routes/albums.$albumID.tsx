@@ -16,6 +16,8 @@ import * as ViewMessage from '../elements/ViewMessage';
 import useCover from '../hooks/useCover';
 import useCoverPalette, { heroPaletteToStyle } from '../hooks/useCoverPalette';
 import useInvalidate from '../hooks/useInvalidate';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
+import { formatAlbumArtist, formatAlbumName } from '../lib/display-name';
 import { resolveFontExpression } from '../lib/font-expression';
 import {
   buildAlbums,
@@ -41,6 +43,8 @@ function ViewAlbumDetails() {
   const navigate = useNavigate();
   const invalidate = useInvalidate();
   const config = useSuspenseQuery(configQuery).data;
+  const hookDisplayMode = useMetadataDisplayMode();
+  const effectiveDisplayMode = config.metadata_display_mode ?? hookDisplayMode;
   const { data: tracks = [] } = useQuery(allTracksQuery);
   const { data: playlists = [] } = useQuery(allPlaylistsQuery);
   const { data: unitProfiles = [] } = useQuery(unitFontProfilesQuery);
@@ -232,17 +236,17 @@ function ViewAlbumDetails() {
           <CollectionHero
             variant="standard"
             eyebrow={t`Album`}
-            title={album.name}
+            title={formatAlbumName(album, effectiveDisplayMode)}
             subtitle={
               album.isCompilation ? (
-                <span>{album.artist}</span>
+                <span>{formatAlbumArtist(album, effectiveDisplayMode)}</span>
               ) : (
                 <Link
                   to="/artists/$artistID"
                   params={{ artistID: album.artist }}
                   {...stylex.props(styles.artistLink)}
                 >
-                  {album.artist}
+                  {formatAlbumArtist(album, effectiveDisplayMode)}
                 </Link>
               )
             }

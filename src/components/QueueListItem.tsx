@@ -4,6 +4,12 @@ import * as stylex from '@stylexjs/stylex';
 import { useCallback } from 'react';
 
 import type { Track } from '../generated/typings';
+import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import player from '../lib/player';
 import Cover from './Cover';
 
@@ -15,6 +21,10 @@ type Props = {
 
 export default function QueueListItem(props: Props) {
   const { track } = props;
+  const displayMode = useMetadataDisplayMode();
+  const displayTitle = formatTrackTitle(track, displayMode);
+  const displayArtists = formatTrackArtists(track, displayMode);
+  const displayAlbum = formatTrackAlbum(track, displayMode);
 
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({
@@ -55,9 +65,9 @@ export default function QueueListItem(props: Props) {
         <Cover track={track} iconSize={12} />
       </div>
       <div {...stylex.props(styles.queueItemInfo)}>
-        <div {...stylex.props(styles.queueItemInfoTitle)}>{track.title}</div>
+        <div {...stylex.props(styles.queueItemInfoTitle)}>{displayTitle}</div>
         <div {...stylex.props(styles.queueItemInfoOtherInfos)}>
-          <span>{track.artists.join(', ')}</span> - <span>{track.album}</span>
+          <span>{displayArtists}</span> - <span>{displayAlbum}</span>
         </div>
       </div>
       <button

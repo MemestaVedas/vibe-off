@@ -84,6 +84,10 @@ function makeTrack(id: string, title: string): Track {
     is_hires: true,
     isrc: null,
     lyrics: null,
+    title_romaji: '',
+    album_romaji: '',
+    album_artist_romaji: '',
+    artists_romaji: [],
   };
 }
 

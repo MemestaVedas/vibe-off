@@ -549,6 +549,67 @@ class Player extends EventEmitter<PlayerEvents> {
     this.emitStateChange();
   }
 
+  /**
+   * Sync refreshed track metadata (e.g. background romaji enrichment) into
+   * the active queue without disturbing playback or cursor position.
+   */
+  refreshTrackMetadata(updatedTracks: Track[]) {
+    if (updatedTracks.length === 0 || this.queue.length === 0) {
+      return;
+    }
+
+    const byId = new Map<string, Track>();
+    for (const track of updatedTracks) {
+      byId.set(track.id, track);
+    }
+
+    let changed = false;
+    let activeChanged = false;
+    const currentId =
+      this.queueCursor != null
+        ? (this.queue[this.queueCursor]?.id ?? null)
+        : null;
+
+    const remap = (list: Track[], checkActive: boolean): Track[] =>
+      list.map((existing) => {
+        const next = byId.get(existing.id);
+        if (!next) return existing;
+        const romajiChanged =
+          existing.title_romaji !== next.title_romaji ||
+          existing.album_romaji !== next.album_romaji ||
+          existing.album_artist_romaji !== next.album_artist_romaji ||
+          existing.artists_romaji.join('\0') !== next.artists_romaji.join('\0');
+        const coreChanged =
+          existing.title !== next.title ||
+          existing.album !== next.album ||
+          existing.album_artist !== next.album_artist ||
+          existing.artists.join('\0') !== next.artists.join('\0');
+        if (!romajiChanged && !coreChanged) {
+          return existing;
+        }
+        changed = true;
+        if (checkActive && existing.id === currentId) {
+          activeChanged = true;
+        }
+        return { ...existing, ...next };
+      });
+
+    const nextQueue = remap(this.queue, true);
+    const nextOldQueue = remap(this.oldQueue, false);
+
+    if (!changed) {
+      return;
+    }
+
+    this.queue = nextQueue;
+    this.oldQueue = nextOldQueue;
+    this.queueVersion += 1;
+    this.emitStateChange();
+    if (activeChanged) {
+      this.emit('trackChange', this.getTrack());
+    }
+  }
+
   getQueueVersion(): number {
     return this.queueVersion;
   }

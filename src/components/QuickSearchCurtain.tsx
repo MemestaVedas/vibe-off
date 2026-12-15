@@ -12,6 +12,14 @@ import type { Config, Track } from '../generated/typings';
 import useCover from '../hooks/useCover';
 import ConfigBridge from '../lib/bridge-config';
 import {
+  formatAlbumArtist,
+  formatAlbumName,
+  formatArtistName,
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
+import {
   type AlbumSummary,
   type ArtistSummary,
   buildAlbums,
@@ -85,6 +93,7 @@ export default function QuickSearchCurtain() {
   const close = useUIStore((state) => state.closeQuickSearch);
 
   const config = useSuspenseQuery(configQuery).data;
+  const displayMode = config.metadata_display_mode ?? 'original_romaji';
   const { data: tracks = [] } = useQuery(allTracksQuery);
 
   const [query, setQuery] = useState('');
@@ -482,11 +491,11 @@ export default function QuickSearchCurtain() {
                           <SongThumb track={item.track} />
                           <div {...stylex.props(styles.resultMeta)}>
                             <span {...stylex.props(styles.resultTitle)}>
-                              {item.track.title}
+                              {formatTrackTitle(item.track, displayMode)}
                             </span>
                             <span {...stylex.props(styles.resultSub)}>
-                              {item.track.artists.join(', ')} ·{' '}
-                              {item.track.album}
+                              {formatTrackArtists(item.track, displayMode)} ·{' '}
+                              {formatTrackAlbum(item.track, displayMode)}
                             </span>
                           </div>
                           <span {...stylex.props(styles.kindTag)}>
@@ -521,7 +530,7 @@ export default function QuickSearchCurtain() {
                           </div>
                           <div {...stylex.props(styles.resultMeta)}>
                             <span {...stylex.props(styles.resultTitle)}>
-                              {item.artist.name}
+                              {formatArtistName(item.artist, displayMode)}
                             </span>
                             <span {...stylex.props(styles.resultSub)}>
                               {t`${item.artist.trackCount} songs · ${item.artist.albumCount} albums`}
@@ -553,11 +562,11 @@ export default function QuickSearchCurtain() {
                         <SongThumb track={item.album.coverTrack} />
                         <div {...stylex.props(styles.resultMeta)}>
                           <span {...stylex.props(styles.resultTitle)}>
-                            {item.album.name}
+                            {formatAlbumName(item.album, displayMode)}
                           </span>
                           <span {...stylex.props(styles.resultSub)}>
-                            {item.album.artist} · {item.album.trackCount}{' '}
-                            {t`songs`}
+                            {formatAlbumArtist(item.album, displayMode)} ·{' '}
+                            {item.album.trackCount} {t`songs`}
                           </span>
                         </div>
                         <span {...stylex.props(styles.kindTag)}>

@@ -61,7 +61,7 @@ function ViewArtistsGrid() {
         return false;
       }
       if (query.length > 0) {
-        const hay = stripAccents(artist.name);
+        const hay = stripAccents(`${artist.name} ${artist.nameRomaji}`);
         if (!hay.includes(query)) {
           return false;
         }
