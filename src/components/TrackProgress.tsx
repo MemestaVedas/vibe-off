@@ -11,13 +11,38 @@ import player from '../lib/player';
 
 type Props = {
   trackPlaying: Track | null;
+  variant?: 'inline' | 'edge';
 };
 
-export default function TrackProgress({ trackPlaying }: Props) {
+export function PlayingTimeReadout({
+  trackPlaying,
+}: {
+  trackPlaying: Track | null;
+}) {
+  const elapsed = usePlayingTrackCurrentTime();
+  const duration = trackPlaying?.duration ?? 0;
+  const clampedElapsed = trackPlaying ? Math.min(duration, elapsed) : 0;
+  const formattedElapsed = useFormattedDuration(
+    trackPlaying ? clampedElapsed : 0,
+  );
+  const formattedDuration = useFormattedDuration(trackPlaying ? duration : 0);
+
+  return (
+    <span {...stylex.props(styles.timeReadout)}>
+      {formattedElapsed} / {formattedDuration}
+    </span>
+  );
+}
+
+export default function TrackProgress({
+  trackPlaying,
+  variant = 'inline',
+}: Props) {
   const { t } = useLingui();
   const isPaused = usePlayerState((state) => state.isPaused);
   const elapsed = usePlayingTrackCurrentTime();
   const patternId = useId();
+  const isEdge = variant === 'edge';
 
   const duration = trackPlaying?.duration ?? 0;
   const clampedElapsed = trackPlaying ? Math.min(duration, elapsed) : 0;
@@ -65,83 +90,98 @@ export default function TrackProgress({ trackPlaying }: Props) {
   const tooltipContent = useFormattedDuration(tooltipTargetTime);
   const isWavy = trackPlaying != null && !isPaused;
 
+  const slider = (
+    <Slider.Root
+      min={0}
+      max={duration > 0 ? duration : 1}
+      step={1}
+      value={clampedElapsed}
+      disabled={trackPlaying == null}
+      onValueChange={jumpAudioTo}
+      aria-label={t`Track progress`}
+      {...stylex.props(styles.sliderRoot, isEdge && styles.sliderRootEdge)}
+    >
+      <Slider.Control
+        {...stylex.props(
+          styles.trackControl,
+          isEdge && styles.trackControlEdge,
+          trackPlaying == null && styles.disabled,
+          isEdge && stylex.defaultMarker(),
+        )}
+        onMouseMoveCapture={showTooltip}
+        onMouseLeave={hideTooltip}
+      >
+        <Slider.Track {...stylex.props(styles.trackProgress)}>
+          <div
+            {...stylex.props(styles.trackLine, isEdge && styles.trackLineEdge)}
+          />
+          <Slider.Indicator {...stylex.props(styles.trackIndicator)}>
+            {trackPlaying != null &&
+              (isWavy ? (
+                <svg
+                  {...stylex.props(styles.waveSvg)}
+                  width="100%"
+                  height="14"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <pattern
+                      id={patternId}
+                      width="20"
+                      height="14"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <path
+                        d="M0 7 Q5 2.5 10 7 T20 7"
+                        fill="none"
+                        stroke="var(--md-sys-color-primary)"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                      />
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="14" fill={`url(#${patternId})`} />
+                </svg>
+              ) : (
+                <div
+                  {...stylex.props(
+                    styles.flatPlayed,
+                    isEdge && styles.flatPlayedEdge,
+                  )}
+                />
+              ))}
+          </Slider.Indicator>
+          {tooltipX != null && (
+            <div
+              {...stylex.props(
+                styles.progressTooltip,
+                isEdge && styles.progressTooltipEdge,
+              )}
+              style={{ left: `${tooltipX}%` }}
+            >
+              {tooltipContent}
+            </div>
+          )}
+        </Slider.Track>
+        <Slider.Thumb
+          {...stylex.props(
+            styles.thumb,
+            isEdge && styles.thumbEdge,
+            trackPlaying == null && styles.thumbHidden,
+          )}
+        />
+      </Slider.Control>
+    </Slider.Root>
+  );
+
+  if (isEdge) {
+    return <div {...stylex.props(styles.edgeContainer)}>{slider}</div>;
+  }
+
   return (
     <div {...stylex.props(styles.row)}>
       <span {...stylex.props(styles.time)}>{formattedElapsed}</span>
-
-      <Slider.Root
-        min={0}
-        max={duration > 0 ? duration : 1}
-        step={1}
-        value={clampedElapsed}
-        disabled={trackPlaying == null}
-        onValueChange={jumpAudioTo}
-        aria-label={t`Track progress`}
-        {...stylex.props(styles.sliderRoot)}
-      >
-        <Slider.Control
-          {...stylex.props(
-            styles.trackControl,
-            trackPlaying == null && styles.disabled,
-          )}
-          onMouseMoveCapture={showTooltip}
-          onMouseLeave={hideTooltip}
-        >
-          <Slider.Track {...stylex.props(styles.trackProgress)}>
-            <div {...stylex.props(styles.trackLine)} />
-            <Slider.Indicator {...stylex.props(styles.trackIndicator)}>
-              {trackPlaying != null &&
-                (isWavy ? (
-                  <svg
-                    {...stylex.props(styles.waveSvg)}
-                    width="100%"
-                    height="14"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <pattern
-                        id={patternId}
-                        width="20"
-                        height="14"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <path
-                          d="M0 7 Q5 2.5 10 7 T20 7"
-                          fill="none"
-                          stroke="var(--md-sys-color-primary)"
-                          strokeWidth="2.8"
-                          strokeLinecap="round"
-                        />
-                      </pattern>
-                    </defs>
-                    <rect
-                      width="100%"
-                      height="14"
-                      fill={`url(#${patternId})`}
-                    />
-                  </svg>
-                ) : (
-                  <div {...stylex.props(styles.flatPlayed)} />
-                ))}
-            </Slider.Indicator>
-            {tooltipX != null && (
-              <div
-                {...stylex.props(styles.progressTooltip)}
-                style={{ left: `${tooltipX}%` }}
-              >
-                {tooltipContent}
-              </div>
-            )}
-          </Slider.Track>
-          <Slider.Thumb
-            {...stylex.props(
-              styles.thumb,
-              trackPlaying == null && styles.thumbHidden,
-            )}
-          />
-        </Slider.Control>
-      </Slider.Root>
-
+      {slider}
       <span {...stylex.props(styles.time)}>{formattedDuration}</span>
     </div>
   );
@@ -153,6 +193,13 @@ const waveSlide = stylex.keyframes({
 });
 
 const styles = stylex.create({
+  edgeContainer: {
+    position: 'absolute',
+    top: '-7px',
+    left: 0,
+    right: 0,
+    zIndex: 6,
+  },
   row: {
     display: 'flex',
     alignItems: 'center',
@@ -167,11 +214,24 @@ const styles = stylex.create({
     flexShrink: 0,
     minWidth: '34px',
   },
+  timeReadout: {
+    fontSize: 'var(--md-sys-typescale-label-medium-size)',
+    lineHeight: 'var(--md-sys-typescale-label-medium-line-height)',
+    fontVariantNumeric: 'tabular-nums',
+    color: 'var(--md-sys-color-on-surface-variant)',
+    flexShrink: 0,
+    whiteSpace: 'nowrap',
+    marginRight: '6px',
+  },
   sliderRoot: {
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 'auto',
     minWidth: 0,
+  },
+  sliderRootEdge: {
+    width: '100%',
+    display: 'block',
   },
   trackControl: {
     position: 'relative',
@@ -182,6 +242,9 @@ const styles = stylex.create({
     height: '16px',
     width: '100%',
     cursor: 'pointer',
+  },
+  trackControlEdge: {
+    height: '14px',
   },
   disabled: {
     cursor: 'default',
@@ -204,6 +267,12 @@ const styles = stylex.create({
       'color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent)',
     pointerEvents: 'none',
   },
+  trackLineEdge: {
+    height: '2.5px',
+    borderRadius: 0,
+    backgroundColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent)',
+  },
   trackIndicator: {
     position: 'relative',
     display: 'flex',
@@ -217,6 +286,10 @@ const styles = stylex.create({
     height: '3px',
     borderRadius: 'var(--radius-pill)',
     backgroundColor: 'var(--md-sys-color-primary)',
+  },
+  flatPlayedEdge: {
+    height: '2.5px',
+    borderRadius: 0,
   },
   waveSvg: {
     display: 'block',
@@ -242,6 +315,16 @@ const styles = stylex.create({
     transitionProperty: 'transform',
     transitionDuration: 'var(--motion-duration-effects-fast)',
   },
+  thumbEdge: {
+    width: '12px',
+    height: '12px',
+    borderRadius: '9999px',
+    transform: {
+      default: 'scale(0)',
+      [stylex.when.ancestor(':hover')]: 'scale(1)',
+      ':focus-visible': 'scale(1)',
+    },
+  },
   thumbHidden: {
     opacity: 0,
     pointerEvents: 'none',
@@ -263,5 +346,8 @@ const styles = stylex.create({
     pointerEvents: 'none',
     zIndex: 10,
     whiteSpace: 'nowrap',
+  },
+  progressTooltipEdge: {
+    bottom: '16px',
   },
 });

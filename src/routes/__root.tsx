@@ -117,6 +117,7 @@ const styles = stylex.create({
     flexBasis: 'auto',
     minHeight: 0,
     paddingInline: '8px',
+    paddingBottom: '8px',
     columnGap: '8px',
     position: 'relative',
   },
@@ -141,6 +142,6 @@ const styles = stylex.create({
   },
   barWrap: {
     flexShrink: 0,
-    padding: '8px',
+    padding: 0,
   },
 });

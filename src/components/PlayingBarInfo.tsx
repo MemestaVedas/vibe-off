@@ -6,7 +6,11 @@ import Link from '../elements/Link';
 import type { Track } from '../generated/typings';
 import useMetadataDisplayMode from '../hooks/useMetadataDisplayMode';
 import DatabaseBridge from '../lib/bridge-database';
-import { formatTrackArtists, formatTrackTitle } from '../lib/display-name';
+import {
+  formatTrackAlbum,
+  formatTrackArtists,
+  formatTrackTitle,
+} from '../lib/display-name';
 import { favouriteTracksQuery } from '../lib/queries';
 import Cover from './Cover';
 import Icon from './Icon';
@@ -80,6 +84,12 @@ export default function PlayingBarInfo({ trackPlaying }: Props) {
           >
             {formatTrackArtists(trackPlaying, displayMode)}
           </Link>
+          {trackPlaying.album ? (
+            <>
+              {' · '}
+              <span>{formatTrackAlbum(trackPlaying, displayMode)}</span>
+            </>
+          ) : null}
         </div>
       </div>
       <button

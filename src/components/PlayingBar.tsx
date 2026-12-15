@@ -6,7 +6,7 @@ import useUIStore from '../lib/ui-store';
 import Icon from './Icon';
 import PlayerControls from './PlayerControls';
 import PlayingBarInfo from './PlayingBarInfo';
-import TrackProgress from './TrackProgress';
+import TrackProgress, { PlayingTimeReadout } from './TrackProgress';
 import VolumeControl from './VolumeControl';
 
 export default function PlayingBar() {
@@ -26,16 +26,20 @@ export default function PlayingBar() {
       aria-label={t`Now playing bar`}
       {...stylex.props(styles.playingBar)}
     >
+      <TrackProgress trackPlaying={trackPlaying} variant="edge" />
+
       <div {...stylex.props(styles.left)}>
         <PlayingBarInfo trackPlaying={trackPlaying} />
       </div>
 
       <div {...stylex.props(styles.center)}>
         <PlayerControls disabled={trackPlaying == null} />
-        <TrackProgress trackPlaying={trackPlaying} />
       </div>
 
       <div {...stylex.props(styles.right)}>
+        <PlayingTimeReadout trackPlaying={trackPlaying} />
+        <VolumeControl />
+
         <button
           type="button"
           title={t`Vocal Stage`}
@@ -89,8 +93,6 @@ export default function PlayingBar() {
         >
           <Icon name="list" size={20} />
         </button>
-
-        <VolumeControl />
       </div>
     </footer>
   );
@@ -99,22 +101,21 @@ export default function PlayingBar() {
 const styles = stylex.create({
   playingBar: {
     position: 'relative',
-    overflow: 'hidden',
+    overflow: 'visible',
     display: 'grid',
-    gridTemplateColumns:
-      'minmax(180px, 1fr) minmax(280px, 2fr) minmax(180px, 1fr)',
+    gridTemplateColumns: 'minmax(220px, 1fr) auto minmax(220px, 1fr)',
     alignItems: 'center',
     columnGap: '16px',
     width: '100%',
-    height: '76px',
+    height: '72px',
     paddingInline: '16px',
-    paddingBlock: '8px',
-    borderRadius: 'var(--radius-lg)',
+    paddingBlock: 0,
+    borderRadius: 0,
     backgroundColor: 'var(--tint-bar-bg)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor:
-      'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor:
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)',
     transitionProperty: 'background-color',
     transitionDuration: 'var(--motion-duration-ambient)',
   },
@@ -123,17 +124,15 @@ const styles = stylex.create({
   },
   center: {
     display: 'flex',
-    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    rowGap: '4px',
     minWidth: 0,
   },
   right: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    columnGap: '4px',
+    columnGap: '6px',
     minWidth: 0,
   },
   utilityButton: {
